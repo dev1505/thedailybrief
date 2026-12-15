@@ -106,8 +106,6 @@
   recTitle.style.cssText = "position:absolute;left:60px;top:70px;font:600 64px var(--f-display)";
   recTitle.textContent = `${B.takeaways.length} ${tr("things to remember")}`;
 
-  const veil = h("div", "", camEl);
-  veil.style.cssText = "position:absolute;left:-3000px;top:-3000px;width:12000px;height:10000px;background:rgba(245,245,242,0.88);z-index:50;opacity:0";
   const host = K.mascot(camEl, { size: 300 });
 
   /* ---------- fixed UI ---------- */
@@ -331,7 +329,6 @@
   const ou = T("outro");
   const o0 = ou.start;
   go(o0, 1.6, 0.26, 3000, 2000);
-  anim(veil, [{ opacity: 0 }, { opacity: 1 }], o0 + 1.0, 0.8, { fill: "forwards" });
   set(veil, { opacity: 0 }, 0);
   anim(veil, [{ opacity: 0 }, { opacity: 0.82 }], o0 + 1.4, 0.8, { fill: "forwards" });
   host.place(o0, 1.4, 3000, 1900, 3.2);
