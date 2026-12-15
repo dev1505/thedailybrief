@@ -1,0 +1,19 @@
+{
+  "name": "video-engine",
+  "version": "1.0.0",
+  "description": "Topic to MP4 video brief",
+  "main": "dist/index.js",
+  "bin": {
+    "video-maker": "../bin/video-maker"
+  },
+  "scripts": {
+    "build": "tsc",
+    "create": "node dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {},
+  "engines": { "node": ">=20" }
+}

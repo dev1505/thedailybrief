@@ -1,0 +1,8 @@
+node_modules/
+video-engine/node_modules/
+video-engine/dist/
+video-engine/.venv/
+__pycache__/
+*.pyc
+*.log
+.DS_Store

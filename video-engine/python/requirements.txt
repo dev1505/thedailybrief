@@ -1,0 +1,5 @@
+edge-tts>=7
+ddgs>=9
+pillow>=10
+pydantic>=2
+trafilatura>=2

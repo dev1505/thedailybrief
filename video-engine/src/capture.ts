@@ -1,0 +1,224 @@
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import { spawn, ChildProcess } from "child_process";
+import * as net from "net";
+
+/** Ask the OS for a free TCP port so several runs can work side by side. */
+function freePort(): Promise<number> {
+  return new Promise((res, rej) => {
+    const srv = net.createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const p = (srv.address() as net.AddressInfo).port;
+      srv.close(() => res(p));
+    });
+    srv.on("error", rej);
+  });
+}
+import { CHROME, FFMPEG, log, rmrf } from "./util.js";
+
+/** Minimal Chrome DevTools client: one headless browser, one page. */
+export class Browser {
+  private proc: ChildProcess | null = null;
+  private ws: any = null;
+  private id = 0;
+  private pending = new Map<number, { res: (v: any) => void; rej: (e: any) => void }>();
+  private session = "";
+  private profile = "";
+
+  constructor(private port: number = 0) {}
+
+  async start(width: number, height: number) {
+    if (!this.port) this.port = await freePort();
+    this.profile = fs.mkdtempSync(path.join(os.tmpdir(), "brief-chrome-"));
+    this.proc = spawn(
+      CHROME,
+      [
+        "--headless=new",
+        `--remote-debugging-port=${this.port}`,
+        `--user-data-dir=${this.profile}`,
+        "--no-first-run",
+        "--no-default-browser-check",
+        ...(process.env.BRIEF_CHROME_FLAGS ? process.env.BRIEF_CHROME_FLAGS.split(" ") : ["--enable-gpu", "--ignore-gpu-blocklist"]),
+        "--hide-scrollbars",
+        "--mute-audio",
+        "--allow-file-access-from-files",
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "--disable-backgrounding-occluded-windows",
+        "--force-device-scale-factor=1",
+        "--font-render-hinting=none",
+        `--window-size=${width},${height}`,
+        "about:blank",
+      ],
+      { stdio: "ignore" }
+    );
+    let url = "";
+    for (let i = 0; i < 150 && !url; i++) {
+      try {
+        const r = await fetch(`http://127.0.0.1:${this.port}/json/version`);
+        url = (await r.json()).webSocketDebuggerUrl;
+      } catch {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
+    if (!url) throw new Error("headless browser did not start");
+    await new Promise<void>((resolve, reject) => {
+      const ws = new (globalThis as any).WebSocket(url);
+      ws.onopen = () => resolve();
+      ws.onerror = (e: any) => reject(e);
+      ws.onmessage = (ev: any) => {
+        const m = JSON.parse(ev.data);
+        if (m.id && this.pending.has(m.id)) {
+          const p = this.pending.get(m.id)!;
+          this.pending.delete(m.id);
+          m.error ? p.rej(new Error(m.error.message)) : p.res(m.result);
+        }
+      };
+      this.ws = ws;
+    });
+    const { targetInfos } = await this.send("Target.getTargets", {}, false);
+    let page = targetInfos.find((t: any) => t.type === "page");
+    if (!page) page = { targetId: (await this.send("Target.createTarget", { url: "about:blank" }, false)).targetId };
+    this.session = (await this.send("Target.attachToTarget", { targetId: page.targetId, flatten: true }, false)).sessionId;
+    await this.send("Page.enable", {});
+    await this.send("Runtime.enable", {});
+    await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  }
+
+  send(method: string, params: any, scoped = true): Promise<any> {
+    const id = ++this.id;
+    return new Promise((res, rej) => {
+      this.pending.set(id, { res, rej });
+      this.ws.send(JSON.stringify({ id, method, params, ...(scoped && this.session ? { sessionId: this.session } : {}) }));
+    });
+  }
+
+  async eval(expr: string, awaitPromise = false): Promise<any> {
+    const r = await this.send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result?.value;
+  }
+
+  async open(file: string) {
+    await this.send("Page.navigate", { url: `file://${file}?capture=1` });
+    const deadline = Date.now() + 60000;
+    while (Date.now() < deadline) {
+      const st = await this.eval(`JSON.stringify({ready: !!window.__ready, err: window.__error || null})`).catch(() => null);
+      if (st) {
+        const s = JSON.parse(st);
+        if (s.err) throw new Error(`page error: ${s.err}`);
+        if (s.ready) return;
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    throw new Error("page did not become ready");
+  }
+
+  async shot(t: number, format: "jpeg" | "png" = "jpeg"): Promise<Buffer> {
+    await this.eval(`window.__seek(${t.toFixed(4)})`, true);
+    const r = await this.send("Page.captureScreenshot", { format, quality: format === "jpeg" ? 93 : undefined, optimizeForSpeed: true });
+    return Buffer.from(r.data, "base64");
+  }
+
+  async stop() {
+    try {
+      this.ws?.close();
+    } catch {
+      /* ignore */
+    }
+    this.proc?.kill("SIGKILL");
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      try {
+        rmrf(this.profile);
+        if (!fs.existsSync(this.profile)) break;
+      } catch {
+        /* still in use */
+      }
+    }
+  }
+}
+
+const W = 1920;
+const H = 1080;
+
+/** Load the page once: surface script errors early, collect sound cues, grab still frames for review. */
+export async function inspect(htmlFile: string, stills: Array<{ t: number; file: string }>, probes: number[] = []) {
+  const b = new Browser();
+  await b.start(W, H);
+  try {
+    await b.open(htmlFile);
+    const cues = JSON.parse(await b.eval("JSON.stringify(window.__cues())"));
+    const qa: Array<{ still: string; t: number; issues: any[] }> = [];
+    for (const s of stills) {
+      fs.writeFileSync(s.file, await b.shot(s.t, "png"));
+      const issues = JSON.parse(await b.eval("JSON.stringify(window.__qa ? window.__qa() : [])"));
+      if (issues.length) qa.push({ still: path.basename(s.file), t: s.t, issues });
+    }
+    for (const t of probes) {
+      await b.eval(`window.__seek(${t.toFixed(3)})`, true);
+      const issues = JSON.parse(await b.eval("JSON.stringify(window.__qa ? window.__qa() : [])"));
+      if (issues.length) qa.push({ still: `t=${t.toFixed(1)}s`, t, issues });
+    }
+    return { cues: cues as Array<{ t: number; type: string; gain: number }>, qa };
+  } finally {
+    await b.stop();
+  }
+}
+
+/** Render every frame by seeking the timeline, across several browsers in parallel. */
+export async function renderFrames(htmlFile: string, duration: number, fps: number, workDir: string, workers: number): Promise<string> {
+  const total = Math.round(duration * fps);
+  const per = Math.ceil(total / workers);
+  const parts: string[] = [];
+  let done = 0;
+  const started = Date.now();
+  const progress = setInterval(() => {
+    const el = (Date.now() - started) / 1000;
+    const rate = done / Math.max(1, el);
+    log("RENDER", `${done}/${total} frames  ${rate.toFixed(1)} fps  eta ${Math.round((total - done) / Math.max(0.1, rate))}s`);
+  }, 15000);
+
+  try {
+    await Promise.all(
+      Array.from({ length: workers }, async (_, w) => {
+        const from = w * per;
+        const to = Math.min(total, from + per);
+        if (from >= to) return;
+        const out = path.join(workDir, `part_${String(w).padStart(2, "0")}.mp4`);
+        parts[w] = out;
+        const b = new Browser();
+        await b.start(W, H);
+        const ff = spawn(FFMPEG, [
+          "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-",
+          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(fps), out,
+        ], { stdio: ["pipe", "ignore", "pipe"] });
+        let ffErr = "";
+        ff.stderr!.on("data", (d) => (ffErr += d));
+        const closed = new Promise<void>((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`encoder failed: ${ffErr}`)))));
+        try {
+          await b.open(htmlFile);
+          for (let f = from; f < to; f++) {
+            const img = await b.shot(f / fps);
+            if (!ff.stdin!.write(img)) await new Promise((r) => ff.stdin!.once("drain", r));
+            done++;
+          }
+        } finally {
+          ff.stdin!.end();
+          await b.stop();
+        }
+        await closed;
+      })
+    );
+  } finally {
+    clearInterval(progress);
+  }
+  const list = path.join(workDir, "parts.txt");
+  fs.writeFileSync(list, parts.filter(Boolean).map((p) => `file '${p}'`).join("\n"));
+  const silent = path.join(workDir, "silent.mp4");
+  const r = spawn(FFMPEG, ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", silent]);
+  await new Promise<void>((res, rej) => r.on("close", (c) => (c === 0 ? res() : rej(new Error("concat failed")))));
+  log("RENDER", `${total} frames in ${Math.round((Date.now() - started) / 1000)}s`);
+  return silent;
+}
