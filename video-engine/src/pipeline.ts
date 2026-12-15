@@ -162,7 +162,9 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     ];
     log("CHECK", `[${lang}] Loading page, collecting cues and stills`);
     const probes: number[] = [];
-    for (let t = B.boot.start + 0.5; t < tl.duration - 1; t += 2.5) probes.push(+t.toFixed(2));
+    // sample the settled parts of every scene (camera moves and page turns at scene edges are skipped)
+    const inTransition = (t: number) => Object.values(B).some((b) => (t > b.start - 0.3 && t < b.start + 1.8) || (t > b.end - 1.7 && t < b.end + 0.3));
+    for (let t = B.boot.start + 0.5; t < tl.duration - 1; t += 2.5) if (!inTransition(t)) probes.push(+t.toFixed(2));
     const { cues, qa } = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes);
     fs.writeFileSync(path.join(dir, "qa.json"), JSON.stringify(qa, null, 2));
     const nIssues = qa.reduce((a, x) => a + x.issues.length, 0);

@@ -665,7 +665,7 @@
   anim(sub, [{ opacity: 0, scale: 0.6, translate: "0 30px" }, { opacity: 1, scale: 1, translate: "0 0" }], last.start - 0.2, 0.6, { ease: "spring" });
   cur.to(subT - 0.6, 0.7, subRect.cx + 40, subRect.cy + 6).click(subT + 0.15);
   anim(subBtn, [{ opacity: 1 }, { opacity: 0 }], subT + 0.2, 0.2, { fill: "forwards" });
-  anim(subOn, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], subT + 0.2, 0.35, { ease: "spring" });
+  anim(subOn, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], subT + 0.42, 0.35, { ease: "spring" });
   cue(subT + 0.25, "chime", 0.8);
   host.morph(subT + 0.2, "check").hop(subT + 0.3).morph(subT + 1.4, "owl");
   anim(endline, [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], subT + 0.7, 0.6);

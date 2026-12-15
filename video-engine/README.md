@@ -51,6 +51,11 @@ Picked from the topic (and rotated daily) unless `--template` is given; colour f
 | magazine | paper, serif masthead, cover lines | 3D page turn |
 | terminal | console boot, shell, log stream, tiling panes | pane maximises |
 | canvas | whiteboard, stickies, polaroids, multiplayer cursor | camera flies into the frame |
+| keynote | black stage, spotlight, bento tiles, huge type | tile grows into a full slide |
+| atlas | navy chart map, pins and routes, paper dossiers | camera flies to the location |
+| timeline | paper track, rail with milestones, parallax | camera glides along the rail |
+| deck | pastel stage with a phone app, swipe cards | card flies out of the phone into a sheet |
+| aurora | glass panels over drifting aurora light | card flips toward the camera |
 | keynote | black stage, spotlight, bento tiles | tile morphs into a full slide |
 | atlas | mission map, pins and routes | camera flies to a location, dossier unfolds |
 | timeline | horizontal story rail | camera glides along the rail |

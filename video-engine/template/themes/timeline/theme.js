@@ -242,6 +242,7 @@
   leadSvg.innerHTML = `<svg width="${PW + 800}" height="800">${leadHtml}</svg>`;
   const leads = K.$$("path", leadSvg);
   const playhead = h("div", "playhead", camEl);
+  camEl.insertBefore(playhead, leadSvg);
   playhead.style.top = RY - 360 + "px";
   const phBadge = h("div", "ph-badge", playhead);
   const phText = h("span", "", phBadge);
@@ -630,7 +631,7 @@
   cur.hide(p0 + 0.2);
   const PS = 0.9;
   const cyP = RY - 40 / PS;
-  const sw0 = p0 + 0.9;
+  const sw0 = p0 + 1.4;
   const sw1 = p1 - 1.1;
   cam.to(p0, 1.5, PS, PX0 + 820, cyP);
   cam.to(sw0 + 0.4, sw1 - sw0 + 0.2, PS, PX1 - 760, cyP, "sine");
@@ -644,7 +645,7 @@
     phText.textContent = x >= PX1 - 3 ? tr("now") : fmtAgo(Math.max(1, m));
     hpCnt.textContent = Math.round(clamp((x - PX0) / PW, 0, 1) * B.stats.headlines);
   });
-  anim(playhead, [{ opacity: 0 }, { opacity: 1 }], sw0 - 0.6, 0.4);
+  anim(playhead, [{ opacity: 0 }, { opacity: 1 }], sw0 - 0.2, 0.4);
   onRail(p0 + 0.1, sw0 - p0 + 0.2, PX0 - 60, 0.6);
   head.to(p0 + 0.1, sw0 - p0 + 0.2, PX0 - 60, "inOut");
   rX.to(sw0, sw1 - sw0, PX1, "sine");
@@ -659,7 +660,7 @@
     if (k % 3 === 0) cue(tt, "tick", 0.35);
   });
   pcards.forEach((c, j) => {
-    const tt = ph.when(Math.min(c.x, c.cx), sw0, sw1) + 0.05;
+    const tt = ph.when(Math.min(c.x, c.cx) - 320, sw0, sw1) + 0.05;
     anim(leads[j], [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], tt, 0.4);
     anim(c.card, [{ opacity: 0, transform: `perspective(1400px) rotateX(${c.up ? -85 : 85}deg)` }, { opacity: 1, transform: "perspective(1400px) rotateX(0deg)" }], tt + 0.15, 0.7, { ease: "springSoft" });
     cue(tt + 0.15, "blip", 0.4);
@@ -687,7 +688,7 @@
   const BS = Math.min(0.54, 1800 / ((N - 1) * SP + CW + 60));
   const bcx = (NODE[0] + BEND) / 2;
   const bcy = RY + 5 / BS;
-  const BRS = 0.5;
+  const BRS = 0.52;
   const spot = (i) => (cards[i].up ? RY + 74 + (200 * BRS) / BS : RY - 72);
   cam.to(bb, 1.8, BS, bcx, bcy);
   cue(bb + 0.1, "whoosh", 0.9);
@@ -770,7 +771,7 @@
     head.to(tl0, Math.max(1, Eend - 1.7 - tl0), nextX, "linear");
     // host perches beside the label and becomes the section's icon
     const lr = p.labelRect;
-    put(ci0, 0.8, lr.x + lr.w + 66, lr.cy + 50, 0.5, "back");
+    put(ci0, 0.8, lr.x + lr.w + 66, lr.cy + 54, 0.54, "back");
     host.morph(tl0 - 0.1, K.KIND_SHAPE[s.kind]);
     host.wiggle(p.tx.paras[1] ? p.tx.paras[1].line.start : p.tx.tLine.end);
     host.morph(Eend - 1.55, "owl");

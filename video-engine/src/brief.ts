@@ -73,7 +73,7 @@ export interface ImageSlot {
 
 export const TEMPLATES = ["workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora"];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
-export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || "workspace,newsroom,magazine,terminal,canvas").split(",");
+export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.join(",")).split(",");
 
 const BRAND: Record<string, string> = {
   nvidia: "#76b900", tesla: "#e31937", apple: "#0071e3", microsoft: "#00a4ef", amazon: "#ff9900", google: "#4285f4",
@@ -120,10 +120,10 @@ export function pickTheme(topic: string, hasMarket: boolean, text: string, overr
         ? "tech"
         : "general";
   const pools: Record<string, string[]> = {
-    markets: ["workspace", "terminal", "newsroom", "canvas", "magazine"],
-    politics: ["newsroom", "magazine", "workspace", "canvas"],
-    tech: ["canvas", "workspace", "terminal", "magazine"],
-    general: ["magazine", "newsroom", "canvas", "workspace"],
+    markets: ["workspace", "terminal", "newsroom", "keynote", "timeline", "canvas", "magazine", "atlas"],
+    politics: ["newsroom", "magazine", "atlas", "timeline", "workspace", "canvas"],
+    tech: ["canvas", "keynote", "aurora", "deck", "workspace", "terminal", "magazine"],
+    general: ["magazine", "newsroom", "deck", "aurora", "timeline", "canvas", "workspace"],
   };
   const pool = pools[category].filter((t) => READY_TEMPLATES.includes(t));
   const day = Math.floor(Date.now() / 86400000);

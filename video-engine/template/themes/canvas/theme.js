@@ -199,8 +199,7 @@
   const typing = ws.typing;
   const tEnd = typing[typing.length - 1];
   typing.forEach((tt) => cue(tt, "key", 0.8));
-  go(typing[0] - 0.6, 0.9, 1.15, stickyRect.cx + 120, stickyRect.cy);
-  hostAt(typing[0] - 0.6, 0.9, 210, 560, 190);
+  go(typing[0] - 0.6, 0.9, 1.05, stickyRect.cx + 60, stickyRect.cy);
   hook((t) => {
     let k = 0;
     while (k < typing.length && typing[k] <= t) k++;
@@ -251,7 +250,7 @@
   frames.forEach((fr) => set(fr.det, { opacity: 0 }, 0));
   go(bb, 1.4, OVS.s, OVS.x, OVS.y);
   cue(bb, "whoosh", 0.8);
-  hostAt(bb + 0.2, 1.2, 1790, 860, 190);
+  hostAt(bb, 1.4, 1790, 860, 190, "inOut");
   frames.forEach((fr, k) => {
     anim([fr.f, fr.lbl], [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], bb + 0.4 + k * 0.15, 0.5);
     if (fr.pol) kenBurns(fr.pol._img, bb, total - bb, { from: 1.15, to: 1.0 });
@@ -306,7 +305,7 @@
     anim(fr.ov, [{ opacity: 0 }, { opacity: 1 }], ft + 0.3, 0.4, { fill: "forwards" });
     anim(fr.ok, [{ opacity: 0, scale: 2 }, { opacity: 1, scale: 1 }], ft + 0.9, 0.35, { ease: "spring" });
     cue(ft + 0.95, "boom", 0.35);
-    hostAt(ft + 0.1, 1.0, 1790, 860, 190);
+    hostAt(ft + 0.05, 1.0, 1790, 860, 190, "inOut");
   });
 
   /* takeaways frame */

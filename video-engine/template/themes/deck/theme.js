@@ -375,7 +375,7 @@
     el.style.cssText = css;
     return { el, items: lines.map((l) => ({ l, b: null })).map((x) => ((x.b = h("div", "bub " + cls, el)), (x.spans = tokens(x.b, x.l, "tok")), x)) };
   };
-  const DOCK = { x: 826, y: 952, s: 0.62 };
+  const DOCK = { x: 824, y: 950, s: 0.66 };
   const thIntro = mkThread("big", "left:1070px;top:150px;width:770px;height:620px;z-index:61", intro.lines);
   const thDock = mkThread("small", "left:896px;top:836px;width:960px;height:190px;z-index:61", [...ws.lines, ...pr.lines, ...bd.lines]);
   const thOut = mkThread("out", "left:1140px;top:130px;width:700px;height:330px;z-index:61", ou.lines);
@@ -597,7 +597,7 @@
   anim([avatar, hmName, hmSub, hmBell, hmGreet, search, hmChips, hmH6, feat, ...hRows.map((r) => r.r)], [{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], i0 + 0.3, 0.5, { stagger: 0.05 });
   if (featImg) kenBurns(featImg, i0, 30, { from: 1.2, to: 1.04 });
   set(kb, { translate: "0 340px" }, 0);
-  host.place(0, 0.001, avRect.cx, avRect.cy, 0.6);
+  host.place(0, 0.001, avRect.cx, avRect.cy, 0.66);
   set(avIni, { opacity: 0 }, 0);
   host.assemble(i0 + 0.55);
   anim(avRing, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 1.8 }], pop - 0.05, 0.6, { fill: "forwards" });

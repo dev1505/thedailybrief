@@ -1106,6 +1106,11 @@
       else hi = mid;
     }
     el.style.fontSize = lo.toFixed(1) + "px";
+    // the search can land a hair too big when line wrapping jumps; step down until it truly fits
+    while (!ok() && lo > (o.min ?? 12)) {
+      lo -= 0.5;
+      el.style.fontSize = lo.toFixed(1) + "px";
+    }
     return lo;
   }
   /**
