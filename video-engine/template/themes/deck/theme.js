@@ -5,6 +5,203 @@
   const n = B.sections.length;
   const pad = (x) => String(x).padStart(2, "0");
   const KI = (s) => K.KIND_ICON[s.kind] || "news";
+  /* ================= my5-v3 beats: punch stamps, Up-next cards, impact callouts, twist reveal, comment card ================= */
+  const PRE = "dk";
+  const V3SLOTS = (() => {
+    // one picture per section, a different one for every section where the brief has enough
+    const used = new Set();
+    const pref = (s) => {
+      const v = s.visual || {};
+      return (
+        {
+          story: ["story", "topic"],
+          trends: ["trends", "topic"],
+          market: ["market", "topic"],
+          drivers: ["driver-0", "driver-1", "driver-2"],
+          watch: ["topic", "hq", "logo"],
+          profile: ["portrait", "hq", "logo", "topic"],
+          people: (v.people || []).map((p) => p.slot),
+          numbers: ["gallery-1", "gallery-2", "market", "hq"],
+          gallery: (v.items || []).map((p) => p.slot),
+          twist: [v.slot, "gallery-7", "gallery-6"],
+        }[s.kind] || []
+      ).filter(Boolean);
+    };
+    const extra = [...(B.gallery || []), "gallery-0", "gallery-1", "gallery-2", "gallery-3", "gallery-4", "gallery-5", "gallery-6", "gallery-7"];
+    return B.sections.map((s) => {
+      const p = pref(s);
+      const slot = p.find((k) => IMG[k] && !used.has(k)) || extra.find((k) => IMG[k] && !used.has(k)) || p.find((k) => IMG[k]) || null;
+      if (slot) used.add(slot);
+      return slot;
+    });
+  })();
+  /** punch lines leave the reading body (they become stamps); "next" becomes an Up-next card, "impact" a callout */
+  function v3Beats(tx) {
+    const bt = { punch: [], next: null, impact: null, twist: null };
+    tx.paras = tx.paras.filter((p) => {
+      if (p.cue === "punch") {
+        p.p.remove();
+        bt.punch.push(p);
+        return false;
+      }
+      if (p.cue === "next" || p.cue === "impact") {
+        const card = h("div", `${PRE}-${p.cue}`, null);
+        tx.body.insertBefore(card, p.p);
+        p.kick = h("div", `${PRE}-${p.cue}-k`, card, p.cue === "next" ? `<span>${esc(tr("Up next"))}</span>${icon("right")}` : `${icon("bolt")}<span>${esc(tr("Why it matters to you"))}</span>`);
+        card.appendChild(p.p);
+        p.card = card;
+        bt[p.cue] = p;
+      }
+      if (p.cue === "twist") bt.twist = p;
+      return true;
+    });
+    return bt;
+  }
+  function v3Stamp(parent, p) {
+    const wrap = h("div", `${PRE}-punch`, parent);
+    const stk = h("div", `${PRE}-stk`, wrap);
+    const spans = tokens(stk, p.line, "pw");
+    p.stamp = { wrap, stk, spans };
+    return p.stamp;
+  }
+  function v3Shake(el, t, amp = 12) {
+    anim(el, [{ translate: "0 0" }, { translate: `${amp}px ${-amp * 0.6}px` }, { translate: `${-amp * 0.8}px ${amp * 0.5}px` }, { translate: `${amp * 0.45}px ${-amp * 0.3}px` }, { translate: "0 0" }], t, 0.34, { ease: "linear" });
+  }
+  const v3NextStart = (blk, line) => {
+    const ls = blk.lines;
+    const k = ls.findIndex((l) => l.id === line.id);
+    return k >= 0 && ls[k + 1] ? ls[k + 1].start : blk.end;
+  };
+  function v3PlayStamp(st, line, until, o = {}) {
+    const t0 = line.start - 0.14;
+    const t1 = Math.max(line.end + 0.2, Math.min(line.end + 0.6, until - 0.15));
+    set(st.wrap, { opacity: 0, visibility: "hidden" }, 0);
+    set(st.wrap, { visibility: "visible" }, t0);
+    anim(st.wrap, [{ opacity: 0 }, { opacity: 1 }], t0, 0.12, { ease: "linear" });
+    const rot = o.rot ?? -4;
+    anim(st.stk, [{ scale: 1.6, rotate: `${rot - 9}deg`, opacity: 0 }, { scale: 0.94, rotate: `${rot}deg`, opacity: 1, offset: 0.72 }, { scale: 1, rotate: `${rot}deg`, opacity: 1 }], t0, 0.3, { ease: "in" });
+    anim(st.stk, [{ scale: 1 }, { scale: 1.035 }], t0 + 0.32, Math.max(0.2, t1 - t0 - 0.32), { ease: "inOut" });
+    st.spans.forEach((sp, i) => anim(sp, [{ opacity: 0.22, scale: 0.55 }, { opacity: 1, scale: 1 }], Math.max(t0 + 0.08, line.tokens[i].s - 0.06), 0.22, { ease: "spring" }));
+    anim(st.wrap, [{ opacity: 1 }, { opacity: 0 }], t1, 0.22, { fill: "forwards" });
+    set(st.wrap, { visibility: "hidden" }, t1 + 0.23);
+    cue(t0 + 0.2, "boom", 0.7);
+    if (o.shake) v3Shake(o.shake, t0 + 0.22, o.amp ?? 12);
+    if (o.host) o.host.react(line.start + 0.04, o.react || "wow");
+    if (o.burst) K.burst(st.wrap, o.burst.x, o.burst.y, t0 + 0.24, { n: 26, dist: 380, size: 15, sound: false });
+  }
+  function v3ShowCard(p, t, o = {}) {
+    if (!p || !p.card) return;
+    set(p.card, { opacity: 0, visibility: "hidden" }, 0);
+    set(p.card, { visibility: "visible" }, t);
+    anim(p.card, [{ opacity: 0, translate: o.from || "-60px 0", scale: 0.96 }, { opacity: 1, translate: "0 0", scale: 1 }], t, 0.55, { ease: "springSoft" });
+    anim(p.kick, [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], t + 0.45, 0.4, { ease: "inOut" });
+    cue(t + 0.05, o.sound || "whoosh", 0.45);
+  }
+  /** the climax: blackout + heartbeat during the silence, then flash, boom, shake, burst and the host's "wow" */
+  function v3Twist(parent, s, tx, bt, o = {}) {
+    const tl = tx.tLine;
+    const slam = bt.twist ? bt.twist.line.start : tl.end + 0.9;
+    const b0 = tl.end + 0.02;
+    const flash = h("div", `${PRE}-flash see-through`, parent);
+    set(flash, { opacity: 0 }, 0);
+    if (slam - b0 > 0.45) {
+      const bo = h("div", `${PRE}-blackout`, parent);
+      const ring = h("div", `${PRE}-bo-ring`, bo);
+      const kick = h("div", `${PRE}-bo-k`, bo, esc(tr((s.visual && s.visual.kicker) || "Plot twist")));
+      set(bo, { opacity: 0, visibility: "hidden" }, 0);
+      set(bo, { visibility: "visible" }, b0);
+      anim(bo, [{ opacity: 0 }, { opacity: 1 }], b0, 0.25, { ease: "in" });
+      loop(ring, [{ scale: 0.5, opacity: 0 }, { scale: 0.9, opacity: 0.9, offset: 0.18 }, { scale: 1.7, opacity: 0 }], b0, 0.55, { ease: "out" });
+      anim(kick, [{ opacity: 0, letterSpacing: "46px" }, { opacity: 1, letterSpacing: "16px" }], b0 + 0.1, Math.max(0.3, slam - b0 - 0.2), { ease: "out" });
+      cue(b0 + 0.2, "tick", 0.6);
+      cue(b0 + 0.75, "tick", 0.7);
+      cue(slam - 0.45, "rise", 0.5);
+      anim(bo, [{ opacity: 1 }, { opacity: 0 }], slam - 0.06, 0.12, { ease: "linear", fill: "forwards" });
+      set(bo, { visibility: "hidden" }, slam + 0.08);
+      if (o.host) o.host.react(b0 + 0.08, "hmm", { hold: Math.max(0.4, slam - b0 - 0.4) });
+    }
+    anim(flash, [{ opacity: 0 }, { opacity: 0.92 }, { opacity: 0 }], slam - 0.06, 0.6, { ease: "out", fill: "forwards" });
+    cue(slam - 0.04, "boom", 1);
+    if (o.shake) v3Shake(o.shake, slam + 0.02, 22);
+    if (o.host) o.host.react(slam + 0.06, "wow", { hold: 1.6 });
+    if (o.burst) K.burst(parent, o.burst.x, o.burst.y, slam + 0.08, { n: 36, dist: 520, size: 18, sound: false });
+    return slam;
+  }
+  /** shape the generic category panels to the pictures they hold (tall frames for tall photos) */
+  function v3Shape(s, vis, items, W) {
+    vis.classList.add(`vk-${s.kind}`);
+    if (s.kind === "profile" && items.photo && items.photo.img) {
+      const ar = items.photo.img.ar;
+      const pp = items.photo.el;
+      const facts = vis.querySelector(".facts");
+      if (ar < 1.25 && facts) {
+        // tall portrait: a framed print sized to the photo, centred above the facts
+        const ph = Math.round(Math.min(400, (W * 0.62) / ar));
+        pp.style.cssText = `width:${Math.round(ph * ar)}px;height:${ph}px;flex:none;align-self:center`;
+        pp.classList.add("tall");
+      } else pp.style.height = Math.round(Math.max(200, Math.min(330, W / ar))) + "px";
+    }
+    if (s.kind === "gallery")
+      Object.values(items).forEach((it) => {
+        if (!it.img) return;
+        const hh = 150;
+        it.img.el.style.cssText = `width:${Math.round(Math.max(110, Math.min(W * 0.42, hh * it.img.ar)))}px;height:${hh}px`;
+      });
+    if (s.kind === "twist" && items.twist && items.twist.img) {
+      const im = items.twist.img;
+      const iw = W - 72;
+      im.el.style.height = Math.round(Math.max(200, Math.min(380, iw / im.ar))) + "px";
+    }
+    if (s.kind === "people") {
+      const grid = vis.querySelector(".people");
+      const m = (s.visual.people || []).length;
+      if (grid) grid.style.gridTemplateColumns = `repeat(${m <= 2 ? m : m === 4 ? 2 : 3}, 1fr)`;
+    }
+  }
+  /** after fonts: big numbers and the twist headline fit their tiles */
+  function v3Fit(items) {
+    Object.entries(items).forEach(([k, it]) => {
+      if (k.startsWith("stat-")) {
+        const tile = it.el;
+        const w = tile.clientWidth - 40;
+        it.big.style.whiteSpace = "nowrap";
+        K.fit(it.big, { min: 24, max: parseFloat(getComputedStyle(it.big).fontSize), maxW: w, maxH: 90 });
+      }
+      if (k === "twist") K.fit(it.big, { min: 36, max: parseFloat(getComputedStyle(it.big).fontSize), maxW: it.el.clientWidth - 72, maxH: 140 });
+    });
+  }
+  function v3Comment(parent, line) {
+    const c = h("div", `${PRE}-cmt`, parent);
+    h("div", `${PRE}-cmt-h`, c, `${icon("comment")}<b>${esc(tr("Comments"))}</b><span>${esc(tr("Your take?"))}</span>`);
+    const row = h("div", `${PRE}-cmt-row`, c);
+    h("div", `${PRE}-cmt-av`, row, esc(K.initials(B.host || B.channel)));
+    const q = h("div", `${PRE}-cmt-q`, row);
+    h("div", `${PRE}-cmt-who`, q, `${esc(B.host || B.channel)} <span>· ${esc(tr("now"))}</span>`);
+    const tx = h("div", `${PRE}-cmt-tx`, q);
+    const spans = tokens(tx, line, "tok");
+    const inp = h("div", `${PRE}-cmt-in`, c, `<span>${esc(tr("Add a comment…"))}</span>`);
+    const like = h("div", `${PRE}-cmt-like`, inp, `${icon("thumb")}<b>0</b>`);
+    return { c, tx, spans, inp, like, n: like.querySelector("b"), line };
+  }
+  function v3PlayComment(cm, tOut, o = {}) {
+    const l = cm.line;
+    const t0 = l.start - 0.35;
+    set(cm.c, { opacity: 0, visibility: "hidden" }, 0);
+    set(cm.c, { visibility: "visible" }, t0);
+    anim(cm.c, [{ opacity: 0, translate: "0 60px", scale: 0.8, rotate: "3deg" }, { opacity: 1, translate: "0 0", scale: 1, rotate: "0deg" }], t0, 0.6, { ease: "spring" });
+    cue(t0 + 0.05, "pop", 0.7);
+    cm.spans.forEach((sp, i) => anim(sp, [{ opacity: 0.25 }, { opacity: 1 }], l.tokens[i].s, 0.12));
+    const target = 120 + (K.hash(l.id + B.topic) % 800);
+    hook((t) => (cm.n.textContent = String(Math.round(easeOut(prog(t, l.start + 0.6, l.end + 0.8)) * target))));
+    anim(cm.like, [{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], l.end - 0.2, 0.4, { ease: "spring" });
+    if (o.host) o.host.react(l.start + 0.1, "hmm");
+    if (tOut != null) {
+      anim(cm.c, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -40px" }], tOut, 0.4, { fill: "forwards" });
+      set(cm.c, { visibility: "hidden" }, tOut + 0.42);
+    }
+  }
+  const v3IsQuestion = (l) => !!l && (/[?？]/.test(l.tokens.map((x) => x.w).join(" ")) || /comment/i.test(l.tokens.map((x) => x.w).join(" ")));
+  const v3React = (s) => (s.kind === "market" && s.visual && s.visual.changePct < 0 ? "oops" : K.KIND_REACT[s.kind] || "wow");
 
   const stage = K.$("#stage");
   const bg = h("div", "", stage);
@@ -159,10 +356,13 @@
     `<svg viewBox="0 0 260 260"><circle cx="130" cy="130" r="118" fill="#fff" stroke="${soft(col, 0.14)}" stroke-width="14"/><circle class="rp" cx="130" cy="130" r="118" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RC}" stroke-dashoffset="${RC}" transform="rotate(-90 130 130)"/></svg>`;
   const secRows = (parent, cur, all) => {
     const list = h("div", "ss-list", parent);
+    const rh = Math.min(50, Math.floor(240 / n));
     return B.sections.map((s2, k) => {
       const state = all ? "done" : k === cur ? "on" : k < cur ? "done" : "";
       const tail = all || k < cur ? icon("check") : k === cur ? `<em>${esc(tr("Now"))}</em>` : "";
-      return h("div", `ss-row ${state}`, list, `<i style="background:${s2.color}"></i><span>${esc(s2.label)}</span>${tail}`);
+      const r = h("div", `ss-row ${state}`, list, `<i style="background:${s2.color}"></i><span>${esc(s2.label)}</span>${tail}`);
+      if (rh < 50) r.style.cssText = `height:${rh}px;font-size:${rh < 36 ? 14 : 15}px`;
+      return r;
     });
   };
   const scSecs = B.sections.map((s, i) => {
@@ -188,7 +388,7 @@
   h("div", "lk-time", scLock, "9:41");
   const lkNote = h("div", "lk-note", scLock, `<div class="li">${esc(K.initials(B.channel))}</div><div class="lt"><b>${esc(B.channel)}</b><span>${esc(tr("New brief every weekday"))}</span></div>`);
   const lkWid = h("div", "lk-wid", scLock, `<div class="lw-h">${esc(tr("Today's brief"))} · ${esc(B.topic)}</div>`);
-  B.sections.forEach((s2) => h("div", "lw-r", lkWid, `<i style="background:${s2.color};box-shadow:0 0 0 2px #fff"></i><span>${esc(s2.label)}</span>${icon("check")}`));
+  B.sections.forEach((s2) => (h("div", "lw-r", lkWid, `<i style="background:${s2.color};box-shadow:0 0 0 2px #fff"></i><span>${esc(s2.label)}</span>${icon("check")}`).style.height = Math.min(34, Math.floor(250 / n)) + "px"));
   h("div", "lk-btns", scLock, `<b>${icon("bolt")}</b><b>${icon("eye")}</b>`);
   const screens = [scSplash, scHome, scPrep, scBoard, ...scSecs.map((x) => x.sc), scRecap, scLock];
 
@@ -286,6 +486,18 @@
   } else if (n === 3) {
     const w2 = (GW - gap) / 2;
     rects.push([0, 0, GW, rh, true], [0, rh + gap, w2, rh], [w2 + gap, rh + gap, w2, rh]);
+  } else if (n >= 7) {
+    // long briefs: three columns, the first card spans two
+    const w3 = (GW - 2 * gap) / 3;
+    const rows = Math.ceil((n + 1) / 3);
+    const rh3 = (GH - gap * (rows - 1)) / rows;
+    for (let i = 0, cell = 0; i < n; i++) {
+      const wide = i === 0;
+      const col = cell % 3;
+      const row = Math.floor(cell / 3);
+      rects.push([col * (w3 + gap), row * (rh3 + gap), wide ? 2 * w3 + gap : w3, rh3, wide]);
+      cell += wide ? 2 : 1;
+    }
   } else {
     const w2 = (GW - gap) / 2;
     const rows = Math.ceil(n / 2);
@@ -297,15 +509,17 @@
     const [x, y, w, hh, wide] = rects[i];
     const c = h("div", "rcd", grid);
     c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${hh}px;--c:${s.color};--cs:${soft(s.color, 0.12)};rotate:${RROT[i % 6]}deg`;
-    const slot = s.kind === "story" ? "story" : s.kind === "trends" ? "trends" : s.kind === "market" ? "market" : null;
-    const img = wide && slot && IMG[slot] ? image(slot, c, "rcd-img", { credit: false }) : null;
+    const slot = V3SLOTS[i];
+    const img = wide && slot ? image(slot, c, "rcd-img", { credit: false }) : null;
     const hl = h("div", "hl", c);
     h("div", "rcd-tag", c, `<span class="ic">${icon(KI(s))}</span><b>${pad(i + 1)}</b>${esc(s.label)}`);
     const sum = h("div", "rcd-sum", c, esc(s.summary));
     const sw = (img ? w * 0.6 : w) - 56;
     sum.style.width = sw + "px";
-    sum.dataset.maxh = String(hh - 82 - 62);
+    const compact = hh < 190;
+    sum.dataset.maxh = String(hh - 82 - (compact ? 18 : 62));
     const foot = h("div", "rcd-foot", c, esc(s.meta));
+    if (compact) foot.style.display = "none";
     if (img) foot.style.right = "42%";
     const done = h("div", "rcd-done", c, icon("check"));
     return { s, c, img, hl, sum, foot, done, rot: RROT[i % 6] };
@@ -324,12 +538,16 @@
     const count = h("div", "sh-count", d, `${pad(i + 1)} / ${pad(n)}`);
     const last = i === n - 1;
     const next = h("div", "sh-next", d, `${esc(tr(last ? "Done" : "Next"))}${icon(last ? "check" : "right")}`);
+    K.particles(d, { n: 14, min: 6, max: 16, kind: "bokeh", colors: [s.color, K.ACCENT], seed: "dk" + i, w: 1324, h: 1000, rise: 80, period: 9 });
     const tx = K.sectionText(d, s);
+    const bt = v3Beats(tx);
     const vis = h("div", "d-vis", d);
     const trendImg = s.kind === "trends" && IMG.trends ? image("trends", vis, "trend-img") : null;
     const items = K.buildVisual(s, vis, { chartW: 452, chartH: 170 });
+    v3Shape(s, vis, items, 500);
+    bt.punch.forEach((p) => v3Stamp(d, p));
     const face = h("div", "sh-face", d, `<span class="fi">${icon(KI(s))}</span><b>${esc(s.label)}</b>`);
-    return { s, d, wash, progFill, label, count, next, tx, vis, items, trendImg, face };
+    return { s, d, wash, progFill, label, count, next, tx, bt, vis, items, trendImg, face };
   });
 
   /* ================= recap ================= */
@@ -363,6 +581,8 @@
   const subOn = h("div", "btn on", ntBtn, `${icon("check")}${esc(tr("Subscribed"))}`);
   const endline = h("div", "", camEl, `${esc(B.channel)} · ${esc(B.dateShort)}`);
   endline.id = "endline";
+  const ouL0 = T("outro").lines[0];
+  const cmt = T("outro").lines.length > 2 && v3IsQuestion(ouL0) ? v3Comment(camEl, ouL0) : null;
 
   /* ================= chat threads, mascot, cursor ================= */
   const intro = T("intro");
@@ -397,6 +617,11 @@
     return fs;
   };
   fit(wTitle, { min: 52, max: 88, maxH: 200 });
+  {
+    const bw = 1070 - brSt.offsetWidth - 36;
+    brT.style.width = bw + "px";
+    fit(brT, { min: 34, max: 64, maxW: bw, maxH: 80 });
+  }
   fit(spName, { min: 26, max: 42, maxH: 60 });
   fit(hmGreet, { min: 20, max: 30, maxH: 72 });
   K.clampLines(featT, 2);
@@ -437,7 +662,7 @@
   // section sheets
   sheets.forEach((dt) => {
     fit(dt.tx.title, { min: 32, max: 56, maxH: 190 });
-    let fs = 36;
+    let fs = dt.tx.paras.length <= 2 ? 44 : 36;
     dt.tx.body.style.fontSize = fs + "px";
     dt.tx.body.style.top = dt.tx.title.offsetTop + dt.tx.title.offsetHeight + 26 + "px";
     while (dt.tx.body.offsetTop + dt.tx.body.offsetHeight > 950 && fs > 18) {
@@ -453,7 +678,8 @@
     if (dt.vis.scrollHeight > 840) K.fitBox(dt.vis, 840);
     const usedH = () => Math.max(0, ...[...dt.vis.children].map((c) => c.offsetTop + c.offsetHeight));
     let spare = 840 - usedH();
-    const fillSlot = { market: "market", drivers: "topic", watch: "topic", story: IMG.story && !(dt.items.lead && dt.items.lead.img) ? "story" : "topic", trends: dt.trendImg ? null : "topic" }[dt.s.kind];
+    const galFree = ["gallery-3", "gallery-4", "gallery-5", "gallery-6", "gallery-2", "topic"].find((k) => IMG[k] && !V3SLOTS.includes(k));
+    const fillSlot = { market: "market", drivers: "topic", watch: "topic", story: IMG.story && !(dt.items.lead && dt.items.lead.img) ? "story" : "topic", trends: dt.trendImg ? null : "topic", people: galFree, numbers: V3SLOTS[sheets.indexOf(dt)] || galFree }[dt.s.kind];
     if (fillSlot && IMG[fillSlot] && spare > 200) {
       dt.fillImg = image(fillSlot, dt.vis, "vis-img");
       dt.fillImg.el.style.height = Math.min(spare - 14, 320) + "px";
@@ -464,6 +690,9 @@
       const add = Math.min(60, (spare - 20) / growable.length);
       growable.forEach((c) => (c.style.minHeight = c.offsetHeight + add + "px"));
     }
+    if (spare > 80) dt.vis.style.justifyContent = "center";
+    v3Fit(dt.items);
+    dt.bt.punch.forEach((p) => K.fit(p.stamp.stk, { min: 50, max: 130, maxW: 1000, maxH: 380 }));
     K.measureText(dt.tx);
     dt.rect = K.rectOf(dt.d);
     dt.nextRect = K.rectOf(dt.next);
@@ -480,6 +709,8 @@
   const subRect = K.rectOf(ntBtn);
   const tkRects = tkCards.map((r) => K.rectOf(r.r));
   const phoneRect = K.rectOf(phone);
+  if (cmt) K.fit(cmt.tx, { min: 22, max: 34, maxH: 90 });
+  const cmtLike = cmt ? K.rectOf(cmt.like) : null;
 
   // phone "detail" state: scaled down and nudged left so the sheet has room
   const SS = { s: 0.82, tx: -80, ty: 110 };
@@ -821,7 +1052,7 @@
     anim(dt.wash, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], ci0, 1.4);
     anim(dt.tx.titleSpans, [{ opacity: 0, translate: "0 28px" }, { opacity: 1, translate: "0 0" }], ci0 + 0.1, 0.55, { stagger: 0.035 });
     dt.tx.paras.forEach((p, k) => anim(p.p, [{ opacity: 0, translate: "0 20px" }, { opacity: 1, translate: "0 0" }], ci0 + 0.4 + k * 0.1, 0.5));
-    anim([...dt.vis.children], [{ opacity: 0, translate: "60px 0", scale: 0.92 }, { opacity: 1, translate: "0 0", scale: 1 }], ci0 + 0.3, 0.7, { stagger: 0.12, ease: "springSoft" });
+    anim([...dt.vis.children].filter((c) => !c.classList.contains("twist-card")), [{ opacity: 0, translate: "60px 0", scale: 0.92 }, { opacity: 1, translate: "0 0", scale: 1 }], ci0 + 0.3, 0.7, { stagger: 0.12, ease: "springSoft" });
     [...dt.vis.children].forEach((_, k) => cue(ci0 + 0.35 + k * 0.12, "pop", 0.25));
     if (dt.trendImg) kenBurns(dt.trendImg, ci0, Eend - ci0, { from: 1.2, to: 1.05 });
     if (dt.fillImg) kenBurns(dt.fillImg, ci0, Eend - ci0, { from: 1.18, to: 1.03 });
@@ -832,9 +1063,24 @@
     // the owl jumps into the phone and becomes the section icon
     host.place(ex0 + 0.35, 0.85, ringS.x, ringS.y, 0.98, "springSoft");
     host.morph(tl0 - 0.1, K.KIND_SHAPE[s.kind]);
+    host.react(tl0 + 0.15, v3React(s));
     host.wiggle(dt.tx.paras[1] ? dt.tx.paras[1].line.start : dt.tx.tLine.end);
     host.morph(Eend - 1.6, "owl");
     K.playCues(s, dt.tx, dt.items, cur, Eend - 1.7, { fallbackT: ci0 + 0.8, fx: 0.86 });
+    // punch lines: a sticker slaps onto the sheet, the phone buzzes
+    dt.bt.punch.forEach((p, k) => {
+      v3PlayStamp(p.stamp, p.line, v3NextStart(blk, p.line), { host, shake: camEl, amp: 8, rot: k % 2 ? 4 : -5, react: s.kind === "market" && s.visual.changePct < 0 ? "oops" : ["wow", "fire", "yay"][(i + k) % 3], burst: { x: 662, y: 500 } });
+      haptic(p.line.start, 1.2);
+    });
+    if (dt.bt.impact) v3ShowCard(dt.bt.impact, ci0 + 0.55, { from: "0 30px", sound: "pop" });
+    if (dt.bt.next) {
+      v3ShowCard(dt.bt.next, dt.bt.next.line.start - 0.3, { from: "-80px 0" });
+      anim(dt.next, [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], dt.bt.next.line.start + 0.2, 0.5, { ease: "inOut" });
+    }
+    if (s.kind === "twist") {
+      const sl = v3Twist(dt.d, s, dt.tx, dt.bt, { host, shake: camEl, burst: { x: 1070, y: 300 } });
+      haptic(sl, 2);
+    }
     // "Next": the card is swiped away
     const cl = Eend - 1.5;
     cur.to(cl, 0.55, dt.nextRect.cx, dt.nextRect.cy + 4).click(cl + 0.62);
@@ -892,6 +1138,10 @@
   for (let t = o0 + 1.4; t < total - 1.2; t += 1.35) host.wiggle(t);
   cur.to(o0 + 0.3, 0.9, 1500, 960);
   playThread(thOut, 330, null, { keep: 2 });
+  if (cmt) {
+    v3PlayComment(cmt, ou.lines[ou.lines.length - 1].start - 0.75, { host });
+    cur.to(ouL0.end - 0.75, 0.6, cmtLike.cx, cmtLike.cy + 4).click(ouL0.end - 0.1, "pop");
+  }
   const last = ou.lines[ou.lines.length - 1];
   const si = last.tokens.findIndex((t) => /subscri|सब्सक्राइब/i.test(t.w));
   const subT = si >= 0 ? last.tokens[si].e : last.end;

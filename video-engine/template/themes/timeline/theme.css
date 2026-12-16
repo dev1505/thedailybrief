@@ -192,3 +192,73 @@
   text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg), 0 0 24px var(--bg), 0 0 36px var(--bg); }
 #cap .ln .tok.em { color: var(--accent-ink); }
 .ripple { border-color: var(--accent); }
+
+/* ---------- v3: category panels ---------- */
+.tp .d-vis .facts { padding: 18px 22px; gap: 0; }
+.tp .pdesc { font: 600 16px var(--f-mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--c); margin: 0 0 6px; }
+.tp .fact { padding: 10px 4px; border-top: 1.5px solid var(--line); border-radius: 0; }
+.tp .fact:first-of-type { border-top: 0; }
+.tp .fact .fl { font: 600 14px var(--f-mono); letter-spacing: 1px; color: var(--muted); }
+.tp .fact .fv { font: 600 24px/1.25 var(--f-display); color: var(--ink); letter-spacing: -0.3px; }
+.tp .d-vis .pphoto { border-radius: 22px; box-shadow: var(--sh-2); background: var(--soft); }
+.tl-pfrow { display: flex; gap: 18px; align-items: center; width: 100%; }
+.tl-pfrow .facts { flex: 1; min-width: 0; }
+.tl-pfrow .fact { flex-direction: column; gap: 2px; }
+.tl-pfrow .fact .fl { width: auto; }
+.tp .people { gap: 16px; width: 100%; }
+.tp .person { border-radius: 20px; box-shadow: var(--sh-2); border-bottom: 8px solid var(--c); }
+.tp .person-ini { background: var(--c); }
+.tp .person-tx b { font: 600 21px/1.15 var(--f-display); }
+.tp .stat-grid { gap: 14px; width: 100%; }
+.tp .stat-tile { border-radius: 20px; background: var(--card); box-shadow: var(--sh-2); border-top: 6px solid var(--c); }
+.tp .stat-tile .big { font: 600 56px/1 var(--f-display); letter-spacing: -1.6px; color: var(--ink); }
+.tp .stat-tile.up .big { color: var(--up); }
+.tp .stat-tile.down .big { color: var(--down); }
+.tp .stat-tile .small { font-family: var(--f-mono); letter-spacing: 1px; }
+.tp .pic { width: 100%; border-radius: 20px; background: var(--card); box-shadow: var(--sh-2); padding: 12px; gap: 18px; }
+.tp .pic-img { border-radius: 14px; }
+.tp .pic-body { flex: 1; min-width: 0; }
+.tp .pic-body b { font: 600 21px/1.25 var(--f-display); }
+.tp .pic-body span { font-family: var(--f-mono); }
+.tp .d-vis .twist-card { padding: 34px 34px 32px; background: var(--ink); box-shadow: var(--sh-3); }
+.tp .tw-kicker { font-family: var(--f-mono); color: color-mix(in srgb, var(--c) 55%, #fff); letter-spacing: 4px; }
+.tp .tw-big { font: 600 112px/1 var(--f-display); letter-spacing: -3.5px; color: #fff; }
+.tp .twist-card.up .tw-big { color: #4ee08f; }
+.tp .twist-card.down .tw-big { color: #ff5a60; }
+.tp .tw-img { border-radius: 16px; }
+
+/* ---------- v3: story beats ---------- */
+.tl-punch { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(26,25,22,0.72); }
+.tl-stk { display: inline-block; max-width: 1100px; padding: 22px 54px 30px; border-radius: 26px; background: #fff; border-left: 18px solid var(--c); text-align: center; text-wrap: balance; font: 600 130px/1.04 var(--f-display); letter-spacing: -4px; color: var(--ink); box-shadow: 0 40px 100px rgba(0,0,0,0.4), 12px 12px 0 var(--c); }
+.tl-stk .pw { display: inline-block; white-space: pre; }
+.tl-stk .pw.em { color: var(--c); }
+.tl-next { position: relative; display: flex; align-items: center; gap: 20px; margin-top: 4px; padding: 12px 24px 12px 12px; border-radius: 20px; background: var(--cs); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent); }
+.tl-next p { margin: 0 !important; flex: 1; min-width: 0; }
+.tl-next-k, .tl-impact-k { flex: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; font: 700 16px var(--f-mono); letter-spacing: 1.6px; text-transform: uppercase; }
+.tl-next-k { height: 46px; padding: 0 14px 0 18px; border-radius: 14px; background: var(--c); color: #fff; }
+.tl-next-k .ico { width: 20px; height: 20px; stroke-width: 2.8; }
+.tl-impact { position: relative; margin-bottom: 18px; padding: 16px 24px 18px; border-radius: 20px; background: var(--cs); box-shadow: inset 6px 0 0 var(--c); }
+.tl-impact p { margin: 0 !important; }
+.tl-impact-k { color: var(--c); margin-bottom: 6px; }
+.tl-impact-k .ico { width: 18px; height: 18px; }
+.tl-blackout { position: absolute; inset: 0; z-index: 32; background: #0d0c0a; display: grid; place-items: center; }
+.tl-bo-ring { position: absolute; left: 50%; top: 50%; width: 440px; height: 440px; margin: -220px 0 0 -220px; border-radius: 50%; border: 4px solid var(--c); }
+.tl-bo-k { font: 700 34px var(--f-mono); letter-spacing: 16px; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.tl-flash { position: absolute; inset: 0; z-index: 33; background: #fff; pointer-events: none; }
+
+/* ---------- v3: comment card in the outro ---------- */
+.tl-cmt { position: absolute; left: 56px; top: 150px; width: 540px; padding: 22px 26px 22px; border-radius: 26px; background: var(--card); box-shadow: var(--sh-3), inset 0 0 0 1px rgba(40,32,20,0.05); border-top: 8px solid var(--accent); z-index: 118; }
+.tl-cmt-h { display: flex; align-items: center; gap: 10px; font: 600 16px var(--f-mono); letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.tl-cmt-h .ico { width: 22px; height: 22px; color: var(--accent); }
+.tl-cmt-h b { color: var(--ink); font-weight: 700; }
+.tl-cmt-h span { margin-left: auto; color: var(--accent-ink); letter-spacing: 0.5px; text-transform: none; }
+.tl-cmt-row { display: flex; gap: 14px; margin-top: 16px; }
+.tl-cmt-av { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--accent); color: #fff; font: 700 19px var(--f-display); }
+.tl-cmt-q { flex: 1; min-width: 0; }
+.tl-cmt-who { font: 600 16px var(--f-text); color: var(--ink); }
+.tl-cmt-who span { color: var(--muted); font-weight: 500; }
+.tl-cmt-tx { margin-top: 4px; max-height: 124px; font: 600 30px/1.2 var(--f-display); letter-spacing: -0.5px; color: var(--ink); }
+.tl-cmt-in { display: flex; align-items: center; gap: 12px; margin-top: 18px; height: 58px; padding: 0 8px 0 20px; border-radius: 16px; background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--line-2); font: 500 19px var(--f-text); color: var(--faint); white-space: nowrap; }
+.tl-cmt-like { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: #fff; font: 600 18px var(--f-mono); }
+.tl-cmt-like .ico { width: 20px; height: 20px; }
+.m-emote { z-index: 5; }

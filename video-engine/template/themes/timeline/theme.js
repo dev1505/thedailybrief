@@ -22,8 +22,8 @@
   const PX0 = X_WS + 1150;
   const PW = 2800;
   const PX1 = PX0 + PW;
-  const SP = 640; // milestone spacing
-  const CW = 1060; // milestone card
+  const SP = N >= 8 ? 560 : 640; // milestone spacing (tighter for long briefs, up to 9 milestones)
+  const CW = N >= 8 ? 920 : 1060; // milestone card
   const CH = 380;
   const CG = 170; // card gap from rail
   const BX0 = PX1 + 1500;
@@ -253,10 +253,204 @@
   nowRing.style.cssText = `left:${PX1 - 30}px;top:${RY - 30}px`;
 
   /* ================= board: milestones ================= */
-  const slotOf = (s) => {
-    const want = { story: ["story"], trends: ["trends"], market: ["market"], drivers: ["driver-0", "driver-1", "driver-2"], watch: ["topic"] }[s.kind] || [];
-    return want.find((x) => IMG[x]) || null;
+  /* ================= my5-v3 beats: punch stamps, Up-next cards, impact callouts, twist reveal, comment card ================= */
+  const PRE = "tl";
+  const V3SLOTS = (() => {
+    // one picture per section, a different one for every section where the brief has enough
+    const used = new Set();
+    const pref = (s) => {
+      const v = s.visual || {};
+      return (
+        {
+          story: ["story", "topic"],
+          trends: ["trends", "topic"],
+          market: ["market", "topic"],
+          drivers: ["driver-0", "driver-1", "driver-2"],
+          watch: ["topic", "hq", "logo"],
+          profile: ["portrait", "hq", "logo", "topic"],
+          people: (v.people || []).map((p) => p.slot),
+          numbers: ["gallery-1", "gallery-2", "market", "hq"],
+          gallery: (v.items || []).map((p) => p.slot),
+          twist: [v.slot, "gallery-7", "gallery-6"],
+        }[s.kind] || []
+      ).filter(Boolean);
+    };
+    const extra = [...(B.gallery || []), "gallery-0", "gallery-1", "gallery-2", "gallery-3", "gallery-4", "gallery-5", "gallery-6", "gallery-7"];
+    return B.sections.map((s) => {
+      const p = pref(s);
+      const slot = p.find((k) => IMG[k] && !used.has(k)) || extra.find((k) => IMG[k] && !used.has(k)) || p.find((k) => IMG[k]) || null;
+      if (slot) used.add(slot);
+      return slot;
+    });
+  })();
+  /** punch lines leave the reading body (they become stamps); "next" becomes an Up-next card, "impact" a callout */
+  function v3Beats(tx) {
+    const bt = { punch: [], next: null, impact: null, twist: null };
+    tx.paras = tx.paras.filter((p) => {
+      if (p.cue === "punch") {
+        p.p.remove();
+        bt.punch.push(p);
+        return false;
+      }
+      if (p.cue === "next" || p.cue === "impact") {
+        const card = h("div", `${PRE}-${p.cue}`, null);
+        tx.body.insertBefore(card, p.p);
+        p.kick = h("div", `${PRE}-${p.cue}-k`, card, p.cue === "next" ? `<span>${esc(tr("Up next"))}</span>${icon("right")}` : `${icon("bolt")}<span>${esc(tr("Why it matters to you"))}</span>`);
+        card.appendChild(p.p);
+        p.card = card;
+        bt[p.cue] = p;
+      }
+      if (p.cue === "twist") bt.twist = p;
+      return true;
+    });
+    return bt;
+  }
+  function v3Stamp(parent, p) {
+    const wrap = h("div", `${PRE}-punch`, parent);
+    const stk = h("div", `${PRE}-stk`, wrap);
+    const spans = tokens(stk, p.line, "pw");
+    p.stamp = { wrap, stk, spans };
+    return p.stamp;
+  }
+  function v3Shake(el, t, amp = 12) {
+    anim(el, [{ translate: "0 0" }, { translate: `${amp}px ${-amp * 0.6}px` }, { translate: `${-amp * 0.8}px ${amp * 0.5}px` }, { translate: `${amp * 0.45}px ${-amp * 0.3}px` }, { translate: "0 0" }], t, 0.34, { ease: "linear" });
+  }
+  const v3NextStart = (blk, line) => {
+    const ls = blk.lines;
+    const k = ls.findIndex((l) => l.id === line.id);
+    return k >= 0 && ls[k + 1] ? ls[k + 1].start : blk.end;
   };
+  function v3PlayStamp(st, line, until, o = {}) {
+    const t0 = line.start - 0.14;
+    const t1 = Math.max(line.end + 0.2, Math.min(line.end + 0.6, until - 0.15));
+    set(st.wrap, { opacity: 0, visibility: "hidden" }, 0);
+    set(st.wrap, { visibility: "visible" }, t0);
+    anim(st.wrap, [{ opacity: 0 }, { opacity: 1 }], t0, 0.12, { ease: "linear" });
+    const rot = o.rot ?? -4;
+    anim(st.stk, [{ scale: 1.6, rotate: `${rot - 9}deg`, opacity: 0 }, { scale: 0.94, rotate: `${rot}deg`, opacity: 1, offset: 0.72 }, { scale: 1, rotate: `${rot}deg`, opacity: 1 }], t0, 0.3, { ease: "in" });
+    anim(st.stk, [{ scale: 1 }, { scale: 1.035 }], t0 + 0.32, Math.max(0.2, t1 - t0 - 0.32), { ease: "inOut" });
+    st.spans.forEach((sp, i) => anim(sp, [{ opacity: 0.22, scale: 0.55 }, { opacity: 1, scale: 1 }], Math.max(t0 + 0.08, line.tokens[i].s - 0.06), 0.22, { ease: "spring" }));
+    anim(st.wrap, [{ opacity: 1 }, { opacity: 0 }], t1, 0.22, { fill: "forwards" });
+    set(st.wrap, { visibility: "hidden" }, t1 + 0.23);
+    cue(t0 + 0.2, "boom", 0.7);
+    if (o.shake) v3Shake(o.shake, t0 + 0.22, o.amp ?? 12);
+    if (o.host) o.host.react(line.start + 0.04, o.react || "wow");
+    if (o.burst) K.burst(st.wrap, o.burst.x, o.burst.y, t0 + 0.24, { n: 26, dist: 380, size: 15, sound: false });
+  }
+  function v3ShowCard(p, t, o = {}) {
+    if (!p || !p.card) return;
+    set(p.card, { opacity: 0, visibility: "hidden" }, 0);
+    set(p.card, { visibility: "visible" }, t);
+    anim(p.card, [{ opacity: 0, translate: o.from || "-60px 0", scale: 0.96 }, { opacity: 1, translate: "0 0", scale: 1 }], t, 0.55, { ease: "springSoft" });
+    anim(p.kick, [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], t + 0.45, 0.4, { ease: "inOut" });
+    cue(t + 0.05, o.sound || "whoosh", 0.45);
+  }
+  /** the climax: blackout + heartbeat during the silence, then flash, boom, shake, burst and the host's "wow" */
+  function v3Twist(parent, s, tx, bt, o = {}) {
+    const tl = tx.tLine;
+    const slam = bt.twist ? bt.twist.line.start : tl.end + 0.9;
+    const b0 = tl.end + 0.02;
+    const flash = h("div", `${PRE}-flash see-through`, parent);
+    set(flash, { opacity: 0 }, 0);
+    if (slam - b0 > 0.45) {
+      const bo = h("div", `${PRE}-blackout`, parent);
+      const ring = h("div", `${PRE}-bo-ring`, bo);
+      const kick = h("div", `${PRE}-bo-k`, bo, esc(tr((s.visual && s.visual.kicker) || "Plot twist")));
+      set(bo, { opacity: 0, visibility: "hidden" }, 0);
+      set(bo, { visibility: "visible" }, b0);
+      anim(bo, [{ opacity: 0 }, { opacity: 1 }], b0, 0.25, { ease: "in" });
+      loop(ring, [{ scale: 0.5, opacity: 0 }, { scale: 0.9, opacity: 0.9, offset: 0.18 }, { scale: 1.7, opacity: 0 }], b0, 0.55, { ease: "out" });
+      anim(kick, [{ opacity: 0, letterSpacing: "46px" }, { opacity: 1, letterSpacing: "16px" }], b0 + 0.1, Math.max(0.3, slam - b0 - 0.2), { ease: "out" });
+      cue(b0 + 0.2, "tick", 0.6);
+      cue(b0 + 0.75, "tick", 0.7);
+      cue(slam - 0.45, "rise", 0.5);
+      anim(bo, [{ opacity: 1 }, { opacity: 0 }], slam - 0.06, 0.12, { ease: "linear", fill: "forwards" });
+      set(bo, { visibility: "hidden" }, slam + 0.08);
+      if (o.host) o.host.react(b0 + 0.08, "hmm", { hold: Math.max(0.4, slam - b0 - 0.4) });
+    }
+    anim(flash, [{ opacity: 0 }, { opacity: 0.92 }, { opacity: 0 }], slam - 0.06, 0.6, { ease: "out", fill: "forwards" });
+    cue(slam - 0.04, "boom", 1);
+    if (o.shake) v3Shake(o.shake, slam + 0.02, 22);
+    if (o.host) o.host.react(slam + 0.06, "wow", { hold: 1.6 });
+    if (o.burst) K.burst(parent, o.burst.x, o.burst.y, slam + 0.08, { n: 36, dist: 520, size: 18, sound: false });
+    return slam;
+  }
+  /** shape the generic category panels to the pictures they hold (tall frames for tall photos) */
+  function v3Shape(s, vis, items, W) {
+    vis.classList.add(`vk-${s.kind}`);
+    if (s.kind === "profile" && items.photo && items.photo.img) {
+      const ar = items.photo.img.ar;
+      const pp = items.photo.el;
+      const facts = vis.querySelector(".facts");
+      if (ar < 1.25 && facts) {
+        // tall portrait: a framed print sized to the photo, centred above the facts
+        const ph = Math.round(Math.min(400, (W * 0.62) / ar));
+        pp.style.cssText = `width:${Math.round(ph * ar)}px;height:${ph}px;flex:none;align-self:center`;
+        pp.classList.add("tall");
+      } else pp.style.height = Math.round(Math.max(200, Math.min(330, W / ar))) + "px";
+    }
+    if (s.kind === "gallery")
+      Object.values(items).forEach((it) => {
+        if (!it.img) return;
+        const hh = 150;
+        it.img.el.style.cssText = `width:${Math.round(Math.max(110, Math.min(W * 0.42, hh * it.img.ar)))}px;height:${hh}px`;
+      });
+    if (s.kind === "twist" && items.twist && items.twist.img) {
+      const im = items.twist.img;
+      const iw = W - 72;
+      im.el.style.height = Math.round(Math.max(200, Math.min(380, iw / im.ar))) + "px";
+    }
+    if (s.kind === "people") {
+      const grid = vis.querySelector(".people");
+      const m = (s.visual.people || []).length;
+      if (grid) grid.style.gridTemplateColumns = `repeat(${m <= 2 ? m : m === 4 ? 2 : 3}, 1fr)`;
+    }
+  }
+  /** after fonts: big numbers and the twist headline fit their tiles */
+  function v3Fit(items) {
+    Object.entries(items).forEach(([k, it]) => {
+      if (k.startsWith("stat-")) {
+        const tile = it.el;
+        const w = tile.clientWidth - 40;
+        it.big.style.whiteSpace = "nowrap";
+        K.fit(it.big, { min: 24, max: parseFloat(getComputedStyle(it.big).fontSize), maxW: w, maxH: 90 });
+      }
+      if (k === "twist") K.fit(it.big, { min: 36, max: parseFloat(getComputedStyle(it.big).fontSize), maxW: it.el.clientWidth - 72, maxH: 140 });
+    });
+  }
+  function v3Comment(parent, line) {
+    const c = h("div", `${PRE}-cmt`, parent);
+    h("div", `${PRE}-cmt-h`, c, `${icon("comment")}<b>${esc(tr("Comments"))}</b><span>${esc(tr("Your take?"))}</span>`);
+    const row = h("div", `${PRE}-cmt-row`, c);
+    h("div", `${PRE}-cmt-av`, row, esc(K.initials(B.host || B.channel)));
+    const q = h("div", `${PRE}-cmt-q`, row);
+    h("div", `${PRE}-cmt-who`, q, `${esc(B.host || B.channel)} <span>· ${esc(tr("now"))}</span>`);
+    const tx = h("div", `${PRE}-cmt-tx`, q);
+    const spans = tokens(tx, line, "tok");
+    const inp = h("div", `${PRE}-cmt-in`, c, `<span>${esc(tr("Add a comment…"))}</span>`);
+    const like = h("div", `${PRE}-cmt-like`, inp, `${icon("thumb")}<b>0</b>`);
+    return { c, tx, spans, inp, like, n: like.querySelector("b"), line };
+  }
+  function v3PlayComment(cm, tOut, o = {}) {
+    const l = cm.line;
+    const t0 = l.start - 0.35;
+    set(cm.c, { opacity: 0, visibility: "hidden" }, 0);
+    set(cm.c, { visibility: "visible" }, t0);
+    anim(cm.c, [{ opacity: 0, translate: "0 60px", scale: 0.8, rotate: "3deg" }, { opacity: 1, translate: "0 0", scale: 1, rotate: "0deg" }], t0, 0.6, { ease: "spring" });
+    cue(t0 + 0.05, "pop", 0.7);
+    cm.spans.forEach((sp, i) => anim(sp, [{ opacity: 0.25 }, { opacity: 1 }], l.tokens[i].s, 0.12));
+    const target = 120 + (K.hash(l.id + B.topic) % 800);
+    hook((t) => (cm.n.textContent = String(Math.round(easeOut(prog(t, l.start + 0.6, l.end + 0.8)) * target))));
+    anim(cm.like, [{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], l.end - 0.2, 0.4, { ease: "spring" });
+    if (o.host) o.host.react(l.start + 0.1, "hmm");
+    if (tOut != null) {
+      anim(cm.c, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -40px" }], tOut, 0.4, { fill: "forwards" });
+      set(cm.c, { visibility: "hidden" }, tOut + 0.42);
+    }
+  }
+  const v3IsQuestion = (l) => !!l && (/[?？]/.test(l.tokens.map((x) => x.w).join(" ")) || /comment/i.test(l.tokens.map((x) => x.w).join(" ")));
+  const v3React = (s) => (s.kind === "market" && s.visual && s.visual.changePct < 0 ? "oops" : K.KIND_REACT[s.kind] || "wow");
+  const slotOf = (s) => V3SLOTS[B.sections.indexOf(s)];
   const nodes = [];
   const cards = B.sections.map((s, i) => {
     const up = i % 2 === 0;
@@ -283,6 +477,7 @@
     const hl = h("div", "mc-hl", card);
     const kick = h("div", "mc-kick", card, `${icon(K.KIND_ICON[s.kind])}<span>${esc(s.label)}</span>`);
     const ttl = h("div", "mc-ttl", card, esc(s.summary));
+    ttl.style.width = CW - 100 - (img ? 270 : 0) + "px";
     const foot = h("div", "mc-foot", card, `<span>${esc(s.meta)}</span>`);
     const done = h("div", "mc-done", card, `${icon("check")}${esc(tr("Read"))}`);
     return { s, i, up, x, y, w, card, img, hl, kick, ttl, foot, done, rect: { x: x - CW / 2, y, w: CW, h: CH } };
@@ -306,12 +501,16 @@
     const numEl = h("div", "p-num", el, `${pad2(i + 1)} <span>/ ${pad2(N)}</span>`);
     const label = h("div", "p-label", el, `${icon(K.KIND_ICON[s.kind])}${esc(s.label)}`);
     const back = h("div", "p-back", el, `<svg class="ico" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>${esc(tr("Back to timeline"))}`);
+    K.particles(el, { n: 16, min: 5, max: 14, kind: "bokeh", colors: [s.color, "#ffffff"], seed: "tl" + i, w: PNW, h: PNH, rise: 80, period: 9 });
     const tx = K.sectionText(el, s);
+    const bt = v3Beats(tx);
     const vis = h("div", "d-vis", el);
     let trendImg = null;
     if (s.kind === "trends" && IMG.trends) trendImg = image("trends", vis, "trend-img");
     const items = K.buildVisual(s, vis, { chartW: 560, chartH: 170 });
-    return { s, i, el, r, spine, wash, numEl, label, back, tx, vis, items, trendImg, up: c.up };
+    v3Shape(s, vis, items, 620);
+    bt.punch.forEach((q) => v3Stamp(el, q));
+    return { s, i, el, r, spine, wash, numEl, label, back, tx, bt, vis, items, trendImg, up: c.up };
   });
 
   /* ================= recap flags ================= */
@@ -354,6 +553,7 @@
   const endStem = endImgW ? h("div", "end-stem", camEl) : null;
   if (endStem) endStem.style.cssText = `left:${END + 578}px;top:${RY - 260}px;height:260px`;
   const endLine = h("div", "end-line", endLW, `${esc(tr("New brief every weekday"))}`);
+  const ouL0 = T("outro").lines[0];
 
   /* ================= mascot rider ================= */
   const rider = h("div", "rider", camEl);
@@ -409,6 +609,7 @@
   const hbTitle = h("div", "hud-title", hudBoard, esc(tr("Today in {n} milestones").replace("{n}", N)));
   const capEl = h("div", "", stage);
   capEl.id = "cap";
+  const cmt = T("outro").lines.length > 2 && v3IsQuestion(ouL0) ? v3Comment(stage, ouL0) : null;
   const cur = K.cursor(stage);
   const fade = h("div", "", stage);
   fade.id = "fade";
@@ -436,7 +637,7 @@
   });
   // panels
   panels.forEach((p) => {
-    K.fitSection(p.tx, { titleMin: 40, titleMax: 62, titleMaxH: 214, bodyMin: 20, bodyMax: 36, bottom: PNH - 48, gap: 30 });
+    K.fitSection(p.tx, { titleMin: 40, titleMax: 62, titleMaxH: 214, bodyMin: 20, bodyMax: p.tx.paras.length <= 2 ? 46 : 36, bottom: PNH - 48, gap: 30 });
     const maxV = PNH - 120 - 44;
     for (const key of ["volume", "income", "range", "why"]) {
       if (p.vis.scrollHeight <= maxV) break;
@@ -454,6 +655,8 @@
       if (z <= 1.01) p.vis.style.width = "620px";
       else p.vis.style.scale = z.toFixed(3);
     }
+    v3Fit(p.items);
+    p.bt.punch.forEach((q) => K.fit(q.stamp.stk, { min: 50, max: 130, maxW: 1100, maxH: 380 }));
     K.measureText(p.tx);
     Object.values(p.items).forEach((it) => (it.rect = K.rectOf(it.el)));
     p.backRect = K.rectOf(p.back);
@@ -467,6 +670,8 @@
     f.boxes = K.wordBoxes(f.spans);
   });
   const subRect = K.rectOf(subW);
+  if (cmt) K.fit(cmt.tx, { min: 22, max: 32, maxH: 124 });
+  const cmtLike = cmt ? cmt.like.getBoundingClientRect() : null;
   // captions are fitted as they are created (below)
   fades.forEach((f) => Object.assign(f, K.rectOf(f.el)));
 
@@ -762,7 +967,7 @@
     anim(p.spine, [{ scale: "0 1" }, { scale: "1 1" }], ci0, 0.9);
     anim(p.tx.titleSpans, [{ opacity: 0, translate: "0 26px" }, { opacity: 1, translate: "0 0" }], ci0 + 0.15, 0.55, { stagger: 0.035 });
     p.tx.paras.forEach((q, k) => anim(q.p, [{ opacity: 0, translate: "0 18px" }, { opacity: 1, translate: "0 0" }], ci0 + 0.45 + k * 0.1, 0.5));
-    anim([...p.vis.children], [{ opacity: 0, transform: "perspective(1400px) rotateY(-30deg) translateX(60px)" }, { opacity: 1, transform: "perspective(1400px) rotateY(0deg) translateX(0px)" }], ci0 + 0.35, 0.7, { stagger: 0.12, ease: "out" });
+    anim([...p.vis.children].filter((c) => !c.classList.contains("twist-card")), [{ opacity: 0, transform: "perspective(1400px) rotateY(-30deg) translateX(60px)" }, { opacity: 1, transform: "perspective(1400px) rotateY(0deg) translateX(0px)" }], ci0 + 0.35, 0.7, { stagger: 0.12, ease: "out" });
     if (p.trendImg) kenBurns(p.trendImg, ci0, Eend - ci0, { from: 1.2, to: 1.05 });
     K.karaokeText(p.tx, s.color);
     // progress runs along the rail towards the next milestone
@@ -771,11 +976,19 @@
     head.to(tl0, Math.max(1, Eend - 1.7 - tl0), nextX, "linear");
     // host perches beside the label and becomes the section's icon
     const lr = p.labelRect;
-    put(ci0, 0.8, lr.x + lr.w + 66, lr.cy + 54, 0.54, "back");
+    put(z0 + 0.12, 0.75, lr.x + lr.w + 74, lr.cy + 52, 0.6, "back");
     host.morph(tl0 - 0.1, K.KIND_SHAPE[s.kind]);
+    host.react(tl0 + 0.15, v3React(s));
     host.wiggle(p.tx.paras[1] ? p.tx.paras[1].line.start : p.tx.tLine.end);
     host.morph(Eend - 1.55, "owl");
     K.playCues(s, p.tx, p.items, mapCur, Eend - 1.7, { fallbackT: ci0 + 0.8 });
+    // punch lines: a sticker slaps onto the panel
+    p.bt.punch.forEach((q, k) =>
+      v3PlayStamp(q.stamp, q.line, v3NextStart(blk, q.line), { host, shake: p.el, rot: k % 2 ? 4 : -5, react: s.kind === "market" && s.visual.changePct < 0 ? "oops" : ["wow", "fire", "yay"][(i + k) % 3], burst: { x: PNW / 2, y: PNH / 2 } })
+    );
+    if (p.bt.impact) v3ShowCard(p.bt.impact, ci0 + 0.55, { from: "0 30px", sound: "pop" });
+    if (p.bt.next) v3ShowCard(p.bt.next, p.bt.next.line.start - 0.3, { from: "-80px 0" });
+    if (s.kind === "twist") v3Twist(p.el, s, p.tx, p.bt, { host, shake: p.el, burst: { x: PNW - 360, y: 300 } });
     // back to the timeline
     const cl = Eend - 1.5;
     const br = p.backRect;
@@ -851,6 +1064,10 @@
   cue(o0 + 1.55, "pop", 0.7);
   anim(endBrand, [{ opacity: 0, translate: "0 30px" }, { opacity: 1, translate: "0 0" }], o0 + 1.0, 0.6);
   caps(ou, null);
+  if (cmt) {
+    v3PlayComment(cmt, ou.lines[ou.lines.length - 1].start - 0.45, { host });
+    cur.to(ouL0.end - 0.75, 0.6, cmtLike.left + cmtLike.width / 2, cmtLike.top + cmtLike.height / 2 + 4).click(ouL0.end - 0.1, "pop");
+  }
   const last = ou.lines[ou.lines.length - 1];
   const si = last.tokens.findIndex((t) => /subscri|सब्सक्राइब/i.test(t.w));
   const subT = si >= 0 ? last.tokens[si].e : last.end;

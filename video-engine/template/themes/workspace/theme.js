@@ -2,12 +2,180 @@
 (async function () {
   const { anim, set, loop, hook, cue, clamp, lerp, easeInOut, easeOut, prog, rand } = E;
   const { B, T, LINES, total, IMG, h, esc, icon, mono, soft, tr, tokens, streamWords, image, kenBurns } = K;
+  /* ================= story beats: punch stamps, up-next, impact, twist, comment card ================= */
+  const V3 = (() => {
+    const lineOf = (l) => (l ? LINES[l.id] : null);
+    /** section without its punch / next lines (those get their own big visuals) */
+    function split(s) {
+      const punches = [];
+      const body = [];
+      let next = null;
+      s.lines.forEach((l) => {
+        if (l.cue === "punch" && lineOf(l)) punches.push(lineOf(l));
+        else if (l.cue === "next" && lineOf(l)) next = lineOf(l);
+        else body.push(l);
+      });
+      const tw = s.kind === "twist" ? lineOf(s.lines.find((l) => l.cue === "twist")) : null;
+      return { s2: { ...s, lines: body }, punches, next, tw };
+    }
+    /** "why it matters to you" callout around the impact line */
+    function impact(tx) {
+      tx.paras.forEach((p) => {
+        if (p.cue !== "impact") return;
+        p.p.classList.add("v3-impact");
+        const lab = h("div", "v3-impact-lab", null, `${icon("bolt")}<span>${esc(tr("Why it matters to you"))}</span>`);
+        p.p.parentNode.insertBefore(lab, p.p);
+        p.lab = lab;
+      });
+    }
+    function stamp(parent, line, cls = "") {
+      const sc = h("div", "v3-scrim " + cls, parent);
+      const st = h("div", "v3-stamp " + cls, parent);
+      h("div", "v3-stamp-tx", st, esc(line.tokens.map((tk) => tk.w).join(" ")));
+      return { sc, st, line };
+    }
+    /** big meme-style stamp over a dimmed scene; must end before the next spoken line */
+    function playStamp(p, tMax, o = {}) {
+      const line = p.line;
+      const t = line.start - 0.12;
+      const out = Math.max(t + 0.75, Math.min(line.end + 0.85, tMax - 0.1));
+      const rot = o.rot ?? -5;
+      [p.sc, p.st].forEach((e) => set(e, { opacity: 0, visibility: "hidden" }, 0));
+      set(p.sc, { visibility: "inherit" }, t - 0.12);
+      anim(p.sc, [{ opacity: 0 }, { opacity: 1 }], t - 0.12, 0.12, { ease: "linear" });
+      set(p.st, { visibility: "inherit" }, t);
+      anim(p.st, [{ opacity: 0, scale: 2.4, rotate: "-18deg" }, { opacity: 1, scale: 0.93, rotate: `${rot}deg`, offset: 0.65 }, { opacity: 1, scale: 1, rotate: `${rot}deg` }], t, 0.34, { ease: "out" });
+      anim(p.st, [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }], t + 0.4, Math.max(0.3, out - t - 0.45), { ease: "inOut" });
+      anim(p.st, [{ opacity: 1 }, { opacity: 0 }], out, 0.1, { fill: "forwards", ease: "out" });
+      anim(p.sc, [{ opacity: 1 }, { opacity: 0 }], out + 0.12, 0.2, { fill: "forwards" });
+      set(p.st, { visibility: "hidden" }, out + 0.1);
+      set(p.sc, { visibility: "hidden" }, out + 0.32);
+      cue(t + 0.04, "boom", 0.55);
+      if (o.host) o.host.react(t + 0.06, o.react || "wow");
+      if (o.burst) K.burst(o.burst.parent, o.burst.x, o.burst.y, t + 0.12, { n: 20, dist: 240, sound: false, z: o.burst.z ?? 96 });
+      if (o.shake) shake(o.shake, t + 0.16, 10);
+      return out + 0.32;
+    }
+    function shake(el, t, a = 12) {
+      anim(el, [{ translate: "0 0" }, { translate: `${a}px ${-a * 0.6}px` }, { translate: `${-a * 0.8}px ${a * 0.5}px` }, { translate: `${a * 0.4}px ${-a * 0.2}px` }, { translate: "0 0" }], t, 0.32, { ease: "linear" });
+    }
+    function nextChip(parent, line, cls = "") {
+      const el = h("div", "v3-next " + cls, parent);
+      h("div", "v3-next-k", el, `<span>${esc(tr("Up next"))}</span>${icon("right")}`);
+      const tx = h("div", "v3-next-tx", el);
+      const spans = tokens(tx, line, "tok");
+      return { el, tx, spans, line };
+    }
+    function playNext(n, tOut) {
+      const t = n.line.start - 0.35;
+      set(n.el, { opacity: 0, visibility: "hidden" }, 0);
+      set(n.el, { visibility: "inherit" }, t);
+      anim(n.el, [{ opacity: 0, translate: "140px 0", scale: 0.9 }, { opacity: 1, translate: "0 0", scale: 1 }], t, 0.5, { ease: "spring" });
+      n.spans.forEach((sp, i) => anim(sp, [{ opacity: 0.32 }, { opacity: 1 }], n.line.tokens[i].s, 0.12));
+      cue(t + 0.05, "whoosh", 0.45);
+      if (tOut) anim(n.el, [{ opacity: 1 }, { opacity: 0 }], tOut, 0.25, { fill: "forwards" });
+    }
+    function comment(parent, line, cls = "") {
+      const el = h("div", "v3-comment " + cls, parent);
+      h("div", "v3-c-head", el, `<div class="v3-c-av">${esc(K.initials(B.channel))}</div><div class="v3-c-who"><b>${esc(B.channel)}</b><span>${esc(tr("asks you"))}</span></div>`);
+      const q = h("div", "v3-c-q", el);
+      const spans = tokens(q, line, "tok");
+      const inp = h("div", "v3-c-in", el);
+      inp.insertAdjacentHTML("beforeend", icon("comment"));
+      const typing = h("span", "v3-c-typing", inp, esc(tr("Add a comment…")));
+      const re = h("div", "v3-c-re", el);
+      const like = h("div", "v3-c-pill", re, `${icon("heart")}<span>0</span>`);
+      const rep = h("div", "v3-c-pill", re, `${icon("comment")}<span>0</span>`);
+      return { el, q, spans, line, inp, typing, like: like.lastChild, rep: rep.lastChild };
+    }
+    function playComment(c, tOut) {
+      const t = c.line.start - 0.45;
+      set(c.el, { opacity: 0, visibility: "hidden" }, 0);
+      set(c.el, { visibility: "inherit" }, t);
+      anim(c.el, [{ opacity: 0, translate: "0 80px", scale: 0.85, rotate: "-3deg" }, { opacity: 1, translate: "0 0", scale: 1, rotate: "0deg" }], t, 0.55, { ease: "spring" });
+      cue(t + 0.05, "pop", 0.6);
+      c.spans.forEach((sp, i) => anim(sp, [{ opacity: 0.28 }, { opacity: 1 }], c.line.tokens[i].s, 0.12));
+      K.countUp(c.like, "2,418", c.line.start + 0.3, Math.max(1, c.line.end - c.line.start));
+      K.countUp(c.rep, "316", c.line.start + 0.6, Math.max(1, c.line.end - c.line.start));
+      anim(c.inp, [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }], c.line.end - 0.2, 0.5, { ease: "inOut" });
+      if (tOut) {
+        anim(c.el, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -40px" }], tOut, 0.35, { fill: "forwards", ease: "in" });
+        set(c.el, { visibility: "hidden" }, tOut + 0.36);
+      }
+    }
+    /** blackout + heartbeat in the silence before the twist line, then flash + slam */
+    function twist(layer, flashParent, tw, tStart, o = {}) {
+      const black = h("div", "v3-black " + (o.cls || ""), layer);
+      const k = h("div", "v3-black-k", black);
+      const ks = K.letters(k, tr("Plot twist"));
+      const dots = h("div", "v3-black-dots", black, "<i></i><i></i><i></i>");
+      const flash = h("div", "v3-flash", flashParent);
+      return {
+        black,
+        play(o2 = {}) {
+          const oo = { ...o, ...o2 };
+          tStart = oo.tStart ?? tStart;
+          const t2 = tw.start;
+          const t1 = Math.min(Math.max(tStart, t2 - 1.2), t2 - 0.5);
+          set(black, { opacity: 0, visibility: "hidden" }, 0);
+          set(flash, { opacity: 0 }, 0);
+          set(black, { visibility: "inherit" }, t1);
+          anim(black, [{ opacity: 0 }, { opacity: 1 }], t1, 0.22, { ease: "linear" });
+          anim(ks, [{ opacity: 0, scale: 2, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], t1 + 0.1, 0.3, { stagger: Math.min(0.05, 0.5 / ks.length) });
+          K.$$("i", dots).forEach((d, i) => loop(d, [{ opacity: 0.2, scale: 0.7 }, { opacity: 1, scale: 1.2 }, { opacity: 0.2, scale: 0.7 }], t1 + i * 0.15, 0.6));
+          cue(t1 + 0.05, "rise", 0.7);
+          [0.25, 0.6].forEach((d) => t1 + d < t2 - 0.1 && cue(t1 + d, "tick", 0.9));
+          if (oo.host) oo.host.react(t1 + 0.1, "hmm", { hold: Math.max(0.3, t2 - t1 - 0.5) });
+          anim(k, [{ opacity: 1 }, { opacity: 0 }], t2 - 0.12, 0.1, { fill: "forwards" });
+          anim(dots, [{ opacity: 1 }, { opacity: 0 }], t2 - 0.12, 0.1, { fill: "forwards" });
+          anim(black, [{ opacity: 1 }, { opacity: 0 }], t2, 0.3, { fill: "forwards" });
+          set(black, { visibility: "hidden" }, t2 + 0.32);
+          anim(flash, [{ opacity: 0 }, { opacity: 0.92, offset: 0.15 }, { opacity: 0 }], t2 - 0.04, 0.55, { ease: "out", fill: "forwards" });
+          cue(t2 - 0.04, "boom", 1);
+          if (oo.host) oo.host.react(t2 + 0.08, "wow", { hold: 1.6 });
+          if (oo.shake) shake(oo.shake, t2 + 0.02, 16);
+          if (oo.burst) {
+            K.burst(oo.burst.parent, oo.burst.x, oo.burst.y, t2 + 0.1, { n: 34, dist: 380, sound: false, z: oo.burst.z ?? 96 });
+            K.burst(oo.burst.parent, oo.burst.x, oo.burst.y, t2 + 0.3, { n: 18, dist: 220, kind: "spark", sound: false, z: oo.burst.z ?? 96 });
+          }
+          return t2;
+        },
+      };
+    }
+    /** largest box with the picture's shape inside maxW × maxH */
+    function fitAR(ar, maxW, maxH) {
+      let w = maxW;
+      let hh = w / ar;
+      if (hh > maxH) ((hh = maxH), (w = hh * ar));
+      return { w: Math.round(w), h: Math.round(hh) };
+    }
+    /** bursts show their pieces only from their start time (the pieces would otherwise wait, visible, at the origin) */
+    function fixBursts() {
+      const list = [...document.querySelectorAll("#stage .burst")].map((w) => {
+        const a = w.firstElementChild && w.firstElementChild.getAnimations()[0];
+        const d = a ? Number(a.effect.getTiming().delay) / 1000 : 0;
+        return { w, d };
+      });
+      hook((t) => list.forEach((b) => (b.w.style.visibility = t >= b.d - 0.01 && t <= b.d + 1.6 ? "visible" : "hidden")));
+    }
+    /** host reaction that matches a punchline */
+    function reactFor(line, i = 0) {
+      const w = line.tokens.map((tk) => tk.w).join(" ");
+      if (/ouch|oof|yikes|brutal|pain|red|down|worst|ugh|harsh/i.test(w)) return "oops";
+      if (/green|money|cash|\$|billion|million|rich|pay/i.test(w)) return "money";
+      if (/fire|hot|buzz|internet|viral|everywhere|wild/i.test(w)) return "fire";
+      if (/love|lineup|legend|icon|heart/i.test(w)) return "love";
+      return ["wow", "yay", "fire"][i % 3];
+    }
+    return { split, impact, stamp, playStamp, shake, nextChip, playNext, comment, playComment, twist, fitAR, reactFor, fixBursts };
+  })();
 
   const stage = K.$("#stage");
   const bg = h("div", "", stage);
   bg.id = "bg";
   const glow = h("div", "", stage);
   glow.id = "glow";
+  K.particles(stage, { n: 30, colors: [K.ACCENT, "#cbc5bd", "#e0a43a"], min: 4, max: 12, drift: 220, rise: 180, period: 8, seed: "ws-amb" });
   const camEl = h("div", "cam", stage);
 
   /* ---------- start dial ---------- */
@@ -176,19 +344,27 @@
   const gap = 20;
   const rects = [];
   const rh = (GH - gap) / 2;
-  if (n === 5) {
-    const w3 = (GW - 2 * gap) / 3;
-    rects.push([0, 0, 2 * w3 + gap, rh, true], [2 * w3 + 2 * gap, 0, w3, rh]);
-    for (let i = 0; i < 3; i++) rects.push([i * (w3 + gap), rh + gap, w3, rh]);
-  } else {
-    const w2 = (GW - gap) / 2;
-    for (let i = 0; i < n; i++) rects.push([(i % 2) * (w2 + gap), Math.floor(i / 2) * (rh + gap), w2, rh, i === 0]);
+  // two rows for any count: odd counts give the first card a double-width slot
+  {
+    const wideFirst = n % 2 === 1;
+    const colsN = Math.max(2, Math.ceil((n + (wideFirst ? 1 : 0)) / 2));
+    const cw = (GW - (colsN - 1) * gap) / colsN;
+    let slotI = 0;
+    for (let i = 0; i < n; i++) {
+      const span = wideFirst && i === 0 ? 2 : 1;
+      const col = slotI % colsN;
+      const row = Math.floor(slotI / colsN);
+      const w = cw * span + gap * (span - 1);
+      rects.push([col * (cw + gap), row * (rh + gap), w, rh, i === 0 && w >= 640]);
+      slotI += span;
+    }
   }
+  grid.classList.add(n >= 7 ? "dense" : "roomy");
   const cards = B.sections.map((s, i) => {
     const [x, y, w, hh, wide] = rects[i];
     const c = h("div", "card" + (wide ? " wide" : ""), grid);
     c.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${hh}px;--c:${s.color}`;
-    const slotName = s.kind === "story" ? "story" : s.kind === "trends" ? "trends" : null;
+    const slotName = s.kind === "story" ? "story" : s.kind === "trends" ? "trends" : s.kind === "profile" ? ["portrait", "topic"].find((k) => IMG[k]) : null;
     const cimg = wide && slotName && IMG[slotName] ? image(slotName, c, "cimg", { credit: false }) : null;
     const hl = h("div", "hl", c);
     const tag = h("div", "tag", c, `<i></i><b>${String(i + 1).padStart(2, "0")}</b>${esc(s.label)}`);
@@ -202,7 +378,7 @@
     });
     const ttl = h("div", "ttl", c);
     if (!(wide && cimg)) ttl.style.right = "28px";
-    const ttlW = streamWords(ttl, s.summary);
+    const ttlW = streamWords(ttl, s.kind === "twist" ? tr("One twist most people missed.") : s.summary);
     const foot = h("div", "foot", c, esc(s.meta));
     const mini = h("div", "mini", c);
     if (wide && cimg) mini.style.right = "46%";
@@ -249,6 +425,44 @@
           : `width:9px;height:9px;border-radius:50%;flex:none;background:${it.dot === "pressure" ? "#d02b31" : it.dot === "support" ? "#1f9d57" : "#a19e99"}`;
         h("span", "", r, it.label).style.cssText = "overflow:hidden;text-overflow:ellipsis";
       });
+    } else if (s.kind === "people") {
+      const row = h("div", "mrow", el);
+      const ppl = v.people || [];
+      const fitN = Math.max(2, Math.floor((w + 14) / 78));
+      ppl.slice(0, fitN).forEach((pp) => {
+        const im = pp.slot && IMG[pp.slot] ? image(pp.slot, row, "mav", { credit: false }) : null;
+        if (!im) h("div", "mav ini", row, esc(K.initials(pp.name)));
+      });
+      if (ppl.length > fitN) h("div", "mav more", row, `+${ppl.length - fitN}`);
+    } else if (s.kind === "gallery") {
+      const row = h("div", "mrow", el);
+      let used = 0;
+      (v.items || []).forEach((it) => {
+        if (!it.slot || !IMG[it.slot]) return;
+        const tw = Math.round(Math.min(150, Math.max(60, 84 * K.imageAR(it.slot))));
+        if (used + tw > w) return;
+        used += tw + 10;
+        image(it.slot, row, "mthumb", { credit: false }).el.style.width = tw + "px";
+      });
+    } else if (s.kind === "numbers") {
+      const row = h("div", "mrow", el);
+      (v.stats || []).slice(0, w > 600 ? 3 : 2).forEach((st) => {
+        const c = h("div", "mstat " + (st.tone || "flat"), row);
+        h("b", "", c, esc(st.big));
+        h("span", "", c, esc(st.small));
+      });
+    } else if (s.kind === "profile") {
+      (v.facts || []).slice(0, 3).forEach((f, k) => {
+        const r = h("div", "mfact", el);
+        r.style.top = `${k * 30}px`;
+        h("span", "", r, esc(f.label));
+        h("b", "", r, esc(f.value));
+      });
+    } else if (s.kind === "twist") {
+      const row = h("div", "mrow", el);
+      const tslot = v.slot && IMG[v.slot] ? v.slot : null;
+      if (tslot) image(tslot, row, "mthumb mystery", { credit: false }).el.style.width = Math.round(Math.min(150, 84 * K.imageAR(tslot))) + "px";
+      h("div", "mlock", row, `${icon("fire")}<span>${esc(tr("Stay to the end"))}</span>`);
     }
   }
 
@@ -267,12 +481,19 @@
     const close = h("div", "d-close", d, icon("x"));
     const label = h("div", "d-label", d, `${icon(K.KIND_ICON[s.kind])}${esc(s.label)}`);
     const hostTag = h("div", "d-host", d, `<b>${esc(B.host)}</b><span>${String(i + 1).padStart(2, "0")} · ${esc(s.label)}</span>`);
-    const tx = K.sectionText(d, s);
+    K.particles(d, { n: 16, colors: [s.color, soft(s.color, 0.5)], min: 6, max: 16, kind: "bokeh", drift: 160, rise: 140, period: 9, seed: "wsd" + i, cls: "d-amb" });
+    const sp = V3.split(s);
+    const tx = K.sectionText(d, sp.s2);
+    V3.impact(tx);
     const vis = h("div", "d-vis", d);
+    vis.classList.add("k-" + s.kind);
     let trendImg = null;
     if (s.kind === "trends" && IMG.trends) trendImg = image("trends", vis, "trend-img");
-    const items = K.buildVisual(s, vis);
-    return { s, d, wash, progFill, crumbEl, count, close, label, hostTag, tx, vis, items, trendImg };
+    const items = K.buildVisual(sp.s2, vis);
+    const stamps = sp.punches.map((l) => V3.stamp(d, l));
+    const nextC = sp.next ? V3.nextChip(d, sp.next) : null;
+    const tw = sp.tw ? V3.twist(camEl, stage, sp.tw, 0, { host: null }) : null;
+    return { s, sp, d, wash, progFill, crumbEl, count, close, label, hostTag, tx, vis, items, trendImg, stamps, nextC, tw };
   });
 
   // recap
@@ -317,6 +538,8 @@
   const host = K.mascot(camEl, { size: 150 });
   const hostBubble = h("div", "", camEl);
   hostBubble.id = "host-bubble";
+  const qL0 = (T("outro").lines || []).find((l) => l.id === "outro-0");
+  const cmt = qL0 ? V3.comment(camEl, qL0) : null;
   const sub = h("div", "", camEl);
   sub.id = "sub";
   const subBtn = h("div", "btn", sub, `${icon("bell")}${esc(tr("Subscribe"))}`);
@@ -340,8 +563,27 @@
   tray.style.left = "";
   tray.style.width = "";
   const miniRect = K.rectOf(miniSlot);
+  cards.forEach((c) => {
+    const avail = c.c.offsetHeight - 66 - (c.mini.childElementCount ? 168 : 60);
+    K.fit(c.ttl, { min: 17, max: n >= 7 ? 27 : 30, maxH: avail });
+  });
   details.forEach((dt) => {
-    K.fitSection(dt.tx, { titleMin: 38, titleMax: 62, titleMaxH: 210, bodyMin: 21, bodyMax: 34, bottom: 770 });
+    // frames take the shape of their pictures
+    const it = dt.items;
+    if (it.photo && it.photo.img) {
+      const sz = V3.fitAR(it.photo.img.ar, 600, 330);
+      Object.assign(it.photo.el.style, { width: sz.w + "px", height: sz.h + "px", alignSelf: "center" });
+    }
+    if (it.lead && it.lead.img) it.lead.img.el.style.height = Math.round(clamp(600 / it.lead.img.ar, 220, 330)) + "px";
+    if (it.twist && it.twist.img) {
+      const sz = V3.fitAR(it.twist.img.ar, 528, 250);
+      Object.assign(it.twist.img.el.style, { width: sz.w + "px", height: sz.h + "px" });
+    }
+    Object.keys(it).forEach((k) => {
+      if (k.startsWith("pic-") && it[k].img) it[k].img.el.style.width = Math.round(clamp(130 * it[k].img.ar, 92, 210)) + "px";
+    });
+    if (dt.nextC) K.fit(dt.nextC.tx, { min: 18, max: 28, maxH: 40 });
+    K.fitSection(dt.tx, { titleMin: 38, titleMax: 62, titleMaxH: 210, bodyMin: 21, bodyMax: dt.s.kind === "twist" ? 46 : 34, bottom: 770 });
     for (const key of ["volume", "income", "range", "why"]) {
       if (dt.vis.scrollHeight <= 800) break;
       const it = dt.items[key];
@@ -353,6 +595,8 @@
     dt.closeRect = K.rectOf(dt.close);
     dt.labelRect = K.rectOf(dt.label);
     Object.values(dt.items).forEach((it) => (it.rect = K.rectOf(it.el)));
+    dt.stampRects = dt.stamps.map((p) => K.rectOf(p.st));
+    if (dt.items.twist) dt.twistRect = K.rectOf(dt.items.twist.el);
   });
   tkRows.forEach((r) => (r.boxes = K.wordBoxes(r.spans)));
   cards.forEach((c) => (c.rect = K.rectOf(c.c)));
@@ -485,7 +729,7 @@
   const fStep = Math.min(0.85, (work1 - work0) / Math.max(1, fItems.length));
   fItems.forEach((it, i) => {
     const ai = work0 - 0.2 + i * fStep;
-    anim(it, [{ opacity: 0, translate: "0 0", scale: 0.94 }, { opacity: 1, translate: "0 0", scale: 1 }], ai, 0.4, { ease: "spring" });
+    anim(it, [{ opacity: 0, translate: "0 0", scale: 0.94 }, { opacity: 1, translate: "0 0", scale: 1 }], ai + 0.42, 0.4, { ease: "spring" });
     for (let j = i + 1; j < fItems.length; j++) anim(it, [{ translate: `0 ${(j - i) * 104}px` }], work0 - 0.2 + j * fStep, 0.45);
     if (i % 3 === 0) cue(ai, "blip", 0.35);
   });
@@ -603,7 +847,23 @@
     host.place(ci0, 0.8, perchX, perchY, 132 / 150, "springSoft");
     anim(dt.hostTag, [{ opacity: 0, translate: "-20px 0" }, { opacity: 1, translate: "0 0" }], ci0 + 0.6, 0.5);
     host.morph(dt.tx.tLine.start - 0.1, K.KIND_SHAPE[s.kind]);
+    if (s.kind !== "twist") host.react(ci0 + 0.85, K.KIND_REACT[s.kind] || "wow");
     host.wiggle(dt.tx.paras[1] ? dt.tx.paras[1].line.start : dt.tx.tLine.end);
+    // punchlines: stamp slams over the dimmed panel
+    const allLines = s.lines.map((l) => LINES[l.id]).filter(Boolean);
+    dt.stamps.forEach((p, k) => {
+      const nx = allLines.find((l) => l.start > p.line.start + 0.05);
+      const r = dt.stampRects[k];
+      V3.playStamp(p, nx ? nx.start : Eend - 1.6, { host, react: V3.reactFor(p.line, k), burst: { parent: camEl, x: r.cx, y: r.cy }, shake: dt.d, rot: k % 2 ? 4 : -5 });
+    });
+    if (dt.nextC) {
+      V3.playNext(dt.nextC);
+      anim(dt.hostTag, [{ opacity: 1 }, { opacity: 0 }], dt.nextC.line.start - 0.4, 0.25, { fill: "forwards" });
+    }
+    if (dt.tw) {
+      const tr2 = dt.twistRect;
+      dt.tw.play({ tStart: dt.tx.tLine.end + 0.05, host, shake: dt.d, burst: tr2 ? { parent: camEl, x: tr2.cx, y: tr2.cy } : null });
+    }
     host.morph(Eend - 1.55, "owl").place(Eend - 1.0, 0.7, miniRect.cx, miniRect.cy, 72 / 150);
     // sidebar progress
     anim(nv.bgs, [{ opacity: 0 }, { opacity: 1 }], S + 1.0, 0.3);
@@ -611,7 +871,15 @@
     anim(nv.ring, [{ strokeDashoffset: nv.C }, { strokeDashoffset: 0 }], dt.tx.tLine.start, Eend - 1.6 - dt.tx.tLine.start, { ease: "linear" });
     anim(nv.bgs, [{ opacity: 1 }, { opacity: 0 }], Eend - 0.4, 0.3, { fill: "forwards" });
     anim(nv.ok, [{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], Eend - 0.4, 0.35, { ease: "spring" });
-    K.playCues(s, dt.tx, dt.items, cur, Eend - 1.7, { fallbackT: ci0 + 0.8 });
+    K.playCues(s, dt.tx, dt.items, cur, Eend - 1.7, {
+      fallbackT: ci0 + 0.8,
+      onCue: (key, it, ls) => {
+        if (!key.startsWith("stat-")) return;
+        const tone = (it.el.className.match(/\b(up|down|flat)\b/) || [])[1];
+        if (tone === "up") K.burst(camEl, it.rect.cx, it.rect.cy, ls + 0.9, { n: 16, dist: 180, sound: false, z: 96 });
+        if (key === "stat-0" || tone === "down") host.react(ls + 0.6, tone === "down" ? "oops" : "money", { hold: 1 });
+      },
+    });
     const cl = Eend - 1.5;
     cur.to(cl, 0.55, dt.closeRect.cx - 2, dt.closeRect.cy - 4).click(cl + 0.62);
     const co = cl + 0.7;
@@ -654,11 +922,22 @@
   cam.to(o0, 1.0, 1, 960, 540);
   app.style.transformOrigin = "960px 540px";
   anim(app, [{ opacity: 1, scale: 1, filter: "blur(0px)" }, { opacity: 0, scale: 0.94, filter: "blur(6px)" }], o0 + 0.1, 0.9, { ease: "inOut", fill: "forwards" });
-  host.place(o0 + 0.15, 1.2, 960, 520, 1.45);
+  const qLine = ou.lines.find((l) => l.id === "outro-0");
+  const restLines = ou.lines.filter((l) => l !== qLine);
   cue(o0 + 0.2, "whoosh", 0.8);
-  anim(dial, [{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1 }], o0 + 0.3, 1.1);
   cur.to(o0 + 0.2, 1.0, 1500, 900);
-  K.captions(hostBubble, ou, null);
+  if (qLine && cmt) {
+    const back = restLines.length ? restLines[0].start - 0.55 : qLine.end + 0.5;
+    host.place(o0 + 0.15, 1.2, 560, 500, 1.3);
+    host.react(qLine.start + 0.2, "love", { hold: 1.4 });
+    V3.playComment(cmt, back);
+    host.place(back, 0.9, 960, 520, 1.45);
+    anim(dial, [{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1 }], back + 0.1, 1.0);
+  } else {
+    host.place(o0 + 0.15, 1.2, 960, 520, 1.45);
+    anim(dial, [{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1 }], o0 + 0.3, 1.1);
+  }
+  K.captions(hostBubble, { lines: restLines }, null);
   const last = ou.lines[ou.lines.length - 1];
   const si = last.tokens.findIndex((t) => /subscri|सब्सक्राइब/i.test(t.w));
   const subT = si >= 0 ? last.tokens[si].e : last.end;
@@ -671,6 +950,7 @@
   anim(endline, [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], subT + 0.7, 0.6);
   anim(fade, [{ opacity: 0 }, { opacity: 1 }], total - 0.9, 0.9, { ease: "linear", fill: "forwards" });
 
+  V3.fixBursts();
   K.finalize();
 })().catch((e) => {
   window.__error = String(e && e.stack ? e.stack : e);
