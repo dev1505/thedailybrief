@@ -9,6 +9,38 @@ export interface ResolvedImage {
   license: string; // own | cc0 | pdm | by | by-sa | web | article
   safe: boolean; // true = you may publish it (own file or open licence)
   attribution?: string; // full attribution line for the description
+  w?: number; // pixel size, so templates can lay out tall and wide pictures differently
+  h?: number;
+}
+
+/** Width/height from a JPEG, PNG or WebP header (no decoding). */
+export function imageSize(file: string): { w: number; h: number } | undefined {
+  try {
+    const b = fs.readFileSync(file);
+    if (b[0] === 0x89 && b.toString("ascii", 1, 4) === "PNG") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
+      const kind = b.toString("ascii", 12, 16);
+      if (kind === "VP8X") return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+      if (kind === "VP8L") {
+        const n = b.readUInt32LE(21);
+        return { w: 1 + (n & 0x3fff), h: 1 + ((n >> 14) & 0x3fff) };
+      }
+      return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i < b.length) {
+        if (b[i] !== 0xff) return undefined;
+        const m = b[i + 1];
+        const len = b.readUInt16BE(i + 2);
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+        i += 2 + len;
+      }
+    }
+  } catch {
+    /* unreadable */
+  }
+  return undefined;
 }
 
 export interface ImageNeed {
@@ -41,7 +73,7 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
   for (const slot of Object.keys(slots)) {
     const own = EXT.map((e) => path.join(imgDir, slot + e)).find((f) => fs.existsSync(f));
     if (own) {
-      out[slot] = { src: path.relative(root, own), credit: "", license: "own", safe: true };
+      out[slot] = { src: path.relative(root, own), credit: "", license: "own", safe: true, ...imageSize(own) };
       continue;
     }
     const auto = path.join(autoDir, `${slot}.jpg`);
@@ -59,9 +91,20 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
           cmd: "images",
           outDir: autoDir,
           allowWeb: opts.allowWeb,
-          slots: missing.map((s) => ({ slot: s, queries: slots[s].queries, must: slots[s].must || [], ctx: slots[s].ctx || [], urls: slots[s].urls || [] })),
+          slots: missing.map((s) => ({
+            slot: s,
+            queries: slots[s].queries,
+            must: slots[s].must || [],
+            ctx: slots[s].ctx || [],
+            urls: slots[s].urls || [],
+            files: slots[s].files || [],
+            depicts: ([] as string[]).concat(slots[s].depicts || []),
+            trust: slots[s].trust || [],
+            categories: slots[s].categories || [],
+            prefer: slots[s].prefer || "",
+          })),
         },
-        6 * 60 * 1000
+        12 * 60 * 1000
       );
       for (const [slot, r] of Object.entries(res)) {
         meta[slot] = r;
@@ -89,7 +132,7 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
     path.join(imgDir, "README.txt"),
     [
       "Pictures used in the video. Drop your own file here to replace any slot, e.g. story.jpg",
-      "(jpg/png/webp, landscape, 1280px+ wide). Your own files always win. Then re-run with --brief.",
+      "(jpg/png/webp, 1280px+ on the long side; wide or tall both fit). Your own files always win. Then re-run with --brief.",
       "",
       ...Object.entries(slots).map(([k, v]) => {
         const st = out[k] ? (out[k].license === "own" ? "your file" : `auto, ${out[k].license}`) : "IMAGE REQUIRED";
@@ -123,5 +166,6 @@ function fromMeta(root: string, file: string, m: any): ResolvedImage {
     license: lic,
     safe: !!m.safe && open,
     attribution: open ? m.attribution || `${m.title} by ${m.creator} (${licLabel})` : `${m.url} (licence unknown)`,
+    ...(imageSize(file) || {}),
   };
 }

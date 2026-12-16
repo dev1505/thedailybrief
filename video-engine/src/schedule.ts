@@ -41,6 +41,7 @@ function seeded(seed: number) {
 export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Timeline {
   const blocks: Record<string, Block> = {};
   let cursor = 0;
+  const vertical = b.format === "short" || b.format === "reel";
 
   const place = (lines: Line[], at: number, gapAfterFirst = GAP, gap = GAP): { timed: TimedLine[]; end: number } => {
     const timed: TimedLine[] = [];
@@ -68,6 +69,14 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
     return blocks[id];
   };
 
+  if (vertical) {
+    // Shorts and Reels: hook → fast beats → call to action. No boot, typing or board.
+    add("hook", 0.25, b.hook || [], 0.35, { gap: 0.25 });
+    b.sections.forEach((s, i) => add(`sec-${i}`, 0.45, [s.title, ...s.lines], 0.45, { gapAfterFirst: s.kind === "twist" ? 0.7 : 0.28, gap: 0.24 }));
+    add("outro", 0.4, b.outro, 2.4, { gap: 0.3 });
+    const d = +(Math.ceil(cursor * fps) / fps).toFixed(3);
+    return { fps, duration: d, blocks };
+  }
   add("hook", 0.6, b.hook || [], 1.1, { gap: 0.42 });
   blocks.boot = { id: "boot", start: cursor, end: +(cursor + BOOT).toFixed(3), lines: [] };
   cursor += BOOT;
@@ -89,7 +98,8 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
 
   add("prep", LEAD.prep, b.prep, TAIL.prep, { min: MIN_PREP });
   add("board", LEAD.board, b.board, TAIL.board);
-  b.sections.forEach((s, i) => add(`sec-${i}`, LEAD.section, [s.title, ...s.lines], TAIL.section, { gapAfterFirst: TITLE_GAP }));
+  // a beat of silence before the twist lands
+  b.sections.forEach((s, i) => add(`sec-${i}`, LEAD.section, [s.title, ...s.lines], TAIL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
   add("recap", LEAD.recap, b.takeaways, TAIL.recap);
   add("outro", LEAD.outro, b.outro, TAIL.outro);
 

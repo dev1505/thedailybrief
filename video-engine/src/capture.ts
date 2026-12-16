@@ -140,13 +140,13 @@ export class Browser {
   }
 }
 
-const W = 1920;
-const H = 1080;
+export type Size = { w: number; h: number };
+const LANDSCAPE: Size = { w: 1920, h: 1080 };
 
 /** Load the page once: surface script errors early, collect sound cues, grab still frames for review. */
-export async function inspect(htmlFile: string, stills: Array<{ t: number; file: string }>, probes: number[] = []) {
+export async function inspect(htmlFile: string, stills: Array<{ t: number; file: string }>, probes: number[] = [], size: Size = LANDSCAPE) {
   const b = new Browser();
-  await b.start(W, H);
+  await b.start(size.w, size.h);
   try {
     await b.open(htmlFile);
     const cues = JSON.parse(await b.eval("JSON.stringify(window.__cues())"));
@@ -168,7 +168,7 @@ export async function inspect(htmlFile: string, stills: Array<{ t: number; file:
 }
 
 /** Render every frame by seeking the timeline, across several browsers in parallel. */
-export async function renderFrames(htmlFile: string, duration: number, fps: number, workDir: string, workers: number): Promise<string> {
+export async function renderFrames(htmlFile: string, duration: number, fps: number, workDir: string, workers: number, size: Size = LANDSCAPE): Promise<string> {
   const total = Math.round(duration * fps);
   const per = Math.ceil(total / workers);
   const parts: string[] = [];
@@ -189,7 +189,7 @@ export async function renderFrames(htmlFile: string, duration: number, fps: numb
         const out = path.join(workDir, `part_${String(w).padStart(2, "0")}.mp4`);
         parts[w] = out;
         const b = new Browser();
-        await b.start(W, H);
+        await b.start(size.w, size.h);
         const ff = spawn(FFMPEG, [
           "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-",
           "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(fps), out,

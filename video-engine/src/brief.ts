@@ -1,4 +1,5 @@
 import { Article, Research } from "./research.js";
+import { applyHype, CATEGORIES as EDITIONS, CATEGORY_TEMPLATES, coreTopic } from "./category.js";
 
 /**
  * Turns raw research into a fixed, fully written brief: every line the host says,
@@ -20,7 +21,7 @@ export interface SectionVisual {
 
 export interface Section {
   id: string;
-  kind: "story" | "trends" | "market" | "drivers" | "watch" | "coverage";
+  kind: "story" | "trends" | "market" | "drivers" | "watch" | "coverage" | "profile" | "people" | "numbers" | "gallery" | "twist";
   label: string;
   color: string;
   title: Line; // spoken + shown as the section headline
@@ -61,6 +62,26 @@ export interface Brief {
   description: string;
   tags: string[];
   refs: Array<{ source: string; title: string; url: string }>;
+  /** category editions: who/what the topic is (Wikidata) */
+  profile?: {
+    type: string;
+    label: string;
+    description: string;
+    facts: Array<{ key: string; label: string; value: string }>;
+    numbers: Array<{ key: string; big: string; small: string }>;
+    people: Array<{ name: string; role: string; slot: string }>;
+    works: string[];
+    url: string;
+  };
+  /** "long" (16:9, default), "short" (YouTube Short, 9:16) or "reel" (Instagram/Facebook Reel, 9:16) */
+  format?: "long" | "short" | "reel";
+  length?: number; // target seconds for short/reel (30, 45, 60, 90)
+  /** engagement: the comment question, the "why it matters to you" line and the twist, reused by Shorts */
+  engage?: { question: string; impact: string; twist: string };
+  titleVariants?: string[]; // A/B test titles (first = default)
+  thumbText?: Array<{ big: string; small: string }>; // 3–5 word thumbnail texts, one per thumbnail variant
+  /** extra picture slots (gallery-0..7) templates may use for montages and backgrounds */
+  gallery?: string[];
 }
 
 export interface ImageSlot {
@@ -69,9 +90,16 @@ export interface ImageSlot {
   must?: string[]; // a found picture's title/tags must mention one of these
   ctx?: string[]; // ...and one of these context words (keeps "Apple" the company away from apple the fruit)
   urls?: string[]; // direct candidates (the article's own picture)
+  files?: string[]; // exact Wikimedia Commons file names (Wikidata pictures), tried first
+  depicts?: string | string[]; // Wikidata item(s): Commons pictures that depict them
+  trust?: string[]; // Wikidata people whose "depicts" pictures need no name match (their file names rarely repeat the topic)
+  categories?: string[]; // Commons categories to pick from
+  prefer?: "wide" | "tall";
 }
 
-export const TEMPLATES = ["workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora"];
+export const LEGACY_TEMPLATES = ["workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora"];
+// "vertical" is the shared 9:16 fallback for Shorts/Reels when a template has no vertical layout of its own
+export const TEMPLATES = [...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), "vertical"];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
 export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.join(",")).split(",");
 
@@ -105,14 +133,16 @@ function strHash(s: string): number {
 }
 
 /** Template + colour follow the topic: brand colour when known, layout picked from what suits the subject. */
-export function pickTheme(topic: string, hasMarket: boolean, text: string, override?: string) {
+export function pickTheme(topic: string, hasMarket: boolean, text: string, override?: string, cat?: string) {
   const key = topic.toLowerCase().trim();
   let accent = BRAND[key] || Object.entries(BRAND).find(([k]) => key.includes(k))?.[1] || FALLBACK_ACCENTS[strHash(key) % FALLBACK_ACCENTS.length];
   if (accent === "#000000" || accent === "#101113" || accent === "#3d3d3d") accent = "#2258e5";
   // Text-safe variant: darken bright brand colours until they read on a light page.
   let accentInk = accent;
   for (let i = 0; i < 6 && luminance(accentInk) > 0.18; i++) accentInk = hexMix(accentInk, "#000000", 0.15);
-  const category = hasMarket
+  const category = cat && CATEGORY_TEMPLATES[cat]
+    ? cat
+    : hasMarket
     ? "markets"
     : /election|president|minister|war|court|congress|policy|government|tariff/i.test(text)
       ? "politics"
@@ -120,12 +150,14 @@ export function pickTheme(topic: string, hasMarket: boolean, text: string, overr
         ? "tech"
         : "general";
   const pools: Record<string, string[]> = {
+    ...CATEGORY_TEMPLATES,
     markets: ["workspace", "terminal", "newsroom", "keynote", "timeline", "canvas", "magazine", "atlas"],
     politics: ["newsroom", "magazine", "atlas", "timeline", "workspace", "canvas"],
     tech: ["canvas", "keynote", "aurora", "deck", "workspace", "terminal", "magazine"],
     general: ["magazine", "newsroom", "deck", "aurora", "timeline", "canvas", "workspace"],
   };
-  const pool = pools[category].filter((t) => READY_TEMPLATES.includes(t));
+  let pool = pools[category].filter((t) => READY_TEMPLATES.includes(t));
+  if (!pool.length) pool = pools.general.filter((t) => READY_TEMPLATES.includes(t));
   const day = Math.floor(Date.now() / 86400000);
   const template = override && TEMPLATES.includes(override) ? override : pool[(strHash(key) + day) % pool.length];
   return { template, accent, accentInk, category };
@@ -194,6 +226,8 @@ export function cleanHeadline(t: string): string {
     .replace(/,?\s+[A-Z][A-Za-z ]{1,20} reports?$/, "")
     .replace(/\s+\((?:NASDAQ|NYSE)[^)]*\)|\s+\([A-Z.]+:(?:NASDAQ|NYSE)\)/g, "")
     .replace(/\s*[-–|]\s*report$/i, "")
+    // feeds cut long titles mid-word ("…Domesticall..."): drop the broken last word
+    .replace(/\s+\S+\s*(\.\.\.|…)$/, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -287,6 +321,7 @@ function listJoin(items: string[]): string {
 }
 
 function shortName(topic: string, quoteName?: string): string {
+  topic = coreTopic(topic);
   if (topic.length <= 28) return topic;
   return (quoteName || topic).replace(/,?\s+(Corporation|Corp\.?|Inc\.?|Ltd\.?|plc|Holdings|Group)$/i, "");
 }
@@ -866,7 +901,8 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
     ),
   };
 
-  const theme = pickTheme(topic, !!q, articles.map((a) => a.title).join(" "), opts.template);
+  const cat = r.category && EDITIONS.includes(r.category) ? r.category : undefined;
+  const theme = pickTheme(topic, !!q, articles.map((a) => a.title).join(" "), opts.template, cat);
   const ticker: Brief["ticker"] = [];
   if (q) ticker.push({ label: symShow, value: money(q.price, q.currency), change: q.changePct });
   r.indices.forEach((ix) => ticker.push({ label: ix.name, change: ix.changePct }));
@@ -897,7 +933,7 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
   });
   const description = `${name}: ${shorten(topTitle, 90)}.${q ? ` ${symShow} ${q.changePct >= 0 ? "rose" : "fell"} ${pct(q.changePct)} to ${money(q.price, q.currency)}.` : ""} The news, the trends and what's moving it, ${date}.`;
 
-  return {
+  const brief: Brief = {
     lang: "en",
     vars: { name, headlines: articles.length, outlets: outlets.length, storyOutlets: top.sources.size, hasMarket: !!q, parts: parts.map((p) => p.key) },
     topic,
@@ -929,6 +965,28 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
     refs,
     tags: [name, q?.symbol || "", "stock market", "market news", ...t3.map((t) => t.term), "daily brief"].filter(Boolean),
   };
+  // every edition gets the storytelling treatment; general topics keep the classic templates
+  {
+    applyHype(brief, {
+      cat: cat || "general",
+      r,
+      name,
+      q,
+      top,
+      rest: others.filter((c) => !driverClusters.includes(c) && !LOW_VALUE.test(c.rep.title)),
+      articles,
+      outlets,
+      th,
+      searches,
+      topTitle,
+      topDesc,
+      now,
+      symShow,
+      imageCtx: ctx,
+      f: { clean: cleanHeadline, sentence: sentenceCase, shorten, asSentence, ago, money, pct, listJoin },
+    });
+  }
+  return brief;
 }
 
 export function plain(text: string): string {

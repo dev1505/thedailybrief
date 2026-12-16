@@ -1,3 +1,5 @@
+import { profile, Profile } from "./profile.js";
+import { Category, coreTopic, decideCategory, hintFrom } from "./category.js";
 import { getJson, getText, decodeEntities, stripTags, log, py } from "./util.js";
 
 export interface Article {
@@ -57,6 +59,8 @@ export interface Research {
   quote?: Quote;
   indices: IndexMove[];
   quarters: Quarter[];
+  profile?: Profile;
+  category?: Category;
 }
 
 const NEWS_WINDOW_HOURS = 72;
@@ -355,7 +359,7 @@ async function settle<T>(label: string, p: Promise<T>, fallback: T): Promise<T> 
   }
 }
 
-export async function research(topic: string, symbolOverride?: string): Promise<Research> {
+export async function research(topic: string, symbolOverride?: string, categoryOverride?: string): Promise<Research> {
   const [gn, bn, ys, sugg, dn] = await Promise.all([
     settle("google news", googleNews(topic), [] as Article[]),
     settle("bing news", bingNews(topic), [] as Article[]),
@@ -390,6 +394,13 @@ export async function research(topic: string, symbolOverride?: string): Promise<
   }
   const articles = [...merged.values()].sort((a, b) => b.published.localeCompare(a.published));
 
+  // Who or what is this? (film, series, company, person) — decides the category edition.
+  const prof = await settle("profile", profile(coreTopic(topic), articles.slice(0, 80).map((a) => a.title).join(" "), hintFrom(categoryOverride)), undefined as unknown as Profile);
+  const symbolGiven = !!symbolOverride && symbolOverride !== "none";
+  let category = decideCategory(topic, prof, categoryOverride, symbolGiven);
+  // films, shows and people have no ticker of their own (unless one is asked for)
+  if ((category === "movie" || category === "person") && !symbolGiven) symbolOverride = "none";
+
   // Resolve a tradable symbol for the market sections.
   let symbol = symbolOverride && symbolOverride !== "none" ? symbolOverride.toUpperCase() : "";
   if (!symbol && symbolOverride !== "none") {
@@ -419,7 +430,9 @@ export async function research(topic: string, symbolOverride?: string): Promise<
       if (quote.type === "EQUITY" && !quote.intraday) qs = await settle("quarterly results", quarters(symbol), [] as Quarter[]);
     }
   }
-  log("RESEARCH", `${articles.length} articles, ${sugg.length} searches, market: ${quote ? quote.symbol + " " + quote.price : "none"}`);
+  if (!categoryOverride && quote && ["CRYPTOCURRENCY", "INDEX", "FUTURE", "ETF"].includes(quote.type)) category = "stock";
+  if (category === "stock" && !quote) category = prof?.type === "company" ? "company" : "general";
+  log("RESEARCH", `${articles.length} articles, ${sugg.length} searches, market: ${quote ? quote.symbol + " " + quote.price : "none"}, category: ${category}`);
 
   return {
     topic,
@@ -429,5 +442,7 @@ export async function research(topic: string, symbolOverride?: string): Promise<
     quote,
     indices,
     quarters: qs,
+    profile: prof,
+    category,
   };
 }

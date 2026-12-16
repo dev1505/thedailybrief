@@ -8,6 +8,9 @@ import { synthesize } from "./voice.js";
 import { buildTimeline } from "./schedule.js";
 import { writeProject } from "./project.js";
 import { resolveImages, ResolvedImage } from "./images.js";
+import { makeShort, trimShort, MAX_SHORT } from "./short.js";
+import { makeThumbnails } from "./thumbs.js";
+import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
@@ -17,6 +20,11 @@ import { FFMPEG, expandHome, log, mediaDuration, py, rmrf, sh, slugify } from ".
 export interface Options {
   topic?: string;
   symbol?: string;
+  category?: string;
+  formats?: string[]; // long, short, reel
+  research?: string; // saved research.json to reuse
+  bed?: boolean; // synthesised background score (default on)
+  length?: number; // short/reel target seconds
   brief?: string; // re-render an existing (possibly hand-edited) brief.json / brief.hi.json
   channel: string;
   host: string;
@@ -53,7 +61,17 @@ export async function run(o: Options) {
       if (o.template) b.theme.template = o.template;
       root = path.dirname(bf);
       st = new RunState(root, b.topic);
-      editions.push({ brief: b, file: bf });
+      const want = (o.formats || []).filter((f) => f === "short" || f === "reel") as Array<"short" | "reel">;
+      if ((b.format || "long") === "long" && want.length) {
+        // cut Shorts / Reels from an existing long brief
+        if (o.formats!.includes("long")) editions.push({ brief: b, file: bf });
+        for (const f of want) {
+          const sb = makeShort(b, f, o.length || 45);
+          const sf = path.join(root, `brief.${f}.json`);
+          fs.writeFileSync(sf, JSON.stringify(sb, null, 2));
+          editions.push({ brief: sb, file: sf });
+        }
+      } else editions.push({ brief: b, file: bf });
       log("BRIEF", `Using ${bf} (${b.lang || "en"}, ${b.theme?.template})`);
     } else {
       if (!o.topic) throw new Error("--topic or --brief is required");
@@ -63,9 +81,10 @@ export async function run(o: Options) {
       st = new RunState(root, o.topic);
       st.stage("research", "running");
       log("RESEARCH", `Collecting coverage for "${o.topic}"`);
-      const r: Research = await research(o.topic, o.symbol);
+      // --research <file> re-writes the brief from saved research (no network)
+      const r: Research = o.research ? JSON.parse(fs.readFileSync(path.resolve(expandHome(o.research)), "utf-8")) : await research(o.topic, o.symbol, o.category);
       fs.writeFileSync(path.join(root, "research.json"), JSON.stringify(r, null, 2));
-      st.stage("research", "done", { articles: r.articles.length, market: r.quote?.symbol || null });
+      st.stage("research", "done", { articles: r.articles.length, market: r.quote?.symbol || null, category: r.category || "general", profile: r.profile?.label || null });
 
       st.stage("brief", "running");
       const en = writeBrief(r, { channel: o.channel, host: o.host, template: o.template });
@@ -73,7 +92,16 @@ export async function run(o: Options) {
       fs.writeFileSync(enFile, JSON.stringify(en, null, 2));
       st.stage("brief", "done", { template: en.theme.template, sections: en.sections.length });
       log("BRIEF", `${en.sections.length} sections, template "${en.theme.template}", accent ${en.theme.accent} → brief.json`);
-      if (o.langs.includes("en")) editions.push({ brief: en, file: enFile });
+      const formats = o.formats && o.formats.length ? o.formats : ["long"];
+      if (o.langs.includes("en") && formats.includes("long")) editions.push({ brief: en, file: enFile });
+      for (const f of ["short", "reel"] as const) {
+        if (!o.langs.includes("en") || !formats.includes(f)) continue;
+        const sb = makeShort(en, f, o.length || 45);
+        const sf = path.join(root, `brief.${f}.json`);
+        fs.writeFileSync(sf, JSON.stringify(sb, null, 2));
+        log("BRIEF", `${f === "short" ? "YouTube Short" : "Reel"} (${sb.length}s target, ${sb.sections.length} beats) → brief.${f}.json`);
+        editions.push({ brief: sb, file: sf });
+      }
       if (o.langs.includes("hi")) {
         st.stage("translate", "running");
         const hi = await toHindi(en, path.join(root, ".translate-cache.json"));
@@ -85,6 +113,7 @@ export async function run(o: Options) {
       }
     }
 
+    for (const e of editions) if (o.template && e.brief.theme) e.brief.theme.template = o.template;
     if (!editions.length) throw new Error("No edition to render (Hindi is paused; use --lang en or add --hindi)");
     st.stage("images", "running");
     const img = resolveImages(root, editions[0].brief, { auto: o.images, refresh: o.refreshImages, allowWeb: o.allowWebImages });
@@ -120,95 +149,135 @@ export async function run(o: Options) {
 }
 
 async function renderEdition(brief: Brief, root: string, images: Record<string, ResolvedImage>, credits: string[], o: Options, st: RunState): Promise<string> {
+  const fmt = brief.format || "long";
+  const vertical = fmt === "short" || fmt === "reel";
   const lang = brief.lang || "en";
+  const ed = vertical ? `${lang}-${fmt}` : lang;
   if (!TEMPLATES.includes(brief.theme?.template)) brief.theme = { ...(brief.theme || {}), template: "workspace" } as Brief["theme"];
-  const dir = path.join(root, lang);
+  const dir = path.join(root, ed);
+  const size = vertical ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
+  if (vertical) {
+    // templates declare 9:16 support by handling K.VERTICAL; others hand over to the shared vertical template
+    const tf = path.join(TEMPLATE_DIR, "themes", brief.theme.template, "theme.js");
+    if (!fs.existsSync(tf) || !fs.readFileSync(tf, "utf-8").includes("K.VERTICAL")) {
+      log("TEMPLATE", `"${brief.theme.template}" has no 9:16 layout; using "vertical" in its colours`);
+      brief.theme = { ...brief.theme, template: "vertical" };
+    }
+  }
   fs.mkdirSync(dir, { recursive: true });
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "brief-job-"));
   let ok = false;
   try {
-    st.stage(`voice:${lang}`, "running");
+    st.stage(`voice:${ed}`, "running");
     const voice = o.voices[lang];
     const lines = allLines(brief);
-    log("VOICE", `[${lang}] ${lines.length} lines with ${voice}`);
-    const clips = synthesize(lines, path.join(dir, "voice"), voice, o.rates[lang]);
-    st.stage(`voice:${lang}`, "done", { lines: lines.length });
+    log("VOICE", `[${ed}] ${lines.length} lines with ${voice}`);
+    const rate = vertical ? o.rates[`${ed}-short`] || "+12%" : o.rates[lang];
+    const clips = synthesize(lines, path.join(dir, "voice"), voice, rate);
+    st.stage(`voice:${ed}`, "done", { lines: lines.length });
 
-    const tl = buildTimeline(brief, clips, o.fps);
+    let tl = buildTimeline(brief, clips, o.fps);
+    if (vertical) {
+      // never longer than the target (+ a little air), and never over 90 s
+      const limit = Math.min(MAX_SHORT, (brief.length || 45) + 4);
+      while (tl.duration > limit && trimShort(brief)) tl = buildTimeline(brief, clips, o.fps);
+      if (tl.duration > MAX_SHORT) throw new Error(`${fmt} is ${tl.duration.toFixed(0)}s, over the ${MAX_SHORT}s limit; shorten the lines in brief.${fmt}.json`);
+      fs.writeFileSync(path.join(root, `brief.${fmt}.json`), JSON.stringify(brief, null, 2));
+    }
     fs.writeFileSync(path.join(dir, "timeline.json"), JSON.stringify(tl, null, 2));
-    log("TIMELINE", `[${lang}] ${tl.duration.toFixed(1)}s, template "${brief.theme.template}"`);
+    log("TIMELINE", `[${ed}] ${tl.duration.toFixed(1)}s, template "${brief.theme.template}"`);
     writeProject(dir, brief, tl, "audio.m4a", images, root);
     const html = path.join(dir, "index.html");
 
-    st.stage(`check:${lang}`, "running");
+    st.stage(`check:${ed}`, "running");
     const stillsDir = path.join(dir, "stills");
     rmrf(stillsDir);
     fs.mkdirSync(stillsDir, { recursive: true });
     const B = tl.blocks;
     const mid = (id: string, f = 0.5) => B[id].start + (B[id].end - B[id].start) * f;
     const hook2 = B.hook.lines[1];
-    const stills: Array<[string, number]> = [
+    const stills: Array<[string, number]> = vertical ? [
+      ["00-hook-a", mid("hook", 0.3)],
+      ["00-hook-b", hook2 ? hook2.start + 0.6 : mid("hook", 0.75)],
+      ...brief.sections.map((s, i) => [`${String(1 + i).padStart(2, "0")}-${s.id}`, (B[`sec-${i}`].lines[1]?.start ?? B[`sec-${i}`].start + 1.5) + 0.8] as [string, number]),
+      ...B.outro.lines.map((l, k) => [`9${k}-cta`, l.end - 0.2] as [string, number]),
+      ["99-end", tl.duration - 0.6],
+    ] : [
       ["00-hook-a", mid("hook", 0.2)],
       ["00-hook-b", hook2 ? hook2.start + 0.9 : mid("hook", 0.55)],
       ["00-hook-c", mid("hook", 0.85)],
       ["01-start", B.boot.start + 1.6],
       ["02-host", mid("intro", 0.4)],
       ["03-typing", (B.workspace.typing || [])[Math.floor((B.workspace.typing || []).length * 0.7)] || mid("workspace")],
+      ["03b-typed", ((B.workspace.typing || []).slice(-1)[0] ?? mid("workspace")) + 0.3],
       ["04-prep", mid("prep")],
       ["05-board", B.board.end - 0.5],
       ...brief.sections.map((s, i) => [`${String(6 + i).padStart(2, "0")}-${s.id}`, (B[`sec-${i}`].lines[2]?.start ?? B[`sec-${i}`].start + 5) + 1.2] as [string, number]),
       ["90-recap", B.recap.end - 0.8],
       ["99-end", tl.duration - 1.5],
     ];
-    log("CHECK", `[${lang}] Loading page, collecting cues and stills`);
+    log("CHECK", `[${ed}] Loading page, collecting cues and stills`);
     const probes: number[] = [];
     // sample the settled parts of every scene (camera moves and page turns at scene edges are skipped)
     const inTransition = (t: number) => Object.values(B).some((b) => (t > b.start - 0.3 && t < b.start + 1.8) || (t > b.end - 1.7 && t < b.end + 0.3));
-    for (let t = B.boot.start + 0.5; t < tl.duration - 1; t += 2.5) if (!inTransition(t)) probes.push(+t.toFixed(2));
-    const { cues, qa } = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes);
+    for (let t = (B.boot ? B.boot.start : B.hook.end) + 0.5; t < tl.duration - 1; t += vertical ? 1.5 : 2.5) if (!inTransition(t)) probes.push(+t.toFixed(2));
+    // the moment the prompt is fully typed and the button gets pressed (long prompts used to run under the button)
+    const typed = (B.workspace?.typing || []).slice(-1)[0];
+    if (typed) probes.push(+(typed + 0.05).toFixed(2), +(typed + 0.6).toFixed(2));
+    const { cues, qa } = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
     fs.writeFileSync(path.join(dir, "qa.json"), JSON.stringify(qa, null, 2));
     const nIssues = qa.reduce((a, x) => a + x.issues.length, 0);
     if (nIssues)
-      st.need({ id: `layout:${lang}`, kind: "review", severity: "optional", lang, file: `${lang}/qa.json`, message: `LAYOUT CHECK: ${nIssues} possible text overlap/clipping spots; see ${lang}/qa.json and the matching stills` });
-    st.stage(`check:${lang}`, "done", { stills: stills.length, layoutIssues: nIssues });
-    log("CHECK", `[${lang}] layout check: ${nIssues} issue(s)`);
+      st.need({ id: `layout:${ed}`, kind: "review", severity: "optional", lang, file: `${ed}/qa.json`, message: `LAYOUT CHECK: ${nIssues} possible text overlap/clipping spots; see ${ed}/qa.json and the matching stills` });
+    st.stage(`check:${ed}`, "done", { stills: stills.length, layoutIssues: nIssues });
+    log("CHECK", `[${ed}] layout check: ${nIssues} issue(s)`);
 
-    st.stage(`audio:${lang}`, "running");
+    st.stage(`audio:${ed}`, "running");
     const audio = path.join(dir, "audio.m4a");
-    mixAudio(tl, cues, work, audio, { sfx: o.sfx, music: o.music });
-    st.stage(`audio:${lang}`, "done");
+    const ti = brief.sections.findIndex((s) => s.kind === "twist");
+    const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
+    mixAudio(tl, cues, work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt });
+    st.stage(`audio:${ed}`, "done");
 
     // publishing kit: thumbnail + title/description/tags
-    const thumb = path.join(dir, "thumbnail.jpg");
-    sh(FFMPEG, ["-y", "-v", "error", "-i", path.join(stillsDir, "00-hook-b.png"), "-vf", "scale=1280:720", "-q:v", "3", thumb]);
+    // click-first thumbnails (A/B/C); fall back to a still if the browser step fails
+    let thumbs: string[] = [];
+    try {
+      thumbs = await makeThumbnails(brief, dir, images, root, vertical);
+    } catch (e) {
+      log("THUMB", `designed thumbnail failed (${e instanceof Error ? e.message.slice(0, 80) : e}); using a still`);
+      sh(FFMPEG, ["-y", "-v", "error", "-i", path.join(stillsDir, "00-hook-b.png"), "-vf", vertical ? "scale=720:1280" : "scale=1280:720", "-q:v", "3", path.join(dir, "thumbnail.jpg")]);
+      thumbs = ["thumbnail.jpg"];
+    }
     const yt = youtubeMeta(brief, tl, credits);
     fs.writeFileSync(path.join(dir, "youtube.json"), JSON.stringify(yt, null, 2));
     fs.writeFileSync(path.join(dir, "title.txt"), yt.title + "\n");
+    if (yt.titleVariants?.length) fs.writeFileSync(path.join(dir, "titles.txt"), yt.titleVariants.map((t, k) => `${"ABC"[k]}: ${t}`).join("\n") + `\n\nThumbnails: ${thumbs.join(", ")}\n`);
     fs.writeFileSync(path.join(dir, "description.txt"), yt.description + "\n");
     fs.writeFileSync(path.join(dir, "tags.txt"), yt.tags.join(", ") + "\n");
-    yt.needs.forEach((n, k) => st.need({ id: `youtube:${lang}:${k}`, kind: "title", severity: n.startsWith("TITLE REQUIRED") ? "required" : "optional", lang, file: `${lang}/youtube.json`, message: n }));
-    st.output(lang, { html: path.relative(root, html), youtube: `${lang}/youtube.json`, thumbnail: `${lang}/thumbnail.jpg`, duration: tl.duration });
+    yt.needs.forEach((n, k) => st.need({ id: `youtube:${ed}:${k}`, kind: "title", severity: n.startsWith("TITLE REQUIRED") ? "required" : "optional", lang, file: `${ed}/youtube.json`, message: n }));
+    st.output(ed, { html: path.relative(root, html), youtube: `${ed}/youtube.json`, thumbnail: `${ed}/thumbnail.jpg`, duration: tl.duration });
 
     if (o.previewOnly) {
-      st.stage(`render:${lang}`, "skipped");
-      log("PREVIEW", `[${lang}] open ${html}`);
+      st.stage(`render:${ed}`, "skipped");
+      log("PREVIEW", `[${ed}] open ${html}`);
       ok = true;
       return "";
     }
-    st.stage(`render:${lang}`, "running", { frames: Math.round(tl.duration * o.fps) });
-    log("RENDER", `[${lang}] ${Math.round(tl.duration * o.fps)} frames on ${o.workers} workers`);
-    const silent = await renderFrames(html, tl.duration, o.fps, work, o.workers);
+    st.stage(`render:${ed}`, "running", { frames: Math.round(tl.duration * o.fps) });
+    log("RENDER", `[${ed}] ${Math.round(tl.duration * o.fps)} frames on ${o.workers} workers`);
+    const silent = await renderFrames(html, tl.duration, o.fps, work, o.workers, size);
     const video = path.join(dir, "video.mp4");
     sh(FFMPEG, ["-y", "-v", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", video]);
     const dur = mediaDuration(video);
     if (dur < tl.duration - 1) throw new Error(`video shorter than expected (${dur}s)`);
-    st.stage(`render:${lang}`, "done", { seconds: +dur.toFixed(1) });
-    st.output(lang, { video: `${lang}/video.mp4` });
-    log("VIDEO", `[${lang}] ${video}  ${dur.toFixed(1)}s  ${(fs.statSync(video).size / 1e6).toFixed(1)} MB`);
+    st.stage(`render:${ed}`, "done", { seconds: +dur.toFixed(1) });
+    st.output(ed, { video: `${ed}/video.mp4` });
+    log("VIDEO", `[${ed}] ${video}  ${dur.toFixed(1)}s  ${(fs.statSync(video).size / 1e6).toFixed(1)} MB`);
     ok = true;
     return video;
   } catch (e) {
-    st.stage(`render:${lang}`, "failed", { error: e instanceof Error ? e.message : String(e) });
+    st.stage(`render:${ed}`, "failed", { error: e instanceof Error ? e.message : String(e) });
     throw e;
   } finally {
     if (ok) rmrf(work);

@@ -167,16 +167,24 @@ def wiki_thumb(url: str, width: int) -> str:
     return f"https://upload.wikimedia.org/wikipedia/commons/thumb/{m.group(1)}/{m.group(2)}/{name}/1280px-{name}" + (".jpg" if name.lower().endswith((".tif", ".tiff")) else "")
 
 
-def save_image(data: bytes, path: str, min_w=800, min_h=450):
+def save_image(data: bytes, path: str, min_w=800, min_h=450, max_ar=2.6):
+    """Keep wide and tall pictures alike (templates fit any shape); reject tiny or extreme strips."""
     from PIL import Image
 
     im = Image.open(io.BytesIO(data))
     im.load()
-    if im.width < min_w or im.height < min_h or not (1.0 <= im.width / im.height <= 2.6):
+    long_side, short_side = max(im.width, im.height), min(im.width, im.height)
+    if long_side < min_w or short_side < min_h * 0.8 or not (0.5 <= im.width / im.height <= max_ar):
         return None
+    if im.mode in ("RGBA", "LA", "P"):
+        rgba = im.convert("RGBA")
+        bg = Image.new("RGB", rgba.size, (255, 255, 255))
+        bg.paste(rgba, mask=rgba.split()[3])
+        im = bg
     im = im.convert("RGB")
-    if im.width > 1920:
-        im = im.resize((1920, int(im.height * 1920 / im.width)), Image.LANCZOS)
+    if long_side > 1920:
+        k = 1920 / long_side
+        im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     im.save(path, "JPEG", quality=88)
     return im.size
 
@@ -211,26 +219,124 @@ def _lic(short: str) -> str:
     return ""
 
 
-def commons(q: str) -> list:
-    """Wikimedia Commons search, shaped like Openverse results."""
+def _commons_pages(params: dict) -> list:
     url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({
-        "action": "query", "generator": "search", "gsrsearch": f"filetype:bitmap {q}", "gsrnamespace": 6, "gsrlimit": 15,
-        "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": 1280, "format": "json"})
+        **params, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1280, "format": "json"})
     pages = (api_get(url).get("query") or {}).get("pages") or {}
     out = []
-    for p in pages.values():
+    for p in sorted(pages.values(), key=lambda p: p.get("index", 0)):
         ii = (p.get("imageinfo") or [{}])[0]
         md = ii.get("extmetadata") or {}
         lic = _lic((md.get("LicenseShortName") or {}).get("value", ""))
-        if not lic:
+        if not lic or not ii:
             continue
         artist = re.sub(r"<[^>]+>", "", (md.get("Artist") or {}).get("value", "")).strip()
         title = re.sub(r"^File:|\.\w+$", "", p.get("title", ""))
-        out.append({"url": ii.get("thumburl") or ii.get("url"), "width": ii.get("width"), "height": ii.get("height"), "license": lic,
+        out.append({"url": ii.get("thumburl") or ii.get("url"), "width": ii.get("thumbwidth") or ii.get("width"), "height": ii.get("thumbheight") or ii.get("height"),
+                    "license": lic, "mime": ii.get("mime", ""),
                     "license_url": (md.get("LicenseUrl") or {}).get("value", ""), "creator": artist, "title": title,
                     "foreign_landing_url": ii.get("descriptionurl", ""), "source": "wikimedia", "tags": [],
                     "attribution": f"\"{title}\" by {artist or 'unknown'}, {(md.get('LicenseShortName') or {}).get('value', '')}, via Wikimedia Commons"})
     return out
+
+
+def commons(q: str) -> list:
+    """Wikimedia Commons search, shaped like Openverse results."""
+    return _commons_pages({"action": "query", "generator": "search", "gsrsearch": f"filetype:bitmap {q}", "gsrnamespace": 6, "gsrlimit": 15})
+
+
+POOL_CACHE: dict = {}
+NOT_PHOTO = re.compile(r"logo|map\b|education cent|fan collection|activity|museum|exhibit|statue|wax figure|mural|street sign|signature|diagram|chart|icon|flag of|coat of arms|seal of|wordmark|graph|plot|screenshot|poster|cover art|album cover|\.pdf|\.djvu", re.I)
+
+
+def commons_files(names: list) -> list:
+    names = [n for n in names if n]
+    if not names:
+        return []
+    return _commons_pages({"action": "query", "titles": "|".join("File:" + n for n in names[:20])})
+
+
+def commons_pool(depicts: list, categories: list, must: list, trust: list) -> list:
+    """Pictures that depict the Wikidata items, then files in the Commons categories (one level of subcategories).
+    Unless trusted (people), a picture's title must name the topic."""
+    key = (tuple(depicts or []), tuple(categories or []), tuple(must or []), tuple(trust or []))
+    if key in POOL_CACHE:
+        return POOL_CACHE[key]
+    out = []
+    for q in (depicts or [])[:6]:
+        for r in _commons_pages({"action": "query", "generator": "search", "gsrsearch": f"haswbstatement:P180={q} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 30}):
+            r["_depicts"] = q
+            out.append(r)
+    for cat in categories or []:
+        out += _commons_pages({"action": "query", "generator": "categorymembers", "gcmtitle": "Category:" + cat, "gcmtype": "file", "gcmlimit": 40})
+        if len(out) < 16:
+            sub = api_get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(
+                {"action": "query", "list": "categorymembers", "cmtitle": "Category:" + cat, "cmtype": "subcat", "cmlimit": 8, "format": "json"}))
+            for sc in ((sub.get("query") or {}).get("categorymembers") or [])[:5]:
+                out += _commons_pages({"action": "query", "generator": "categorymembers", "gcmtitle": sc["title"], "gcmtype": "file", "gcmlimit": 12})
+    seen, named, other = set(), [], []
+    for r in out:
+        # photos only: charts, maps and graphics are almost never JPEG
+        if r["url"] in seen or NOT_PHOTO.search(r["title"]) or str(r.get("mime", "")) != "image/jpeg":
+            continue
+        if any(a in r["title"].lower() for a in AVOID):
+            continue
+        seen.add(r["url"])
+        hit = any(m in r["title"].lower() for m in must)
+        if hit:
+            named.append(r)
+        elif r.get("_depicts") in (trust or []):
+            other.append(r)
+
+    # mix sources so one person or one event does not fill every slot
+    def mix(rs):
+        groups = {}
+        for r in rs:
+            groups.setdefault(r.get("_depicts") or r["title"][:12], []).append(r)
+        lists, res = list(groups.values()), []
+        while any(lists):
+            for g in lists:
+                if g:
+                    res.append(g.pop(0))
+        return res
+
+    POOL_CACHE[key] = mix(named) + mix(other)
+    return POOL_CACHE[key]
+
+
+def _openverse_cands(slot) -> list:
+    must = [m.lower() for m in slot.get("must") or [] if m]
+    ctx = [c.lower() for c in slot.get("ctx") or [] if c]
+    scored = []
+    for qi, q in enumerate((slot.get("queries") or [])[:3]):
+        for r in openverse(q):
+            if (r.get("license") or "").lower() not in OPEN_LICENSES:
+                continue
+            text = " ".join([r.get("title") or "", " ".join(t.get("name", "") for t in r.get("tags") or [])]).lower()
+            if any(a in text for a in AVOID):
+                continue
+            if must and not any(m in text for m in must):
+                continue
+            if ctx and not any(re.search(r"\b" + re.escape(c) + r"\b", text) for c in ctx):
+                continue
+            score = sum(2 for m in must if m in text) + sum(1 for w in q.lower().split() if w in text)
+            score += 3 if r.get("source") == "wikimedia" else 0
+            score -= qi * 0.5
+            scored.append((score, q, r))
+    scored.sort(key=lambda x: -x[0])
+    return [("openverse", q, r) for _, q, r in scored[:6]]
+
+
+def _shape_ok(r, prefer):
+    w, h = int(r.get("width") or 0), int(r.get("height") or 0)
+    if not (w and h):
+        return 0
+    ar = w / h
+    if prefer == "tall":
+        return 1 if ar < 1.05 else 0
+    if prefer == "wide":
+        return 1 if ar >= 1.2 else 0
+    return 0
 
 
 def images(cfg) -> dict:
@@ -239,68 +345,66 @@ def images(cfg) -> dict:
     used, out = set(), {}
     for slot in cfg["slots"]:
         path = os.path.join(cfg["outDir"], f"{slot['slot']}.jpg")
-        cands = []
-        must = [m.lower() for m in slot.get("must") or [] if m]
-        scored = []
-        for qi, q in enumerate((slot.get("queries") or [])[:3]):
-            for r in openverse(q):
-                if (r.get("license") or "").lower() not in OPEN_LICENSES:
-                    continue
-                text = " ".join([r.get("title") or "", " ".join(t.get("name", "") for t in r.get("tags") or [])]).lower()
-                if any(a in text for a in AVOID):
-                    continue
-                if must and not any(m in text for m in must):
-                    continue
-                ctx = [c.lower() for c in slot.get("ctx") or [] if c]
-                if ctx and not any(re.search(r"\b" + re.escape(c) + r"\b", text) for c in ctx):
-                    continue
-                score = sum(2 for m in must if m in text) + sum(1 for w in q.lower().split() if w in text)
-                score += 3 if r.get("source") == "wikimedia" else 0
-                score -= qi * 0.5
-                scored.append((score, q, r))
-        scored.sort(key=lambda x: -x[0])
-        cands.extend(("openverse", q, r) for _, q, r in scored[:6])
-        if allow_web:
-            for u in slot.get("urls") or []:
-                cands.append(("article", "article picture", {"url": u}))
-            try:
-                from ddgs import DDGS
+        prefer = slot.get("prefer")
+        is_logo = slot["slot"] == "logo"
 
-                with DDGS() as d:
-                    for q in slot.get("queries") or []:
-                        for r in d.images(q, max_results=10, size="Large") or []:
-                            cands.append(("web", q, {"url": r.get("image"), "foreign_landing_url": r.get("url")}))
-            except Exception:
-                pass
-        for kind, q, r in cands:
-            url = r.get("url") or ""
-            if not url or url in used or any(b in url for b in BAD_HOSTS):
-                continue
-            w, hgt = int(r.get("width") or 0), int(r.get("height") or 0)
-            if w and hgt and (w < 800 or hgt < 450 or not (1.0 <= w / hgt <= 2.6)):
-                continue
-            size = None
-            for u, mw in ((wiki_thumb(url, w), 800), (r.get("thumbnail") or "", 560)):
-                if not u:
-                    continue
+        def layers():
+            # 1. exact Wikidata pictures (always open licence)
+            yield [("wikidata", "wikidata picture", r) for r in commons_files(slot.get("files") or [])]
+            # 2. Commons pictures that depict the topic / sit in its category
+            if slot.get("depicts") or slot.get("categories"):
+                must = [m.lower() for m in slot.get("must") or [] if m]
+                pool = [r for r in commons_pool(slot.get("depicts") or [], slot.get("categories") or [], must, slot.get("trust") or []) if r["url"] not in used]
+                yield [("commons", "commons depicts", r) for r in pool[:8]]
+            # 3. open-licence search
+            yield _openverse_cands(slot)
+            if allow_web:
+                web = [("article", "article picture", {"url": u}) for u in slot.get("urls") or []]
                 try:
-                    size = save_image(fetch(u), path, min_w=mw, min_h=int(mw * 0.55))
+                    from ddgs import DDGS
+
+                    with DDGS() as d:
+                        for q in slot.get("queries") or []:
+                            for r in d.images(q, max_results=10, size="Large") or []:
+                                web.append(("web", q, {"url": r.get("image"), "foreign_landing_url": r.get("url")}))
                 except Exception:
-                    size = None
-                if size:
-                    break
-            if not size:
-                continue
-            used.add(url)
-            lic = (r.get("license") or kind).lower()
-            ver = r.get("license_version") or ""
-            res = ImageResult(
-                file=path, url=url, page=r.get("foreign_landing_url") or "", width=size[0], height=size[1], query=q,
-                license=lic, license_url=r.get("license_url") or "", creator=r.get("creator") or "",
-                title=r.get("title") or "", attribution=r.get("attribution") or (f"{r.get('title','')} by {r.get('creator','')} ({lic.upper()} {ver})" if lic in OPEN_LICENSES else ""),
-                safe=lic in OPEN_LICENSES)
-            out[slot["slot"]] = json.loads(res.model_dump_json())
-            break
+                    pass
+                yield web
+
+        done = False
+        for cands in layers():
+            for kind, q, r in cands:
+                url = r.get("url") or ""
+                if not url or url in used or any(b in url for b in BAD_HOSTS):
+                    continue
+                w, hgt = int(r.get("width") or 0), int(r.get("height") or 0)
+                if w and hgt and not is_logo and (max(w, hgt) < 700 or min(w, hgt) < 380 or not (0.5 <= w / hgt <= 2.6)):
+                    continue
+                size = None
+                for u, mw in ((wiki_thumb(url, w), 700), (r.get("thumbnail") or "", 560)):
+                    if not u:
+                        continue
+                    try:
+                        size = save_image(fetch(u), path, min_w=300 if is_logo else mw, min_h=60 if is_logo else int(mw * 0.55), max_ar=8 if is_logo else 2.6)
+                    except Exception:
+                        size = None
+                    if size:
+                        break
+                if not size:
+                    continue
+                used.add(url)
+                lic = (r.get("license") or kind).lower()
+                ver = r.get("license_version") or ""
+                res = ImageResult(
+                    file=path, url=url, page=r.get("foreign_landing_url") or "", width=size[0], height=size[1], query=q,
+                    license=lic, license_url=r.get("license_url") or "", creator=r.get("creator") or "",
+                    title=r.get("title") or "", attribution=r.get("attribution") or (f"{r.get('title','')} by {r.get('creator','')} ({lic.upper()} {ver})" if lic in OPEN_LICENSES else ""),
+                    safe=lic in OPEN_LICENSES)
+                out[slot["slot"]] = json.loads(res.model_dump_json())
+                done = True
+                break
+            if done:
+                break
     return out
 
 

@@ -46,7 +46,56 @@ function addAt(dst: Float32Array, src: Float32Array, t: number, gain: number) {
   for (let i = 0; i < src.length && off + i < dst.length; i++) if (off + i >= 0) dst[off + i] += src[i] * gain;
 }
 
-export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string }) {
+/**
+ * Background score, synthesised (nothing to license): a soft suspense pad whose chord changes with every scene,
+ * a heartbeat pulse under the cold open, a riser into the twist, a beat of silence right before it, and a lift
+ * at the end.
+ */
+function synthBed(n: number, tl: Timeline, twistAt?: number): Float32Array {
+  const out = new Float32Array(n);
+  const blocks = Object.values(tl.blocks).sort((a, b) => a.start - b.start);
+  const CH = [
+    [110, 130.81, 164.81], // A minor
+    [87.31, 110, 130.81], // F
+    [130.81, 164.81, 196], // C
+    [98, 123.47, 146.83], // G
+  ];
+  const TENSE = [82.41, 116.54, 146.83]; // E · A# · D — unresolved
+  const chordAt = (t: number) => {
+    if (twistAt !== undefined && t >= twistAt - 2.5 && t < twistAt + 4) return TENSE;
+    let k = 0;
+    for (let i = 0; i < blocks.length; i++) if (blocks[i].start <= t) k = i;
+    return CH[k % CH.length];
+  };
+  let lp = 0;
+  const hookEnd = tl.blocks.hook ? tl.blocks.hook.end : 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    const ch = chordAt(t);
+    let v = 0;
+    for (let k = 0; k < ch.length; k++) v += Math.sin(2 * Math.PI * ch[k] * t + k) * 0.5 + Math.sin(2 * Math.PI * ch[k] * 1.003 * t) * 0.35 + Math.sin(2 * Math.PI * ch[k] * 2 * t) * 0.08;
+    v *= 0.6 + 0.4 * Math.sin(2 * Math.PI * 0.11 * t); // slow swell
+    lp += (v - lp) * 0.04;
+    let g = 0.03;
+    // heartbeat under the cold open: two soft thumps per second
+    if (t < hookEnd) {
+      const ph = (t * 1.15) % 1;
+      const thump = Math.exp(-ph * 18) + 0.6 * Math.exp(-Math.max(0, ph - 0.22) * 18) * (ph > 0.22 ? 1 : 0);
+      lp += Math.sin(2 * Math.PI * 52 * t) * thump * 0.5;
+    }
+    if (twistAt !== undefined) {
+      if (t > twistAt - 2.2 && t < twistAt - 0.5) g *= 1 + ((t - (twistAt - 2.2)) / 1.7) * 2.2; // riser
+      if (t >= twistAt - 0.5 && t < twistAt) g = 0; // strategic silence
+    }
+    const end = tl.duration;
+    if (t > end - 6) g *= 1.4; // lift for the finale
+    g *= Math.min(1, t / 1.5) * Math.min(1, Math.max(0, (end - t) / 1.2));
+    out[i] = lp * g;
+  }
+  return out;
+}
+
+export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number }) {
   const n = Math.ceil(tl.duration * RATE) + RATE;
   const voice = new Float32Array(n);
   for (const b of Object.values(tl.blocks)) for (const l of b.lines) addAt(voice, decode(l.file), l.clipStart, 1);
@@ -65,6 +114,9 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
     const m = decode(opts.music);
     music = new Float32Array(n);
     for (let i = 0; i < n; i++) music[i] = m[i % m.length];
+  } else if (opts.bed !== false) {
+    music = synthBed(n, tl, opts.twistAt);
+    for (let i = 0; i < n; i++) music[i] *= 8; // the mix below scales music by 0.12
   }
 
   // Duck sound effects and music under the voice.

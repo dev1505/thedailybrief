@@ -7,11 +7,12 @@ stdout: {"ok": bool, "errors": [{"path": str, "msg": str}], "warnings": [str]}
 import json
 import re
 import sys
-from typing import Dict, List, Literal, Optional
+from typing import Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora")
+TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora",
+             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical")
 PLACEHOLDER = re.compile(r"\b(TITLE|IMAGE|TEXT|SOURCE) REQUIRED\b")
 HEX = r"^#[0-9a-fA-F]{6}$"
 
@@ -39,7 +40,7 @@ class Line(BaseModel):
 
 class Section(BaseModel):
     id: str
-    kind: Literal["story", "trends", "market", "drivers", "watch", "coverage"]
+    kind: Literal["story", "trends", "market", "drivers", "watch", "coverage", "profile", "people", "numbers", "gallery", "twist"]
     label: str = Field(min_length=2)
     color: str = Field(pattern=HEX)
     title: Line
@@ -60,6 +61,11 @@ class ImageSlot(BaseModel):
     label: str
     queries: List[str]
     urls: Optional[List[str]] = None
+    files: Optional[List[str]] = None
+    depicts: Optional[Union[str, List[str]]] = None
+    trust: Optional[List[str]] = None
+    categories: Optional[List[str]] = None
+    prefer: Optional[Literal["wide", "tall"]] = None
 
 
 class Brief(BaseModel):
@@ -71,12 +77,14 @@ class Brief(BaseModel):
     prompt: str = Field(min_length=3, max_length=90)
     theme: Theme
     hook: List[Line] = Field(min_length=2)
-    intro: List[Line] = Field(min_length=1)
-    workspace: List[Line] = Field(min_length=1)
-    prep: List[Line] = Field(min_length=1)
-    board: List[Line] = Field(min_length=1)
-    sections: List[Section] = Field(min_length=3, max_length=5)
-    takeaways: List[Line] = Field(min_length=1, max_length=3)
+    format: Literal["long", "short", "reel"] = "long"
+    length: Optional[int] = Field(default=None, ge=15, le=90)
+    intro: List[Line]
+    workspace: List[Line]
+    prep: List[Line]
+    board: List[Line]
+    sections: List[Section] = Field(min_length=2, max_length=9)
+    takeaways: List[Line] = Field(max_length=3)
     outro: List[Line] = Field(min_length=1)
     images: Dict[str, ImageSlot]
     tags: List[str]
@@ -94,6 +102,14 @@ class Brief(BaseModel):
         ids = [l.id for grp in (self.hook, self.intro, self.workspace, self.prep, self.board, self.takeaways, self.outro) for l in grp]
         for s in self.sections:
             ids += [s.title.id] + [l.id for l in s.lines]
+        if self.format == "long":
+            for name in ("intro", "workspace", "prep", "board", "takeaways"):
+                if not getattr(self, name):
+                    raise ValueError(f"{name} needs at least one line in a long video")
+            if len(self.sections) < 3:
+                raise ValueError("a long video needs at least 3 sections")
+        elif self.format == "reel" and not any("follow" in l.text.lower() for l in self.outro):
+            raise ValueError("a reel's call to action must ask viewers to follow")
         dup = {i for i in ids if ids.count(i) > 1}
         if dup:
             raise ValueError(f"duplicate line ids: {sorted(dup)}")

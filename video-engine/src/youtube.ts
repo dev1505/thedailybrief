@@ -11,6 +11,8 @@ export interface YouTubeMeta {
   madeForKids: boolean;
   thumbnail: string;
   needs: string[];
+  titleVariants?: string[]; // A/B test titles
+  pinnedComment?: string; // post and pin this under the video to start the discussion
 }
 
 const L = {
@@ -31,6 +33,7 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeM
   const needs: string[] = [];
   const B = tl.blocks;
 
+  if (b.format === "short" || b.format === "reel") return shortMeta(b, tl, credits);
   const chapters = [
     { t: ts(0), label: t.intro },
     { t: ts(B.board.start), label: t.overview },
@@ -86,5 +89,27 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeM
     .join("\n")
     .slice(0, 4900);
 
-  return { title, description, tags, chapters, categoryId: "25", defaultLanguage: lang, madeForKids: false, thumbnail: "thumbnail.jpg", needs };
+  return { title, description, tags, chapters, categoryId: "25", defaultLanguage: lang, madeForKids: false, thumbnail: "thumbnail.jpg", needs, titleVariants: b.titleVariants, pinnedComment: b.engage?.question };
+}
+
+/** Shorts / Reels: short title (#Shorts for YouTube), hook-first caption with hashtags, credits, no chapters. */
+function shortMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeMeta {
+  const needs: string[] = [];
+  let title = b.title.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  if (!title) {
+    title = "TITLE REQUIRED";
+    needs.push("TITLE REQUIRED: write a title in youtube.json");
+  }
+  if (title.length > 100) title = title.slice(0, 97).replace(/\s+\S*$/, "") + "…";
+  const tags = [...new Set([...(b.tags || []), b.topic, `${b.topic} news`, b.format === "short" ? "shorts" : "reels"].map((x) => x.replace(/[<>#,]/g, "").trim()).filter((x) => x && x.length <= 40))].slice(0, 15);
+  const description = [
+    b.description,
+    "",
+    ...(b.refs || []).slice(0, 3).map((r) => `• ${r.source}: ${r.title}`),
+    ...(credits.length ? ["", "Image credits:", ...credits.map((c) => `• ${c.replace(/^[\w-]+: /, "")}`)] : []),
+  ]
+    .join("\n")
+    .slice(0, b.format === "reel" ? 2150 : 4900);
+  if (tl.duration > 90) needs.push(`LENGTH: ${Math.round(tl.duration)}s is over 90s`);
+  return { title, description, tags, chapters: [], categoryId: "25", defaultLanguage: b.lang || "en", madeForKids: false, thumbnail: "thumbnail.jpg", needs, pinnedComment: b.engage?.question };
 }

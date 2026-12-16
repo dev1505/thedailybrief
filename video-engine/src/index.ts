@@ -32,11 +32,14 @@ const USAGE = `Usage:
 Options:
   --lang en|hi|both            default en (Hindi is paused; add --hindi to force it)
   --template ${TEMPLATES.join("|")}   default: picked from the topic
+  --category movie|stock|company|person|general   default: detected (Wikidata + market data)
+  --format long|short|reel|all  long = 16:9 video (default); short = YouTube Short, reel = Instagram/Facebook Reel (9:16)
+  --length 30|45|60|90          target seconds for short/reel (default 45, never over 90)
   --symbol NVDA | RELIANCE.NS | none
   --out <folder>               default ~/Videos/<topic>-<date>
   --preview-only               skip frame rendering (open <lang>/index.html to review)
   --no-images  --refresh-images  --allow-web-images (licence unknown, flagged for review)
-  --no-sfx  --music file.mp3  --workers 5  --fps 30  --json (JSON log lines)
+  --no-sfx  --no-music (built-in score off)  --music file.mp3  --workers 5  --fps 30  --json (JSON log lines)
   --voice-en en-US-AndrewMultilingualNeural  --voice-hi hi-IN-MadhurNeural`;
 
 async function doctor() {
@@ -90,6 +93,10 @@ const HINDI_PAUSED = o.hindi !== "true"; // Hindi edition is paused until its qu
   await run({
     topic: o.topic,
     symbol: o.symbol,
+    category: o.category,
+    research: o.research,
+    formats: (o.format || "long").toLowerCase().replace("all", "long,short,reel").split(",").map((x: string) => x.trim()).filter(Boolean),
+    length: o.length ? Number(o.length) : undefined,
     brief: o.brief,
     channel: "The Daily Brief",
     host: o.host || "Pip",
@@ -109,6 +116,7 @@ const HINDI_PAUSED = o.hindi !== "true"; // Hindi edition is paused until its qu
     previewOnly: o["preview-only"] === "true",
     briefOnly: o["brief-only"] === "true",
     sfx: o["no-sfx"] !== "true",
+    bed: o["no-music"] !== "true",
     music: o.music,
     images: o["no-images"] !== "true",
     refreshImages: o["refresh-images"] === "true",

@@ -17,6 +17,8 @@ Needs Node 20+, Python 3.10+, Google Chrome, ffmpeg/ffprobe (on PATH or in `~/bi
 
 ```bash
 node bin/video-maker --topic "NVIDIA"                        # everything → ~/Videos/nvidia-<date>/en/video.mp4
+node bin/video-maker --topic "Avengers: Doomsday" --format all --length 45   # long video + YouTube Short + Reel
+node bin/video-maker --topic "Taylor Swift" --format short --length 30       # just a 30 s Short
 node bin/video-maker --topic "Reliance Industries" --symbol RELIANCE.NS --template newsroom
 node bin/video-maker --topic "Apple" --brief-only            # research + pictures only, then edit / add pictures
 node bin/video-maker --brief ~/Videos/apple-<date>/brief.json   # render from the (edited) brief
@@ -24,7 +26,9 @@ node bin/video-maker validate ~/Videos/apple-<date>/brief.json
 node bin/video-maker doctor
 ```
 
-Options: `--template <name>`, `--symbol TICKER|none`, `--out <folder>`, `--preview-only` (no video; open
+Options: `--format long|short|reel|all` (default long), `--length 30|45|60|90` (Shorts/Reels, never over 90 s),
+`--category movie|stock|company|person|general` (default: detected from Wikidata + market data),
+`--template <name>`, `--symbol TICKER|none`, `--research research.json` (rewrite the brief without fetching), `--no-music`, `--out <folder>`, `--preview-only` (no video; open
 `en/index.html`), `--no-images`, `--refresh-images`, `--allow-web-images` (draft only), `--no-sfx`,
 `--music file.mp3`, `--workers 5`, `--json`. Hindi is paused (`--lang hi --hindi` forces it).
 
@@ -37,8 +41,36 @@ status.json         stage / state / outputs               needs.json      what t
 en/video.mp4        the video                             en/thumbnail.jpg
 en/title.txt  en/description.txt  en/tags.txt  en/youtube.json
 en/index.html       live preview with audio               en/stills/      one frame per scene
-en/qa.json          automatic layout check (overlaps, off-frame text, clipped text, host covered/small)
+en/qa.json          automatic layout check (overlaps, off-frame text, clipped/spilling text, host covered/crowded/small)
+en/titles.txt       three title variants (A/B/C) + three thumbnails (thumbnail.jpg, thumbnail-b.jpg, thumbnail-c.jpg)
+brief.short.json    en-short/  YouTube Short (1080×1920): video.mp4, thumbnail*.jpg (cover), title.txt (#Shorts)…
+brief.reel.json     en-reel/   Instagram / Facebook Reel (1080×1920): same files; caption in description.txt
 ```
+
+## Storytelling (every edition)
+
+Hook → context → tension → evidence → twist → impact → payoff → engagement, all built from real data:
+- **Cold open** with the most surprising fact, a number and a promise ("there's a twist most people missed"); no greeting first.
+- **Micro-hooks**: every section ends with an "Up next" teaser; short **punchlines** ("Ouch.", "Read that again.").
+- **Plot twist** section: one fact that flips the picture (news vs price, 52-week low/high, volume spike, opposite-tone
+  story, countdown…), with a beat of silence before it in the score.
+- **Why it matters to you** line, then what's next, then a **comment question** (also saved as `pinnedComment`).
+- **Score**: a synthesised suspense bed (no licences) whose chord changes per scene, heartbeat under the cold open,
+  riser + silence into the twist; impact sounds on reveals.
+- **Click**: three title variants and three thumbnails (big 3–5 words, strong picture, the host reacting) for A/B tests.
+- **Shorts/Reels**: hook in the first second → 2–6 fast beats → twist → payoff → CTA (Short: like, share, subscribe ·
+  Reel: follow, then go to the channel and subscribe), with animated buttons. Beats are dropped until it fits the length.
+
+## Categories
+
+Wikidata (free) tells what the topic is and adds facts, people and openly licensed pictures:
+| category | extra sections | pictures |
+|---|---|---|
+| movie (films + series) | the lowdown, meet the cast, numbers, rapid fire | cast portraits, premieres, events |
+| stock | market move, numbers, what's moving it | company, products, people |
+| company | snapshot, who's in charge, market, numbers | HQ, logo, leaders, products |
+| person | who is X, numbers, rapid fire | portrait + many Commons photos |
+Pictures are always shown whole (tall or wide) over a blurred copy of themselves — never cropped.
 
 ## Templates
 
@@ -56,12 +88,20 @@ Picked from the topic (and rotated daily) unless `--template` is given; colour f
 | timeline | paper track, rail with milestones, parallax | camera glides along the rail |
 | deck | pastel stage with a phone app, swipe cards | card flies out of the phone into a sheet |
 | aurora | glass panels over drifting aurora light | card flips toward the camera |
-| keynote | black stage, spotlight, bento tiles | tile morphs into a full slide |
-| atlas | mission map, pins and routes | camera flies to a location, dossier unfolds |
-| timeline | horizontal story rail | camera glides along the rail |
-| deck | phone app + card stack | card flies out of the phone into a sheet |
-| aurora | glass panels over moving aurora | card flips into a glass panel |
+| premiere | movie | red-carpet cinema, marquee, trailer cold open, film strips |
+| streamer | movie | streaming-app UI, episodes, cast row, "next episode" teasers |
+| comic | movie | comic-book panels, halftone, sound-effect bursts |
+| broadcast | stock | live markets TV, BREAKING stingers, ticker crawl, anchor desk |
+| trader | stock | pro trading desk, live candles, order book, alerts |
+| arena | stock | bull-vs-bear stadium show, jumbotron, confetti |
+| dossier | company | investigation board, case files, stamps, red string |
+| expo | company | product-launch stage, LED walls, exhibits |
+| cover | person | magazine cover shoot, flashes, contact sheets |
+| social | person | social profile & feed wall, stories, reactions |
+| vertical | Shorts/Reels | shared 9:16 layout for templates without their own |
 
+Category templates are picked for their category; the classic ten serve general topics. Every category template
+also has a 9:16 layout for Shorts and Reels.
 New templates join the automatic picker through `BRIEF_TEMPLATES` (comma list) once you are happy with them;
 any template can always be chosen with `--template`.
 

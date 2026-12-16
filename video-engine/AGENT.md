@@ -41,7 +41,14 @@ Use `--json` to get log lines as JSON.
 
 Stop when `status.json.state` is `done` and `needs.json` has no `required` items.
 
-## 4. What to upload (per language folder `en/`, `hi/`)
+## 4. What to upload (per folder: `en/` long video, `en-short/` YouTube Short, `en-reel/` Reel)
+
+- Long: `video.mp4`, pick a title from `titles.txt` (A is default) and a thumbnail (`thumbnail.jpg`, `-b`, `-c`;
+  swap them in YouTube's thumbnail test), paste `description.txt`, `tags.txt`; post `pinnedComment` from
+  `youtube.json` and pin it.
+- Short: `en-short/video.mp4` with `title.txt` (ends with #Shorts) and `description.txt`.
+- Reel: `en-reel/video.mp4`, caption = `description.txt`, cover = `thumbnail.jpg`.
+
 
 | file | use |
 |---|---|

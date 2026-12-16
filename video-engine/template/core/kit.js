@@ -14,6 +14,11 @@
   const T = (id) => blocks[id];
   const total = TL.duration;
   const IMG = D.images || {};
+  /* format: long = 1920×1080; short (YouTube Short) and reel (Instagram/Facebook Reel) = 1080×1920 */
+  const FORMAT = B.format || "long";
+  const VERTICAL = FORMAT === "short" || FORMAT === "reel";
+  const W = VERTICAL ? 1080 : 1920;
+  const H = VERTICAL ? 1920 : 1080;
   const ACCENT = (B.theme && B.theme.accent) || "#2258e5";
   const ACCENT_INK = (B.theme && B.theme.accentInk) || ACCENT;
   document.documentElement.style.setProperty("--accent", ACCENT);
@@ -83,10 +88,25 @@
     side: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
     play: '<path d="M8 5.5v13l10.5-6.5z"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/>',
+    film: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17M8 5l2 4.5M13 5l2 4.5"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+    rocket: '<path d="M12 3c3 2 4.5 5.5 4.5 9.5L14 17h-4l-2.5-4.5C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="10" r="1.6"/><path d="M10 17l-1 3.5M14 17l1 3.5"/>',
+    fire: '<path d="M12 21c-4 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.3 3.6-8.3 1.6 1.3 2.2 3 2.2 4.4 1.2-.8 2-2.4 2-4.4 2.6 1.9 5.2 5 5.2 8.3 0 3.6-2.5 6.2-6.5 6.2z"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0112 7.6 4.2 4.2 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/>',
+    thumb: '<path d="M7.5 10.5V20H4.5v-9.5zM7.5 10.5l4-7c1.6 0 2.6 1.2 2.2 2.8L13 9.5h5.2a2 2 0 012 2.3l-1.2 6.5a2 2 0 01-2 1.7H7.5"/>',
+    share: '<path d="M14 5l6 6-6 6M20 11H10a6 6 0 00-6 6v1.5"/>',
+    comment: '<path d="M4.5 5.5h15v10h-8l-4.5 4v-4h-2.5z"/>',
+    bellring: '<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0M3 8.5c.4-2 1.4-3.6 3-4.8M21 8.5c-.4-2-1.4-3.6-3-4.8"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    building: '<path d="M4.5 20.5V5.5l8-2v17M12.5 8.5h7v12M7.5 8.5h2M7.5 12h2M7.5 15.5h2M15.5 12h1.5M15.5 15.5h1.5M3 20.5h18"/>',
   };
   const icon = (n, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[n] || ""}</svg>`;
-  const KIND_ICON = { story: "news", trends: "trend", market: "chart", drivers: "bolt", watch: "eye", coverage: "news" };
-  const KIND_SHAPE = { story: "news", trends: "search", market: "chart", drivers: "bolt", watch: "eye", coverage: "news" };
+  const KIND_ICON = { story: "news", trends: "trend", market: "chart", drivers: "bolt", watch: "eye", coverage: "news", profile: "user", people: "star", numbers: "rocket", gallery: "image", twist: "fire" };
+  const KIND_SHAPE = { story: "news", trends: "search", market: "chart", drivers: "bolt", watch: "eye", coverage: "news", profile: "person", people: "star", numbers: "rocket", gallery: "film", twist: "bolt" };
+  /** how the host reacts when a section opens (templates may override) */
+  const KIND_REACT = { story: "wow", twist: "wow", numbers: "money", people: "love", market: "money", trends: "fire", gallery: "yay", drivers: "hmm", watch: "hmm", profile: "yay" };
   const CAT_ICON = { Policy: "flag", Results: "chart", Deals: "deal", Rivals: "people", Product: "grid", People: "people", Market: "trend" };
   const PALETTE = ["#265adf", "#008687", "#c68206", "#d03275", "#0083be", "#d86105", "#596571", "#d02b31", "#6b4fd8"];
 
@@ -145,22 +165,116 @@
   }
 
   /** Image slot → element with an inner layer for Ken Burns motion and a credit tag. */
+  /**
+   * Image slot → element. The whole picture is always shown (contain), over a blurred copy of itself that
+   * fills the rest of the box, so tall and wide pictures both fit any frame without being cut.
+   * When the box and the picture have nearly the same shape the picture simply fills the box.
+   * opts.fit = "cover" only for decorative full-bleed backdrops.
+   */
   function image(slot, parent, cls = "img", opts = {}) {
     const im = IMG[slot];
     if (!im) return null;
     const el = h("div", cls + " img", parent);
+    const url = `url("${im.src}")`;
+    const bg = opts.fit === "cover" ? null : h("div", "img-bg", el);
+    if (bg) bg.style.backgroundImage = url;
     const inner = h("div", "img-in", el);
-    inner.style.backgroundImage = `url("${im.src}")`;
+    inner.style.backgroundImage = url;
+    el.dataset.fit = opts.fit || "contain";
+    el.dataset.ar = imageAR(slot);
     if (opts.position) inner.style.backgroundPosition = opts.position;
     if (im.credit && opts.credit !== false) h("div", "credit", el, esc(im.credit));
-    return { el, inner };
+    return { el, inner, bg, ar: imageAR(slot) };
   }
+  /** width / height of a slot's picture (1.6 when unknown). */
+  function imageAR(slot) {
+    const im = IMG[slot];
+    return im && im.w && im.h ? +(im.w / im.h).toFixed(3) : 1.6;
+  }
+  const isTall = (slot) => imageAR(slot) < 0.95;
   function kenBurns(img, t0, dur, o = {}) {
     if (!img) return;
     const r = rand(hash(String(t0)));
     const dx = o.dx ?? (r() - 0.5) * 6;
     const dy = o.dy ?? (r() - 0.5) * 4;
-    anim(img.inner, [{ scale: o.from ?? 1.14, translate: `${-dx}% ${-dy}%` }, { scale: o.to ?? 1.02, translate: `${dx}% ${dy}%` }], t0, dur, { ease: "linear", fill: o.fill || "both" });
+    if (img.bg) anim(img.bg, [{ scale: 1.25, translate: `${dx}% ${dy}%` }, { scale: 1.1, translate: `${-dx}% ${-dy}%` }], t0, dur, { ease: "linear", fill: o.fill || "both" });
+    // contained pictures drift and breathe but never grow past the box, so nothing is cut
+    if (img.el.dataset.fit === "contain") anim(img.inner, [{ scale: 0.95, translate: `${-dx * 0.3}% ${-dy * 0.3}%` }, { scale: 1, translate: "0% 0%" }], t0, dur, { ease: "linear", fill: o.fill || "both" });
+    else anim(img.inner, [{ scale: o.from ?? 1.1, translate: `${-dx}% ${-dy}%` }, { scale: o.to ?? 1.02, translate: `${dx}% ${dy}%` }], t0, dur, { ease: "linear", fill: o.fill || "both" });
+  }
+  /** After layout: boxes whose shape matches the picture (within ~8%) show it edge to edge. */
+  function settleImages() {
+    for (const el of document.querySelectorAll(".img[data-fit='contain']")) {
+      const w = el.offsetWidth;
+      const hh = el.offsetHeight;
+      const ar = parseFloat(el.dataset.ar) || 1.6;
+      if (w > 0 && hh > 0 && Math.abs(Math.log(w / hh / ar)) < 0.08) {
+        el.dataset.fit = "fill";
+        el.classList.add("img-fill");
+      }
+    }
+  }
+
+  /* ================= ambient motion ================= */
+  /** Drifting particles (dots, sparks, bokeh) that never stop moving. Decorative: QA ignores them. */
+  function particles(parent, o = {}) {
+    const n = o.n ?? 26;
+    const PW = o.w ?? W;
+    const PH = o.h ?? H;
+    const r = rand(hash(o.seed || "particles" + n));
+    const colors = o.colors || [ACCENT, "#ffffff"];
+    const wrap = h("div", "particles see-through qa-skip " + (o.cls || ""), parent);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const p = h("i", "pt " + (o.kind || "dot"), wrap);
+      const sz = (o.min ?? 4) + r() * ((o.max ?? 14) - (o.min ?? 4));
+      p.style.cssText = `left:${(r() * PW).toFixed(0)}px;top:${(r() * PH).toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;background:${colors[i % colors.length]};opacity:${(0.25 + r() * 0.55).toFixed(2)}`;
+      const per = (o.period ?? 7) * (0.6 + r() * 0.8);
+      const dx = (r() - 0.5) * (o.drift ?? 160);
+      const dy = -(o.rise ?? 120) * (0.4 + r());
+      loop(p, [{ translate: "0 0", scale: 1 }, { translate: `${dx.toFixed(0)}px ${dy.toFixed(0)}px`, scale: 0.6 + r() * 0.8 }], o.t0 ?? 0, per, { direction: "alternate", ease: "inOut" });
+      out.push(p);
+    }
+    return { el: wrap, dots: out };
+  }
+  /** One-off burst of confetti / sparks from (x, y) at time t. */
+  function burst(parent, x, y, t, o = {}) {
+    const n = o.n ?? 18;
+    const r = rand(hash("burst" + t + x));
+    const colors = o.colors || [ACCENT, "#ffd24d", "#ffffff", "#3ddc84"];
+    const wrap = h("div", "burst see-through qa-skip", parent);
+    wrap.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:0;height:0;z-index:${o.z ?? 40};pointer-events:none`;
+    for (let i = 0; i < n; i++) {
+      const p = h("i", "bp " + (o.kind || "confetti"), wrap);
+      const a = (i / n) * Math.PI * 2 + r() * 0.4;
+      const d = (o.dist ?? 220) * (0.55 + r() * 0.6);
+      const sz = (o.size ?? 12) * (0.6 + r() * 0.8);
+      p.style.cssText = `position:absolute;left:${-sz / 2}px;top:${-sz / 2}px;width:${sz}px;height:${o.kind === "spark" ? sz * 0.3 : sz * (r() > 0.5 ? 1 : 0.45)}px;background:${colors[i % colors.length]};border-radius:${o.kind === "dot" ? "50%" : "2px"};opacity:0`;
+      anim(p, [
+        { opacity: 1, translate: "0 0", rotate: "0deg", scale: 1 },
+        { opacity: 1, offset: 0.6 },
+        { opacity: 0, translate: `${(Math.cos(a) * d).toFixed(0)}px ${(Math.sin(a) * d + (o.gravity ?? 90)).toFixed(0)}px`, rotate: `${(r() - 0.5) * 720}deg`, scale: 0.6 },
+      ], t, o.dur ?? 1.1, { ease: "out" });
+    }
+    if (o.sound !== false) cue(t, "pop", 0.5);
+    return wrap;
+  }
+  /** Count a number up inside el ("$45 billion", "112", "+4.2%") from t over dur seconds. */
+  function countUp(el, text, t, dur = 1.2) {
+    const m = String(text).match(/^([^\d]*)([\d,]*\.?\d+)(.*)$/);
+    if (!m) {
+      el.textContent = text;
+      return;
+    }
+    const target = parseFloat(m[2].replace(/,/g, ""));
+    const dec = (m[2].split(".")[1] || "").length;
+    const comma = m[2].includes(",");
+    hook((tt) => {
+      const v = target * easeOut(prog(tt, t, t + dur));
+      let s2 = v.toFixed(dec);
+      if (comma) s2 = Number(s2).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      el.textContent = m[1] + s2 + m[3];
+    });
   }
 
   /* ================= measurement ================= */
@@ -253,7 +367,7 @@
   }
 
   /* ================= camera ================= */
-  function camera(el, W = 1920, H = 1080, init = { s: 1, x: 0, y: 0, r: 0 }) {
+  function camera(el, CW = W, CH = H, init = { s: 1, x: 0, y: 0, r: 0 }) {
     const keys = [];
     const at = (t) => {
       let st = { ...init };
@@ -276,11 +390,11 @@
         return { x: st.x + x * st.s, y: st.y + y * st.s };
       },
       to(t, dur, s, cx, cy, o = {}) {
-        let x = W / 2 - cx * s;
-        let y = H / 2 - cy * s;
+        let x = CW / 2 - cx * s;
+        let y = CH / 2 - cy * s;
         if (o.clamp !== false && s >= 1) {
-          x = clamp(x, W - W * s, 0);
-          y = clamp(y, H - H * s, 0);
+          x = clamp(x, CW - CW * s, 0);
+          y = clamp(y, CH - CH * s, 0);
         }
         if (s === 1 && cx === undefined) ((x = 0), (y = 0));
         keys.push({ t, dur, s, x, y, r: o.rotate || 0 });
@@ -495,6 +609,98 @@
       "................",
     ],
   };
+  Object.assign(SHAPES, {
+    star: [
+      "................",
+      ".......XX.......",
+      ".......XX.......",
+      "......XHHX......",
+      "......XHHX......",
+      "XXXXXXXHHXXXXXXX",
+      ".XHHHHHHHHHHHHX.",
+      "..XHHHHHHHHHHX..",
+      "...XHHHHHHHHX...",
+      "....XHHHHHHX....",
+      "....XHHHHHHX....",
+      "...XHHHXXHHHX...",
+      "...XHHX..XHHX...",
+      "..XHX......XHX..",
+      "..XX........XX..",
+      "................",
+    ],
+    person: [
+      "................",
+      "......XXXX......",
+      ".....XLLLLX.....",
+      "....XLLLLLLX....",
+      "....XLLLLLLX....",
+      "....XLLLLLLX....",
+      ".....XLLLLX.....",
+      "......XXXX......",
+      "................",
+      "....XXXXXXXX....",
+      "...XHHHHHHHHX...",
+      "..XHHHHHHHHHHX..",
+      "..XHHHHHHHHHHX..",
+      "..XHHHHHHHHHHX..",
+      "..XXXXXXXXXXXX..",
+      "................",
+    ],
+    film: [
+      "................",
+      ".XXXXXXXXXXXXXX.",
+      ".XLLKKLLKKLLKKX.",
+      ".XXXXXXXXXXXXXX.",
+      "................",
+      ".XXXXXXXXXXXXXX.",
+      ".XKKLLKKLLKKLLX.",
+      ".XXXXXXXXXXXXXX.",
+      ".XLLLLLLLLLLLLX.",
+      ".XLLLLLLLLLLLLX.",
+      ".XLLHHHHHHHHLLX.",
+      ".XLLLLLLLLLLLLX.",
+      ".XLLHHHHHHLLLLX.",
+      ".XLLLLLLLLLLLLX.",
+      ".XXXXXXXXXXXXXX.",
+      "................",
+    ],
+    rocket: [
+      ".......XX.......",
+      "......XLLX......",
+      ".....XLLLLX.....",
+      ".....XLLLLX.....",
+      ".....XLKKLX.....",
+      ".....XLKKLX.....",
+      ".....XLLLLX.....",
+      ".....XLLLLX.....",
+      "....XXLLLLXX....",
+      "...XXXLLLLXXX...",
+      "...XX.XLLX.XX...",
+      "......XXXX......",
+      "......HAAH......",
+      ".......HH.......",
+      ".......AA.......",
+      "................",
+    ],
+    heart: [
+      "................",
+      "................",
+      "..XXXX....XXXX..",
+      ".XHHHHX..XHHHHX.",
+      "XHHLLHHXXHHHHHHX",
+      "XHLLHHHHHHHHHHHX",
+      "XHHHHHHHHHHHHHHX",
+      "XHHHHHHHHHHHHHHX",
+      ".XHHHHHHHHHHHHX.",
+      "..XHHHHHHHHHHX..",
+      "...XHHHHHHHHX...",
+      "....XHHHHHHX....",
+      ".....XHHHHX.....",
+      "......XHHX......",
+      ".......XX.......",
+      "................",
+    ],
+  });
   const MASCOT_COLORS = {
     B: ["#2f62e6", "#4a78ee"],
     L: ["#dbe5ff", "#c3d3fc"],
@@ -619,6 +825,37 @@
       },
       wiggle(t) {
         anim(box, [{ rotate: "0deg" }, { rotate: "-8deg" }, { rotate: "7deg" }, { rotate: "-4deg" }, { rotate: "0deg" }], t, 0.8, { ease: "inOut" });
+        return api;
+      },
+      /**
+       * Emotional reaction — the host is a character, not a logo. kind: "wow" (jump + "!"), "yay" (double hop +
+       * sparkles), "hmm" (tilt + "?"), "oops" (squash + sweat drop), "love" (heart), "money" ("$"), "fire" (flame burst).
+       */
+      react(t, kind = "wow", o2 = {}) {
+        const sym = { wow: "!", yay: "★", hmm: "?", oops: "!?", love: "♥", money: "$", fire: "!!" }[kind] || "!";
+        const bub = h("div", `m-emote m-emote-${kind}`, el, `<b>${sym}</b>`);
+        bub.style.cssText = `left:${size * 0.74}px;top:${-size * 0.18}px;width:${Math.max(44, size * 0.36)}px;height:${Math.max(44, size * 0.36)}px;font-size:${Math.max(24, size * 0.22)}px`;
+        set(bub, { opacity: 0, visibility: "hidden" }, 0);
+        set(bub, { visibility: "visible" }, t);
+        const hold = o2.hold ?? 1.3;
+        anim(bub, [{ opacity: 0, scale: 0.2, rotate: "-30deg" }, { opacity: 1, scale: 1.15, rotate: "6deg", offset: 0.6 }, { opacity: 1, scale: 1, rotate: "0deg" }], t, 0.35, { ease: "out" });
+        anim(bub, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -24px" }], t + hold, 0.3, { fill: "forwards" });
+        if (kind === "wow" || kind === "oops") {
+          anim(bob, [{ translate: "0 0", scale: 1 }, { translate: `0 ${-size * 0.28}px`, scale: "0.92 1.1", offset: 0.35 }, { translate: "0 0", scale: "1.12 0.88", offset: 0.75 }, { translate: "0 0", scale: 1 }], t, 0.6, { ease: "out" });
+          anim(box, [{ rotate: "0deg" }, { rotate: "-6deg" }, { rotate: "6deg" }, { rotate: "0deg" }], t + 0.45, 0.4, { ease: "inOut" });
+          cue(t, kind === "wow" ? "pop" : "blip", 0.6);
+        } else if (kind === "yay" || kind === "money" || kind === "fire") {
+          anim(bob, [{ translate: "0 0" }, { translate: `0 ${-size * 0.2}px`, offset: 0.25 }, { translate: "0 0", offset: 0.5 }, { translate: `0 ${-size * 0.14}px`, offset: 0.75 }, { translate: "0 0" }], t, 0.8, { ease: "inOut" });
+          burst(el, size / 2, size * 0.2, t + 0.1, { n: 12, dist: size * 0.9, size: Math.max(6, size * 0.06), sound: false, kind: "dot" });
+          cue(t, "chime", 0.35);
+        } else if (kind === "hmm") {
+          anim(box, [{ rotate: "0deg" }, { rotate: "-12deg" }], t, 0.4, { ease: "spring" });
+          anim(box, [{ rotate: "-12deg" }, { rotate: "0deg" }], t + hold, 0.4, { ease: "inOut", fill: "forwards" });
+          cue(t, "blip", 0.4);
+        } else if (kind === "love") {
+          anim(bob, [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }, { scale: 1.08 }, { scale: 1 }], t, 0.8, { ease: "inOut" });
+          cue(t, "pop", 0.4);
+        }
         return api;
       },
     };
@@ -813,6 +1050,57 @@
         <circle cx="120" cy="120" r="11" fill="currentColor"/></svg><div class="gl">${tr("Today's news leans")} <span class="${v.lean}">${esc(tr(v.lean))}</span></div>`
       );
       items.meter = { el: g, needle: $(".needle", g), net: v.net };
+    } else if (s.kind === "profile") {
+      const pslot = o.profileSlot !== undefined ? o.profileSlot : ["portrait", "topic", "logo"].find((k) => IMG[k]);
+      if (pslot && IMG[pslot]) {
+        const pp = panel(vis, "photo", "panel pphoto");
+        items.photo = { el: pp, img: image(pslot, pp, "pp-img") };
+      }
+      const fp = h("div", "panel facts", vis);
+      if (v.description) h("div", "pdesc", fp, esc(v.description));
+      (v.facts || []).forEach((f, k) => {
+        const r = panel(fp, `fact-${k}`, "fact");
+        h("span", "fl", r, esc(tr(f.label)));
+        h("b", "fv", r, esc(f.value));
+        items[`fact-${k}`] = { el: r };
+      });
+    } else if (s.kind === "people") {
+      const grid = h("div", "people", vis);
+      (v.people || []).forEach((pp, k) => {
+        const c = panel(grid, `person-${k}`, "person");
+        const ph = pp.slot && IMG[pp.slot] ? image(pp.slot, c, "person-img", { credit: false }) : null;
+        if (!ph) h("div", "person-ini", c, esc(initials(pp.name)));
+        const tx = h("div", "person-tx", c);
+        h("b", "", tx, esc(pp.name));
+        h("span", "", tx, esc(pp.role));
+        items[`person-${k}`] = { el: c, img: ph };
+      });
+    } else if (s.kind === "numbers") {
+      const grid = h("div", "stat-grid", vis);
+      (v.stats || []).forEach((st, k) => {
+        const c = panel(grid, `stat-${k}`, `stat-tile ${st.tone || "flat"}`);
+        const big = h("div", "big", c, esc(st.big));
+        h("div", "small", c, esc(tr(st.small)));
+        items[`stat-${k}`] = { el: c, big, text: st.big };
+      });
+    } else if (s.kind === "gallery") {
+      (v.items || []).forEach((it, k) => {
+        const c = panel(vis, `pic-${k}`, "pic");
+        const im = it.slot && IMG[it.slot] && o.picImages !== false ? image(it.slot, c, "pic-img", { credit: false }) : null;
+        if (im) c.classList.add("has-img");
+        const body = h("div", "pic-body", c);
+        h("b", "", body, esc(it.title));
+        h("span", "", body, `${esc(it.source)} · ${esc(it.ago)}`);
+        items[`pic-${k}`] = { el: c, img: im };
+      });
+    } else if (s.kind === "twist") {
+      const tp = panel(vis, "twist", `panel twist-card ${v.tone || "flat"}`);
+      h("div", "tw-kicker", tp, esc(tr(v.kicker || "Plot twist")));
+      const big = h("div", "tw-big", tp, esc(v.big));
+      h("div", "tw-small", tp, esc(v.small));
+      const tslot = v.slot && IMG[v.slot] ? v.slot : null;
+      const im = tslot ? image(tslot, tp, "tw-img", { credit: false }) : null;
+      items.twist = { el: tp, big, text: v.big, img: im };
     } else if (s.kind === "watch") {
       v.items.forEach((it, k) => {
         const c = panel(vis, `watch-${k}`, "witem");
@@ -888,6 +1176,28 @@
     } else if (key.startsWith("watch-")) {
       anim(it.ck, [{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], t + 0.5, 0.4, { ease: "spring" });
       cue(t + 0.5, "tick", 0.6);
+    } else if (key === "twist") {
+      anim(it.el, [{ opacity: 0, scale: 1.4, rotate: "-4deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], t - 0.05, 0.45, { ease: "spring" });
+      if (/\d/.test(it.text)) countUp(it.big, it.text, t, 0.9);
+      if (it.img) kenBurns(it.img, t, 8);
+      cue(t, "boom", 0.8);
+    } else if (key === "photo") {
+      if (it.img) kenBurns(it.img, t - 1, 20);
+    } else if (key.startsWith("fact-")) {
+      anim(it.el, [{ opacity: 0.35, translate: "-14px 0" }, { opacity: 1, translate: "0 0" }], t - 0.1, 0.45, { ease: "spring" });
+      cue(t, "tick", 0.4);
+    } else if (key.startsWith("person-")) {
+      anim(it.el, [{ opacity: 0.3, scale: 0.92 }, { opacity: 1, scale: 1 }], t - 0.1, 0.5, { ease: "spring" });
+      if (it.img) kenBurns(it.img, t - 0.5, 8);
+      cue(t, "pop", 0.4);
+    } else if (key.startsWith("stat-")) {
+      anim(it.el, [{ opacity: 0.3, scale: 0.85 }, { opacity: 1, scale: 1 }], t - 0.1, 0.5, { ease: "spring" });
+      countUp(it.big, it.text, t, 1.0);
+      cue(t, "rise", 0.4);
+    } else if (key.startsWith("pic-")) {
+      if (it.img) kenBurns(it.img, t - 0.5, 10);
+      anim(it.el, [{ opacity: 0.35, translate: "0 16px" }, { opacity: 1, translate: "0 0" }], t - 0.1, 0.45);
+      cue(t, "whoosh", 0.3);
     }
   }
 
@@ -1221,9 +1531,10 @@
         [b.r.left + b.r.width * 0.75, b.r.top + b.r.height * 0.5],
       ];
       return pts.some(([x, y]) => {
-        if (x < 0 || y < 0 || x > 1920 || y > 1080) return true;
+        if (x < 0 || y < 0 || x > W || y > H) return true;
         for (const e of document.elementsFromPoint(x, y)) {
           if (b.el === e || b.el.contains(e)) return true;
+          if (e.closest && e.closest(".mascot")) continue;
           if (out.some((o) => o !== b && o.el.contains(e))) continue;
           if (isSolid(e)) return false;
         }
@@ -1246,12 +1557,32 @@
     const blocks = textBlocks();
     for (const b of blocks) {
       const r = b.r;
-      const cut = r.left < -2 || r.top < -2 || r.right > 1922 || r.bottom > 1082;
-      const fullyOut = r.right < 0 || r.bottom < 0 || r.left > 1920 || r.top > 1080;
+      const cut = r.left < -2 || r.top < -2 || r.right > W + 2 || r.bottom > H + 2;
+      const fullyOut = r.right < 0 || r.bottom < 0 || r.left > W || r.top > H;
       if (cut && !fullyOut) issues.push({ type: "offscreen", el: describe(b.el), text: b.text, rect: [r.left, r.top, r.right, r.bottom].map(Math.round) });
       const el = b.el;
       if (el.scrollHeight > el.clientHeight + 3 && ["hidden", "clip"].includes(getComputedStyle(el).overflowY) && !el.style.webkitLineClamp)
         issues.push({ type: "clipped", el: describe(el), text: b.text, need: el.scrollHeight, have: el.clientHeight });
+    }
+    // text spilling out of the box it sits in (a typed prompt running under the button, a title past its card)
+    for (const b of blocks) {
+      let box = null;
+      for (let a = b.el.parentElement, k = 0; a && a.id !== "stage" && k < 4; a = a.parentElement, k++) {
+        const cs = getComputedStyle(a);
+        const bgA = (cs.backgroundColor.match(/rgba?\(([^)]+)\)/) || [, "0,0,0,0"])[1].split(",").map(parseFloat);
+        const hasBg = (bgA.length < 4 ? 1 : bgA[3]) > 0.15 || (cs.backgroundImage !== "none" && !cs.backgroundImage.startsWith("url"));
+        const hasBorder = parseFloat(cs.borderTopWidth) >= 1 && cs.borderTopStyle !== "none" && parseFloat(cs.borderLeftWidth) >= 1;
+        if (hasBg || hasBorder) {
+          box = a;
+          break;
+        }
+      }
+      if (!box || box.matches(".qa-skip, .see-through") || visibleOpacity(box) < 0.3) continue;
+      const br = box.getBoundingClientRect();
+      if (br.width > W * 0.88 || br.height > H * 0.88) continue;
+      const r = b.r;
+      const over = Math.max(br.left - r.left, r.right - br.right, br.top - r.top, r.bottom - br.bottom);
+      if (over > 6 && r.width < br.width * 3) issues.push({ type: "spill", el: describe(b.el), box: describe(box), text: b.text, by: Math.round(over) });
     }
     for (let i = 0; i < blocks.length; i++) {
       for (let j = i + 1; j < blocks.length; j++) {
@@ -1276,8 +1607,8 @@
       if (hookOn || visibleOpacity(m) < 0.5) continue;
       if ([...m.querySelectorAll(".m-dot")].filter((d) => parseFloat(getComputedStyle(d).opacity) > 0.5).length < 20) continue;
       const r = m.getBoundingClientRect();
-      if (r.right < 0 || r.bottom < 0 || r.left > 1920 || r.top > 1080) continue;
-      if (r.left < -4 || r.top < -4 || r.right > 1924 || r.bottom > 1084) issues.unshift({ type: "mascot-offscreen", rect: [r.left, r.top, r.right, r.bottom].map(Math.round) });
+      if (r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
+      if (r.left < -4 || r.top < -4 || r.right > W + 4 || r.bottom > H + 4) issues.unshift({ type: "mascot-offscreen", rect: [r.left, r.top, r.right, r.bottom].map(Math.round) });
       if (r.width < 64) issues.unshift({ type: "mascot-small", size: Math.round(r.width) });
       let covered = 0;
       const pts = [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]];
@@ -1285,7 +1616,7 @@
       for (const [fx, fy] of pts) {
         const x = r.left + r.width * fx;
         const y = r.top + r.height * fy;
-        if (x < 0 || y < 0 || x > 1920 || y > 1080) continue;
+        if (x < 0 || y < 0 || x > W || y > H) continue;
         for (const e of document.elementsFromPoint(x, y)) {
           if (m.contains(e)) break;
           const hasText = [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && visibleOpacity(e) > 0.3;
@@ -1297,11 +1628,95 @@
         }
       }
       if (covered >= 2) issues.unshift({ type: "mascot-covered", by, points: covered });
+      // the host owns its spot: no text and no picture may sit under or on top of it
+      const core = { left: r.left + r.width * 0.12, top: r.top + r.height * 0.12, right: r.right - r.width * 0.12, bottom: r.bottom - r.height * 0.12 };
+      const hit = (q) => Math.min(core.right, q.right) - Math.max(core.left, q.left) > 4 && Math.min(core.bottom, q.bottom) - Math.max(core.top, q.top) > 4;
+      const txt = blocks.find((b) => !m.contains(b.el) && hit(b.r));
+      if (txt) issues.unshift({ type: "mascot-crowded", by: describe(txt.el), text: txt.text });
+      else {
+        const pic = [...document.querySelectorAll("#stage .img")].find((im) => {
+          if (im.closest(".hook") || visibleOpacity(im) < 0.3) return false;
+          const q = im.getBoundingClientRect();
+          return q.width * q.height < W * H * 0.4 && hit(q);
+        });
+        if (pic) issues.unshift({ type: "mascot-crowded", by: describe(pic) });
+      }
     }
     style.remove();
     return issues.slice(0, 40);
   }
   window.__qa = qa;
+
+  /* ================= Shorts / Reels call to action ================= */
+  /**
+   * Animated end card for vertical editions. YouTube Short: Like → Share → Subscribe. Reel: Follow → go to the
+   * channel → Subscribe. Each button reacts on the word that names it (and "comment" when asked to comment).
+   * Returns the buttons with the time their word is spoken, so the template can send the cursor / mascot there.
+   */
+  function cta(parent, o = {}) {
+    const blk = T("outro");
+    const el = h("div", "cta " + (FORMAT === "reel" ? "cta-reel" : "cta-short"), parent);
+    if (o.x !== undefined) el.style.left = o.x + "px";
+    if (o.y !== undefined) el.style.top = o.y + "px";
+    if (o.w !== undefined) el.style.width = o.w + "px";
+    const toks = blk ? blk.lines.flatMap((l) => l.tokens) : [];
+    const when = (re, fallback) => {
+      const tk = toks.find((x) => re.test(x.w.replace(/[^\p{L}]/gu, "")));
+      return tk ? tk.s : fallback;
+    };
+    const t0 = blk ? blk.start + 0.15 : total - 4;
+    const btns = {};
+    const mk = (key, cls, html) => {
+      const b = h("div", "cta-btn " + cls, el, html);
+      btns[key] = { el: b };
+      return b;
+    };
+    if (toks.some((x) => /^comment/i.test(x.w))) mk("comment", "cta-comment", `<i>${icon("comment")}</i><span>${tr("Comment")}</span>`);
+    if (FORMAT === "reel") {
+      mk("follow", "cta-follow", `<i>${icon("plus")}</i><span class="lbl"><span class="off">${tr("Follow")}</span><span class="on">${tr("Following")}</span></span>`);
+      mk("channel", "cta-channel", `<div class="cta-av">${esc(initials(B.channel))}</div><div class="cta-ch"><b>${esc(B.channel)}</b><span>${icon("play")} ${tr("YouTube channel")}</span></div><i class="cta-go">${icon("right")}</i>`);
+      mk("subscribe", "cta-sub", `<span class="lbl"><span class="off">${tr("Subscribe")}</span><span class="on">${icon("check")} ${tr("Subscribed")}</span></span><i class="bell">${icon("bellring")}</i>`);
+    } else {
+      mk("like", "cta-like", `<i>${icon("thumb")}</i><span>${tr("Like")}</span>`);
+      mk("share", "cta-share", `<i>${icon("share")}</i><span>${tr("Share")}</span>`);
+      mk("subscribe", "cta-sub", `<span class="lbl"><span class="off">${tr("Subscribe")}</span><span class="on">${icon("check")} ${tr("Subscribed")}</span></span><i class="bell">${icon("bellring")}</i>`);
+    }
+    const keys = Object.keys(btns);
+    const re = { comment: /^comment/i, like: /^like/i, share: /^share/i, subscribe: /^subscri/i, follow: /^follow/i, channel: /^channel/i };
+    keys.forEach((k, i) => {
+      const b = btns[k];
+      b.t = when(re[k], t0 + 0.8 + i * 0.9);
+      anim(b.el, [{ opacity: 0, translate: "0 60px", scale: 0.7 }, { opacity: 1, translate: "0 0", scale: 1 }], t0 + i * 0.12, 0.5, { ease: "spring" });
+      // the moment it is named: press, light up, burst
+      anim(b.el, [{ scale: 1 }, { scale: 0.88, offset: 0.25 }, { scale: 1.12, offset: 0.6 }, { scale: 1 }], b.t, 0.55, { ease: "out" });
+      b.el.classList.add("cta-" + k);
+      const on = b.el.querySelector(".on");
+      const off = b.el.querySelector(".off");
+      if (on && off) {
+        set(on, { opacity: 0 }, 0);
+        set(off, { opacity: 1 }, 0);
+        set(on, { opacity: 1 }, b.t + 0.15);
+        set(off, { opacity: 0 }, b.t + 0.15);
+      }
+      set(b.el, { "--lit": 0 }, 0);
+      anim(b.el, [{ "--lit": 0 }, { "--lit": 1 }], b.t + 0.1, 0.3);
+      b.el.style.setProperty("--lit", "0");
+      const ico = b.el.querySelector("i");
+      if (ico) anim(ico, [{ rotate: "0deg" }, { rotate: k === "like" ? "-18deg" : k === "share" ? "0deg" : "-12deg", translate: k === "share" ? "10px -6px" : "0 0" }, { rotate: "0deg", translate: "0 0" }], b.t + 0.05, 0.6, { ease: "spring" });
+      const bell = b.el.querySelector(".bell");
+      if (bell) loop(bell, [{ rotate: "0deg" }, { rotate: "18deg" }, { rotate: "-14deg" }, { rotate: "0deg" }], b.t + 0.4, 0.9, { iterations: 3 });
+      cue(b.t, k === "subscribe" ? "chime" : "pop", 0.7);
+    });
+    return { el, btns, t0 };
+  }
+  /** After K.ready(): fire bursts from the CTA buttons at their moments (needs layout). */
+  function ctaBursts(c, parent) {
+    const pr = parent.getBoundingClientRect();
+    Object.entries(c.btns).forEach(([k, b]) => {
+      const r = b.el.getBoundingClientRect();
+      burst(parent, r.left - pr.left + r.width / 2, r.top - pr.top + r.height / 2, b.t + 0.12, { n: k === "subscribe" ? 26 : 14, dist: k === "subscribe" ? 260 : 170, sound: false, kind: k === "like" ? "dot" : "confetti" });
+    });
+  }
 
   /* ================= finish ================= */
   async function ready() {
@@ -1322,6 +1737,7 @@
     await E.frame();
   }
   function finalize() {
+    settleImages();
     window.__ready = true;
     window.__duration = total;
     window.__seek = async (t) => {
@@ -1366,9 +1782,9 @@
   }
 
   window.K = {
-    D, B, TL, blocks, LINES, T, total, IMG, ACCENT, ACCENT_INK, LANG, tr,
-    $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
-    tokens, streamWords, letters, image, kenBurns, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
+    D, B, TL, blocks, LINES, T, total, IMG, ACCENT, ACCENT_INK, LANG, tr, FORMAT, VERTICAL, W, H, cta, ctaBursts,
+    $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, KIND_REACT, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
+    tokens, streamWords, letters, image, imageAR, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
     camera, cursor, mascot, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
   };
