@@ -1928,8 +1928,8 @@
     Q(0, () => host.place(0, 0.001, -200, 1800, 1));
     Q(0, () => set(narr, { opacity: 0 }, 0));
     Q(0.55, () => host.assemble(0.55));
-    Q(0.55, () => host.place(0.55, 0.4, 420, 1250, 1.3, "out"));
-    Q(0.95, () => host.place(0.95, 0.4, NC.x, NC.y, 1, "spring"));
+    Q(0.55, () => host.place(0.55, 0.4, 880, 1750, 1.3, "out"));
+    Q(0.95, () => host.place(0.95, 0.4, 900, 1800, 1, "spring"));
     Q(0.85, () => anim(narr, [{ opacity: 0, scale: 0.3, rotate: "-12deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], 0.85, 0.4, { ease: "spring" }));
     Q(1.3, () => host.react(1.3, "wow"));
     beatList.forEach((b, i) => {

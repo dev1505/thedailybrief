@@ -67,6 +67,10 @@ export class Browser {
       const ws = new (globalThis as any).WebSocket(url);
       ws.onopen = () => resolve();
       ws.onerror = (e: any) => reject(e);
+      ws.onclose = () => {
+        for (const p of this.pending.values()) p.rej(new Error("browser connection closed"));
+        this.pending.clear();
+      };
       ws.onmessage = (ev: any) => {
         const m = JSON.parse(ev.data);
         if (m.id && this.pending.has(m.id)) {
@@ -89,7 +93,14 @@ export class Browser {
   send(method: string, params: any, scoped = true): Promise<any> {
     const id = ++this.id;
     return new Promise((res, rej) => {
-      this.pending.set(id, { res, rej });
+      // a crashed or stalled browser must fail the step, not hang the whole run
+      const timer = setTimeout(() => {
+        if (this.pending.delete(id)) rej(new Error(`browser did not answer ${method} within 90s`));
+      }, 90000);
+      this.pending.set(id, {
+        res: (v) => (clearTimeout(timer), res(v)),
+        rej: (e) => (clearTimeout(timer), rej(e)),
+      });
       this.ws.send(JSON.stringify({ id, method, params, ...(scoped && this.session ? { sessionId: this.session } : {}) }));
     });
   }

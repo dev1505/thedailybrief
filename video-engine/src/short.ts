@@ -115,6 +115,19 @@ export function makeShort(long: Brief, format: "short" | "reel", length: number)
   }
   // play them in story order: hook → context → evidence → twist → impact/payoff
   chosen.sort((a, b2) => ORDER[cat].indexOf(a.id) - ORDER[cat].indexOf(b2.id));
+  // the evidence beats in between change order with the video's variant (story first, twist and payoff last)
+  if (long.style) {
+    let x = long.style.seed ^ 0x5bd1e995;
+    const r = () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const mid = chosen.filter((s) => !["story", "twist", "watch"].includes(s.kind));
+    for (let i = mid.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [mid[i], mid[j]] = [mid[j], mid[i]];
+    }
+    const head = chosen.filter((s) => s.kind === "story");
+    const tail = chosen.filter((s) => s.kind === "twist" || s.kind === "watch");
+    chosen.splice(0, chosen.length, ...head, ...mid, ...tail);
+  }
 
   b.format = format;
   b.length = len;

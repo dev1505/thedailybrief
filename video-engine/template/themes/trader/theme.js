@@ -936,8 +936,8 @@
       const sp = spark(vert ? 260 : 170, 54, "port", UP ? "up" : "down");
       h("div", "hsp", hold, `<svg width="${vert ? 260 : 170}" height="54"><path class="ar" d="${sp.area}"/><path class="ln" d="${sp.d}"/></svg>`);
       h("div", "hc", hold, `${UP ? "▲" : "▼"} ${pct1(CHG)}`);
-      const pc2 = candles(pf, OHLC.slice(-34), { w: vert ? 820 : 500, h: vert ? 70 : 130, volH: vert ? 0 : 30, axis: false });
-      pc2.el.classList.add("pf-cs");
+      const pc2 = vert ? null : candles(pf, OHLC.slice(-34), { w: 500, h: 130, volH: 30, axis: false });
+      if (pc2) pc2.el.classList.add("pf-cs");
       const pl = h("div", "pl", pf);
       h("span", "", pl, tr("Per $1,000 held, today"));
       const plv = h("b", "", pl, `${UP ? "+" : "−"}$${Math.abs(CHG * 10).toFixed(2)}`);
@@ -946,7 +946,7 @@
       on.impact = (t, e) => {
         anim(pf, [{ scale: 0.9, rotate: "-2deg" }, { scale: 1.04, rotate: "0deg" }, { scale: 1 }], t - 0.1, 0.55, { ease: "out" });
         scramble(plv, plv.textContent, t + 0.2, 1.0);
-        pc2.draw(t, 1.2, { cross: false });
+        if (pc2) pc2.draw(t, 1.2, { cross: false });
         flash(pf, t, UP ? "up" : "down");
         focusOn(pf, t, e);
         cue(t, "boom", 0.6);

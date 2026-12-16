@@ -24,6 +24,126 @@
   document.documentElement.style.setProperty("--accent", ACCENT);
   document.documentElement.style.setProperty("--accent-ink", ACCENT_INK);
 
+  /* ================= per-video style (same template, different video) ================= */
+  const S = Object.assign(
+    { seed: 1, variant: "v-0", mirror: false, layout: "a", grid: "even", density: "regular", emphasis: "underline", titleCase: "none",
+      titleWeight: 700, titleScale: 1, titleAlign: "left", frame: "rounded", captions: "bottom", motion: "smooth",
+      transitions: ["slide", "zoom", "flip", "wipe", "whip", "drop", "iris", "split"], hue: 0, accent2: ACCENT, bg: 0, reveal: "word" },
+    B.style || {}
+  );
+  {
+    const ds = document.documentElement.style;
+    ds.setProperty("--accent-2", S.accent2);
+    ds.setProperty("--title-weight", S.titleWeight);
+    ds.setProperty("--title-scale", S.titleScale);
+    ds.setProperty("--title-align", S.titleAlign);
+    ds.setProperty("--hue", S.hue + "deg");
+    ds.setProperty("--gap", { airy: "34px", regular: "24px", packed: "16px" }[S.density] || "24px");
+    const cls = [`emph-${S.emphasis}`, `case-${S.titleCase}`, `frame-${S.frame}`, `grid-${S.grid}`, `lay-${S.layout}`, `dens-${S.density}`, `cap-${S.captions}`, `motion-${S.motion}`, `bg-${S.bg}`, S.mirror ? "mirror" : "no-mirror"];
+    document.documentElement.classList.add(...cls);
+  }
+  /** deterministic 0..1 for a key (same video ⇒ same value; new variant ⇒ new value) */
+  const vr = (key) => {
+    let x = (S.seed ^ 2166136261) >>> 0;
+    for (const ch of String(key)) x = Math.imul(x ^ ch.charCodeAt(0), 16777619);
+    x ^= x >>> 15;
+    x = Math.imul(x, 2246822507);
+    x ^= x >>> 13;
+    return (x >>> 0) / 4294967296;
+  };
+  /** pick one of options for a key, e.g. K.pick("board", ["grid", "carousel", "stack"]) */
+  const pick = (key, options) => options[Math.floor(vr(key) * options.length) % options.length];
+  /** x mirrored when the variant flips the layout (pass x of the left edge and the element width) */
+  const mx = (x, w = 0, frameW = null) => (S.mirror ? (frameW ?? (B.format === "short" || B.format === "reel" ? 1080 : 1920)) - x - w : x);
+  /** section transition for the i-th section (cycles through the variant's shuffled list) */
+  const transition = (i) => S.transitions[i % S.transitions.length];
+  const EASES = { snappy: { in: "out", pop: "spring" }, smooth: { in: "outSoft", pop: "springSoft" }, bouncy: { in: "spring", pop: "spring" } };
+  const ease = (kind = "in") => (EASES[S.motion] || EASES.smooth)[kind] || "out";
+  /** title text in the variant's case */
+  const titleCase = (t) =>
+    S.titleCase === "upper" ? String(t).toUpperCase() : S.titleCase === "title" ? String(t).replace(/\b([a-z])([a-z']{3,})/g, (m, a, b) => a.toUpperCase() + b) : t;
+  /**
+   * Split a box into n cells with a variant-chosen arrangement, so panels/pictures land in different places
+   * every video while always filling the box. Returns [{x, y, w, h}] (in box coordinates, gap applied).
+   * o.grid overrides the variant ("even" | "hero" | "mosaic" | "stack"); o.weights favours some cells.
+   */
+  function layout(n, box, o = {}) {
+    const gap = o.gap ?? { airy: 30, regular: 22, packed: 14 }[S.density] ?? 22;
+    const mode = o.grid || S.grid;
+    const X = box.x || 0, Y = box.y || 0, Wb = box.w, Hb = box.h;
+    if (n <= 0) return [];
+    if (n === 1) return [{ x: X, y: Y, w: Wb, h: Hb }];
+    const cells = [];
+    const rowsOf = (items, x, y, w, hh, rows) => {
+      const per = Math.ceil(items / rows);
+      let k = 0;
+      for (let r = 0; r < rows && k < items; r++) {
+        const inRow = Math.min(per, items - k);
+        const rh = (hh - gap * (rows - 1)) / rows;
+        const cw = (w - gap * (inRow - 1)) / inRow;
+        for (let c = 0; c < inRow; c++, k++) cells.push({ x: x + c * (cw + gap), y: y + r * (rh + gap), w: cw, h: rh });
+      }
+    };
+    if (mode === "stack") {
+      const horizontal = Wb > Hb * 1.6 && n <= 4;
+      if (horizontal) rowsOf(n, X, Y, Wb, Hb, 1);
+      else rowsOf(n, X, Y, Wb, Hb, n <= 3 ? n : Math.ceil(n / 2));
+    } else if (mode === "hero" && n >= 3) {
+      // one big cell + the rest around it (side chosen by the variant)
+      const side = vr("hero-side" + n) < 0.5;
+      const hw = Wb > Hb ? (Wb - gap) * 0.55 : Wb;
+      const hh2 = Wb > Hb ? Hb : (Hb - gap) * 0.5;
+      const hx = Wb > Hb ? (side ? X : X + Wb - hw) : X;
+      const hy = Wb > Hb ? Y : side ? Y : Y + Hb - hh2;
+      cells.push({ x: hx, y: hy, w: hw, h: hh2 });
+      const rx = Wb > Hb ? (side ? X + hw + gap : X) : X;
+      const ry = Wb > Hb ? Y : side ? Y + hh2 + gap : Y;
+      const rw = Wb > Hb ? Wb - hw - gap : Wb;
+      const rh = Wb > Hb ? Hb : Hb - hh2 - gap;
+      const m = n - 1;
+      rowsOf(m, rx, ry, rw, rh, Wb > Hb ? Math.min(m, m <= 2 ? m : Math.ceil(m / 2)) : Math.ceil(m / 2));
+    } else if (mode === "mosaic" && n >= 3) {
+      // two columns/rows of unequal sizes, split points varied
+      const cols = Wb > Hb ? 2 : 1;
+      const split = 0.42 + vr("mosaic" + n) * 0.16;
+      if (cols === 2) {
+        const a = Math.ceil(n / 2);
+        const w1 = (Wb - gap) * split;
+        rowsOf(a, X, Y, w1, Hb, a);
+        rowsOf(n - a, X + w1 + gap, Y, Wb - w1 - gap, Hb, n - a);
+      } else {
+        const a = Math.ceil(n / 2);
+        const h1 = (Hb - gap) * split;
+        rowsOf(a, X, Y, Wb, h1, 1);
+        rowsOf(n - a, X, Y + h1 + gap, Wb, Hb - h1 - gap, 1);
+      }
+    } else {
+      const ratio = Wb / Hb;
+      let best = 1;
+      for (let rws = 1; rws <= n; rws++) {
+        const cols = Math.ceil(n / rws);
+        const cellR = (Wb / cols) / (Hb / rws);
+        if (Math.abs(Math.log(cellR / (o.cellRatio || 1.5))) < Math.abs(Math.log(((Wb / Math.ceil(n / best)) / (Hb / best)) / (o.cellRatio || 1.5)))) best = rws;
+      }
+      rowsOf(n, X, Y, Wb, Hb, best);
+      void ratio;
+    }
+    // mirrored variants read right-to-left
+    if (S.mirror && o.mirror !== false) cells.forEach((c) => (c.x = X + Wb - (c.x - X) - c.w));
+    // variant order of filling: the first item does not always take the first cell
+    if (o.shuffle) {
+      for (let i = cells.length - 1; i > 0; i--) {
+        const j = Math.floor(vr("cell" + i + n) * (i + 1));
+        [cells[i], cells[j]] = [cells[j], cells[i]];
+      }
+    }
+    return cells.map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) }));
+  }
+  /** place an element into a cell (absolute) */
+  const place = (el, c) => (el.style.cssText += `;position:absolute;left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`);
+  /** frame class for a picture, varied per variant (and per slot so a wall is not uniform) */
+  const frame = (slot) => "fr-" + (S.frame === "tilted" ? (vr(slot) < 0.5 ? "tilt-l" : "tilt-r") : S.frame);
+
   /* ================= language ================= */
   const LANG = B.lang || "en";
   document.documentElement.lang = LANG;
@@ -1783,6 +1903,7 @@
 
   window.K = {
     D, B, TL, blocks, LINES, T, total, IMG, ACCENT, ACCENT_INK, LANG, tr, FORMAT, VERTICAL, W, H, cta, ctaBursts,
+    S, vr, pick, mx, transition, ease, titleCase, layout, place, frame,
     $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, KIND_REACT, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
     tokens, streamWords, letters, image, imageAR, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
     camera, cursor, mascot, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,

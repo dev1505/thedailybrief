@@ -1,3 +1,4 @@
+import { makeStyle, varyOrder, LABELS } from "./style.js";
 import type { Article, Quote, Research } from "./research.js";
 import type { Brief, ImageSlot, Line, Section } from "./brief.js";
 import { Profile, ProfileType, bigCount } from "./profile.js";
@@ -59,6 +60,7 @@ export interface HypeCtx {
   now: number;
   symShow: string;
   imageCtx: string[];
+  variant?: string;
   f: {
     clean: (t: string) => string;
     sentence: (t: string) => string;
@@ -73,6 +75,54 @@ export interface HypeCtx {
 
 const COLORS: Record<string, string> = { profile: "#6b4fd8", people: "#d86105", numbers: "#1f9d57", gallery: "#d03275" };
 const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/** "Next: …" teaser and board phrase for a section (used again when a variant reorders sections). */
+export function teaseFor(s: Section, cat: string, name: string): string {
+  const first = name.split(/\s+/)[0];
+  switch (s.kind) {
+    case "profile": return cat === "person" ? `Next: who ${first} really is.` : "Next: the essentials.";
+    case "people": return cat === "movie" ? "Next: the faces behind it." : "Next: who's really in charge.";
+    case "numbers": return "Next: the numbers. Watch the last one.";
+    case "market": return "Next: what the market did.";
+    case "trends": return "Next: what everyone is searching.";
+    case "gallery": return "Next: rapid fire.";
+    case "drivers": return "Next: the other stories making noise.";
+    case "twist": return "Stay with me. There's a twist coming.";
+    case "watch": return "And finally: what happens next.";
+    case "story": return "Next: the headline.";
+    default: return `Next: ${s.label.toLowerCase()}.`;
+  }
+}
+export function phraseFor(s: Section, cat: string, name: string): string {
+  const first = name.split(/\s+/)[0];
+  const m: Record<string, string> = {
+    story: "the headline",
+    profile: cat === "person" ? `who ${first} is` : cat === "movie" ? "the lowdown" : "the company snapshot",
+    people: cat === "movie" ? "the cast" : "the people in charge",
+    market: "the market move",
+    numbers: "the numbers",
+    trends: "the buzz",
+    gallery: "rapid fire",
+    drivers: cat === "stock" ? "what's moving it" : "what else is making noise",
+    watch: "what's next",
+    twist: "one twist you won't see coming",
+  };
+  return m[s.kind] || s.label.toLowerCase();
+}
+
+/** Give a brief its per-video look and order (also used by --variant on an existing brief). */
+export function restyle(b: Brief, seedText: string): void {
+  const cat = b.theme?.category || "general";
+  const name = b.vars?.name || b.topic;
+  b.style = makeStyle(seedText, b.theme?.accent || "#2258e5");
+  const r = (k: string) => (b.style!.seed >>> (k.length % 13)) + k.length;
+  for (const s of b.sections) {
+    const pool = LABELS[s.kind];
+    // keep personal labels ("Who is Taylor?") — they are better than any synonym
+    if (pool && !/^Who is /.test(s.label) && !(s.kind === "drivers" && cat === "stock")) s.label = pool[r(s.id) % pool.length];
+  }
+  varyOrder(b, b.style, (s) => teaseFor(s, cat, name), (s) => phraseFor(s, cat, name));
+}
 
 function countdownOf(prof?: Profile) {
   return prof?.numbers.find((n) => n.key === "countdown");
@@ -525,6 +575,7 @@ export function applyHype(b: Brief, c: HypeCtx): void {
     { id: "board-2", text: `Let's go.` },
   ];
   b.vars.parts = parts.map((p) => p.key);
+  restyle(b, `${b.topic}|${new Date(c.now).toISOString().slice(0, 10)}|${b.theme?.template}|${c.variant ?? ""}`);
 
   const tk: Line[] = [{ id: "tk-1", text: f.asSentence(f.shorten(c.topTitle)), cue: "tk-0" }];
   if (q && (cat === "stock" || cat === "company")) tk.push({ id: "tk-2", text: `${c.symShow} ${q.changePct >= 0 ? "up" : "down"} ${f.pct(q.changePct)} at ${f.money(q.price, q.currency)}.`, cue: "tk-1" });

@@ -25,12 +25,12 @@
     if (hh > maxH) ((hh = maxH), (w = hh * ar));
     w = Math.round(w);
     hh = Math.round(hh);
-    const el = h("div", "pr-frame " + (o.cls || ""), parent);
+    const el = h("div", "pr-frame " + K.frame(slot || o.label || "x") + " " + (o.cls || ""), parent);
     el.style.width = w + "px";
     el.style.height = hh + "px";
     let img = null;
     if (has(slot)) img = K.image(slot, el, "pr-img", { credit: o.credit ?? false });
-    else h("div", "pr-ph", el, o.label ? esc(K.initials(o.label)) : icon(o.icon || "film"));
+    else h("div", "pr-ph", el, o.label ? esc(K.initials(o.label)) : icon(o.icon || "film")).style.fontSize = Math.round(Math.min(72, w * 0.3, hh * 0.3)) + "px";
     const gl = h("div", "pr-glint see-through qa-skip", el);
     const glint = h("i", "", gl);
     return { el, img, w, h: hh, glint };
@@ -71,10 +71,36 @@
     return "fire";
   }
   const lineText = (l) => l.tokens.map((t) => t.w).join(" ");
+  /** the 8 variant transitions as projector-style entrances (m = -1 when the layout is mirrored) */
+  function enterKF(name, m = 1) {
+    const A = {
+      slide: [{ opacity: 0, translate: `${160 * m}px 0`, filter: "blur(14px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }],
+      zoom: [{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }],
+      flip: [{ opacity: 0, rotate: "y 70deg" }, { opacity: 1, rotate: "y 0deg" }],
+      wipe: [{ opacity: 1, clipPath: m > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0%)" }],
+      whip: [{ opacity: 0, translate: `${-420 * m}px 0`, filter: "blur(26px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }],
+      drop: [{ opacity: 0, translate: "0 -180px" }, { opacity: 1, translate: "0 0" }],
+      iris: [{ opacity: 0, clipPath: "circle(0% at 50% 50%)" }, { opacity: 1, clipPath: "circle(80% at 50% 50%)" }],
+      split: [{ opacity: 0, clipPath: "inset(50% 0 50% 0)" }, { opacity: 1, clipPath: "inset(0% 0 0% 0)" }],
+    };
+    return A[name] || A.slide;
+  }
   // the host's animations must be created in time order (later-created animations win)
   const HQ = [];
   const H_ = (t, fn) => HQ.push({ t, fn });
-  const runHQ = () => HQ.sort((a, b) => a.t - b.t).forEach((x) => x.fn());
+  // confetti bursts only exist while they fly (the kit's particles otherwise rest visibly at their origin)
+  const gateBursts = () => {
+    for (const w of document.querySelectorAll("#stage .burst")) {
+      const ts = [...w.children].flatMap((p) => p.getAnimations()).map((a) => a.effect.getTiming());
+      if (!ts.length) continue;
+      const a = Math.min(...ts.map((x) => x.delay)) / 1000;
+      const b = Math.max(...ts.map((x) => x.delay + x.duration)) / 1000;
+      set(w, { visibility: "hidden" }, 0);
+      set(w, { visibility: "visible" }, a);
+      set(w, { visibility: "hidden" }, b + 0.05);
+    }
+  };
+  const runHQ = () => (HQ.sort((a, b) => a.t - b.t).forEach((x) => x.fn()), gateBursts());
 
   if (K.VERTICAL) return verticalEdition();
 
@@ -171,31 +197,68 @@
   const bTitle = h("div", "pr-btitle", vBoard, esc(B.topic));
   const tkWrap = h("div", "pr-tickets", vBoard);
   const NS = B.sections.length;
-  const rows = NS <= 4 ? 1 : 2;
-  const perRow = Math.ceil(NS / rows);
-  const TKW = Math.min(420, (1440 - (perRow - 1) * 28) / perRow);
-  const TKH = rows === 1 ? 300 : 192;
-  tkWrap.style.top = (rows === 1 ? 250 : 206) + "px";
+  // the program's arrangement changes per video (grid / hero / mosaic / stack, mirrored, staggered)
+  const TBH = NS <= 4 ? 320 : 420;
+  tkWrap.style.top = (NS <= 4 ? 240 : 206) + "px";
+  const BOARD = { even: "grid", hero: "hero", mosaic: "brick", stack: "arc" }[K.S.grid] || "grid";
+  const tooSmall = (cs) => Math.min(...cs.map((c) => c.h)) < 120 || Math.min(...cs.map((c) => c.w)) < 260;
+  let tcells = K.layout(NS, { x: 0, y: 0, w: 1440, h: TBH }, { cellRatio: 2.1, gap: 26 });
+  if (tooSmall(tcells)) tcells = K.layout(NS, { x: 0, y: 0, w: 1440, h: TBH }, { cellRatio: 2.1, gap: 26, grid: "even" });
+  if (BOARD === "hero" && NS >= 4) {
+    // the opening reel gets a wide headline ticket, the rest line up below
+    const hA = Math.round(TBH * 0.3);
+    const heroW = 860;
+    const rest = K.layout(NS - 1, { x: 0, y: hA + 24, w: 1440, h: TBH - hA - 24 }, { cellRatio: 2.1, gap: 24, grid: "even" });
+    const hc = [{ x: K.mx(290, heroW, 1440), y: 0, w: heroW, h: hA }, ...rest];
+    if (!tooSmall(hc.slice(1))) tcells = hc;
+  } else if (BOARD === "brick" && NS >= 4) {
+    // two rows of tickets laid like bricks (the second row shifted by half a ticket)
+    const per = Math.ceil(NS / 2);
+    const w = (1440 - (per - 1) * 24) / (per + 0.5);
+    const hh = (TBH - 26) / 2;
+    const bc = B.sections.map((_, i) => {
+      const r = i < per ? 0 : 1;
+      const c = r ? i - per : i;
+      return { x: K.mx((r ? w / 2 : 0) + c * (w + 24), w, 1440), y: r * (hh + 26), w, h: hh };
+    });
+    if (!tooSmall(bc)) tcells = bc;
+  }
+  const arc = BOARD === "arc";
+  const stagger = arc ? 0 : K.pick("tk-stagger", [0, 0, 18, 26]);
+  const tilt = arc ? 0 : K.pick("tk-tilt", [0.8, 1.6, 0, 2.2]);
   const tickets = B.sections.map((s, i) => {
-    const r = Math.floor(i / perRow);
-    const inRow = r === rows - 1 ? NS - perRow * (rows - 1) : perRow;
-    const c = i - r * perRow;
-    const x0 = (1440 - (inRow * TKW + (inRow - 1) * 28)) / 2;
+    const cl = { ...tcells[i] };
+    if (stagger) {
+      cl.h -= stagger;
+      if (Math.round(cl.x / 50) % 2) cl.y += stagger;
+    }
+    const TKW = cl.w;
+    const TKH = cl.h - (arc ? 22 : 0);
     const el = h("div", "pr-ticket", tkWrap);
-    el.style.cssText = `left:${x0 + c * (TKW + 28)}px;top:${r * (TKH + 26)}px;width:${TKW}px;height:${TKH}px;rotate:${((i % 3) - 1) * 0.8}deg`;
+    let rot = ((i % 3) - 1) * tilt;
+    if (arc) {
+      // a fanned arc: tickets tilt away from the centre of each row
+      const rowY = tcells.filter((c) => Math.abs(c.y - tcells[i].y) < 4);
+      const k = rowY.indexOf(tcells[i]);
+      const mid = (rowY.length - 1) / 2;
+      rot = (k - mid) * 2.4;
+      cl.h -= 22;
+      cl.y += Math.round(Math.abs(k - mid) * Math.abs(k - mid) * 8);
+    }
+    el.style.cssText = `left:${cl.x}px;top:${cl.y}px;width:${TKW}px;height:${cl.h}px;rotate:${rot}deg`;
     const glow = h("div", "pr-tk-glow see-through", el);
-    const stubW = Math.round(Math.max(58, TKW * 0.2));
+    const stubW = Math.round(clamp(TKW * 0.18, 58, 96));
     const main = h("div", "pr-tk-main", el);
     main.style.right = stubW + "px";
     h("div", "pr-tk-no", main, `${esc(tr("Reel"))} ${pad2(i + 1)}`);
     h("div", "pr-tk-ico", main, icon(K.KIND_ICON[s.kind] || "film"));
     const lab = h("div", "pr-tk-label", main, esc(s.label));
     const sum = h("div", "pr-tk-sum", main, esc(s.summary || s.meta || ""));
-    const stub = h("div", "pr-tk-stub", el, `<span>${esc(tr("Admit one"))}</span><b>${pad2(i + 1)}</b>`);
+    const stub = h("div", "pr-tk-stub", el, `${TKH >= 170 ? `<span>${esc(tr("Admit one"))}</span>` : ""}<b>${pad2(i + 1)}</b>`);
     stub.style.width = stubW + "px";
     const seen = h("div", "pr-tk-seen", el, icon("check"));
     seen.style.right = (stubW - 46) / 2 + "px";
-    return { s, el, glow, main, lab, sum, stub, seen, stubW };
+    return { s, el, glow, main, lab, sum, stub, seen, stubW, TKH };
   });
   const leader = h("div", "pr-leader", screen);
   leader.innerHTML = `<svg viewBox="0 0 600 600"><circle cx="300" cy="300" r="270" fill="none" stroke="#f4ead8" stroke-width="5"/><circle cx="300" cy="300" r="225" fill="none" stroke="#f4ead8" stroke-width="3"/>
@@ -213,7 +276,7 @@
   rcPoster.el.style.left = 60 + (520 - rcPoster.w) / 2 + "px";
   rcPoster.el.style.top = (744 - rcPoster.h) / 2 + "px";
   const rcPre = h("div", "pr-rc-pre", vRecap, `${esc(B.channel)} ${esc(tr("presents"))}`);
-  const rcTitle = h("div", "pr-rc-title", vRecap, esc(B.topic));
+  const rcTitle = h("div", "pr-rc-title v-title", vRecap, esc(B.topic));
   const rcStars = h("div", "pr-rc-stars", vRecap, "★★★★★");
   const rcRows = h("div", "pr-rc-rows", vRecap);
   const ROMAN = ["I.", "II.", "III.", "IV.", "V.", "VI."];
@@ -285,14 +348,15 @@
     for (let x = -92; x < 1960; x += 120) svg += `<rect x="${x}" y="112" width="108" height="140" rx="34" fill="url(#prs2)" stroke="rgba(245,201,106,.12)" stroke-width="2"/>`;
     seats.innerHTML = svg + "</svg>";
   }
-  h("div", "pr-booth", world);
+  h("div", "pr-booth", world).style.left = K.mx(22, 236) + "px";
   const lamps = [36, 228].map((x) => {
     const l = h("div", "pr-lamp see-through", world);
-    l.style.left = x + "px";
+    l.style.left = K.mx(x, 16) + "px";
     return l;
   });
-  h("div", "pr-plate", world, `${esc(B.host)} · ${esc(tr("Host"))}`);
+  h("div", "pr-plate", world, `${esc(B.host)} · ${esc(tr("Host"))}`).style.left = K.mx(34, 212) + "px";
   const badge = h("div", "pr-badge", world, FILM);
+  badge.style.left = K.mx(1640, 252) + "px";
   const badgeReel = K.$("svg", badge);
   const badgeN = h("div", "pr-badge-n", badge, "");
   const badgeL = h("div", "pr-badge-l", badge, "");
@@ -314,6 +378,8 @@
   const twConeHost = h("div", "pr-tw-cone host see-through qa-skip", world);
 
   const host = K.mascot(world, { size: 140 });
+  const HOSTX = K.mx(140 - 118, 236) + 118;
+  twConeHost.style.left = HOSTX + "px";
   const cur = K.cursor(world, { fill: "#1a0508", stroke: GOLD });
   const grain = h("div", "pr-grain see-through qa-skip", stage);
   h("div", "pr-vign see-through qa-skip", stage);
@@ -348,8 +414,9 @@
   inPh.style.fontSize = inTxt.style.fontSize;
   tickets.forEach((tk) => {
     const mw = tk.main.clientWidth - 44;
-    K.fit(tk.lab, { maxW: mw - (TKH < 220 ? 0 : 0), maxH: TKH < 220 ? 70 : 100, max: TKH < 220 ? 28 : 32, min: 15 });
-    K.clampLines(tk.sum, TKH < 220 ? 2 : 4);
+    const TKH = tk.TKH;
+    K.fit(tk.lab, { maxW: mw, maxH: TKH < 220 ? Math.max(34, TKH - 120) : 100, max: (TKH < 220 ? 28 : 34) * K.S.titleScale, min: 15 });
+    K.clampLines(tk.sum, TKH < 160 ? 1 : TKH < 220 ? 2 : 4);
     if (tk.main.scrollHeight > tk.main.clientHeight + 1) tk.sum.style.display = "none";
   });
   subLines.forEach((sl) => {
@@ -502,7 +569,7 @@
   anim(curR, [{ scale: "1 1" }, { scale: `${OPEN} 1` }], s0 + 0.2, 1.4, { ease: "inOut", fill: "forwards" });
   cue(s0 + 0.2, "whoosh", 1);
   cue(s0 + 0.5, "rise", 0.6);
-  H_(s0 + 0.25, () => host.place(s0 + 0.25, 1.1, 140, 942, 1, "inOut"));
+  H_(s0 + 0.25, () => host.place(s0 + 0.25, 1.1, HOSTX, 942, 1, "inOut"));
   H_(s0 + 1.4, () => host.hop(s0 + 1.4));
   showV(vBox, s0 + 0.4, 0.5);
   anim(boWords, [{ opacity: 0, translate: "0 40px", scale: 1.3 }, { opacity: 1, translate: "0 0", scale: 1 }], s0 + 0.8, 0.5, { stagger: 0.08, ease: "spring" });
@@ -740,32 +807,84 @@
     const o = { s, i, blk, S: blk.start, E: blk.end, sc, lines, tLine };
     if (isTwist) return buildTwist(o);
     const left = h("div", "pr-left", sc);
+    left.classList.add("lay-" + K.S.layout);
     const kick = h("div", "pr-kick", left, `<b>${esc(tr("Reel"))} ${pad2(i + 1)}</b><span>${esc(s.label)}</span>`);
-    const title = h("div", "pr-title", left);
+    const title = h("div", "pr-title v-title", left);
     const tSpans = K.tokens(title, tLine);
+    tSpans.forEach((sp) => (sp.firstChild.textContent = K.titleCase(sp.firstChild.textContent)));
     const tMark = h("div", "mark", title);
     const rule = h("div", "pr-rule", left);
     const zone = h("div", "pr-capzone", left);
     const prg = h("div", "pr-prog", sc);
     const prgFill = h("i", "", prg);
     const items = lines.map((x) => buildLineItem(zone, x));
-    const V = h("div", "pr-vis", sc);
+    const Vw = h("div", "pr-viswrap", sc);
+    const V = h("div", "pr-vis", Vw);
     const KIND = { story: vStory, profile: vProfile, people: vPeople, numbers: vNumbers, trends: vTrends, gallery: vGallery, drivers: vDrivers, watch: vWatch };
     const vis = (KIND[s.kind] || vFallback)(s, V, lines);
-    Object.assign(o, { left, kick, title, tSpans, tMark, rule, zone, items, V, vis, prgFill });
+    Object.assign(o, { left, kick, title, tSpans, tMark, rule, zone, items, V, Vw, vis, prgFill });
     o.measure = () => {
-      K.fit(title, { maxW: 540, maxH: 236, max: 66, min: 32 });
+      // three arrangement families (K.S.layout), mirrored per video:
+      // a = text column | big screen visual, b = title banner across + visual and captions side by side, c = wide text | smaller visual
+      const L = K.S.layout;
+      // "side" captions alternate the text column from reel to reel (zig-zag); otherwise the variant's mirror holds
+      const M = K.S.mirror !== (K.S.captions === "side" && i % 2 === 1);
+      const CW = 1490;
+      const place = (x, w) => (M ? CW - x - w : x);
+      let TW, tx, vs, vx, vy, zx, zw;
+      if (L === "b") {
+        title.style.width = CW + "px";
+        title.style.left = "0px";
+        K.fit(title, { maxW: CW, maxH: 140, max: 64 * K.S.titleScale, min: 30 });
+        const tb = title.offsetTop + title.offsetHeight;
+        rule.style.left = place(0, 120) + "px";
+        rule.style.top = tb + 18 + "px";
+        const top = tb + 44;
+        vs = Math.min(0.82, (684 - top) / 684);
+        const vw = 910 * vs;
+        vx = place(CW - vw, vw);
+        vy = top;
+        zw = CW - vw - 50;
+        zx = place(0, zw);
+        TW = zw;
+        zone.style.setProperty("--tw", TW + "px");
+        zone.style.left = zx + "px";
+        zone.style.width = TW + "px";
+        zone.style.top = top + "px";
+        zone.style.height = 684 - top + "px";
+        kick.style.left = place(0, 0) === 0 ? "0px" : "auto";
+        if (M) kick.style.right = "0px";
+      } else {
+        TW = L === "c" ? 700 : 540;
+        vs = L === "c" ? 0.8 : 1;
+        const vw = 910 * vs;
+        tx = place(0, TW);
+        vx = place(CW - vw, vw);
+        vy = L === "c" ? ((684 - 684 * vs) * K.pick("pr-vy", [0, 0.5, 1, 0.5])) : 0;
+        left.style.setProperty("--tw", TW + "px");
+        [kick, title, rule, zone].forEach((e) => (e.style.left = tx + "px"));
+        K.fit(title, { maxW: TW, maxH: L === "c" ? 200 : 236, max: (L === "c" ? 64 : 66) * K.S.titleScale, min: 32 });
+        const tb = title.offsetTop + title.offsetHeight;
+        rule.style.top = tb + 22 + "px";
+        const zt = tb + 50;
+        zone.style.top = zt + "px";
+        zone.style.height = 684 - zt + "px";
+      }
+      Vw.style.left = 50 + vx + "px";
+      Vw.style.top = 30 + vy + "px";
+      Vw.style.scale = String(vs);
       o.tBoxes = K.wordBoxes(tSpans);
-      const tb = title.offsetTop + title.offsetHeight;
-      rule.style.top = tb + 22 + "px";
-      const zt = tb + 50;
-      zone.style.top = zt + "px";
-      const zh = 684 - zt;
-      zone.style.height = zh + "px";
-      items.forEach((it) => it.fit(zh));
+      const zh = parseFloat(zone.style.height);
+      items.forEach((it) => {
+        it.fit(zh, TW);
+        // bottom-anchored captions for "bottom" variants (lower-third feel), top-anchored otherwise
+        if (K.S.captions === "bottom" && it.cue !== "punch") it.el.style.top = Math.max(0, zh - it.el.offsetHeight - 10) + "px";
+      });
       vis.measure && vis.measure();
       o.targets = {};
       Object.entries(vis.targets || {}).forEach(([k, el]) => (o.targets[k] = K.rectOf(el)));
+      o.zoneRect = K.rectOf(zone);
+      o.visRect = K.rectOf(Vw);
     };
     o.play = () => playSection(o);
     return o;
@@ -781,7 +900,7 @@
       const q = h("div", "pr-stamp-q", el, `“${esc(lineText(x.line))}”`);
       h("div", "pr-stamp-by", el, `— ${esc(B.host)}, ${esc(B.channel)}`);
       it.el = el;
-      it.fit = (zh) => K.fit(q, { maxW: 448, maxH: Math.max(80, Math.min(zh - 120, 260)), max: 72, min: 30 });
+      it.fit = (zh, tw = 540) => K.fit(q, { maxW: tw - 92, maxH: Math.max(80, Math.min(zh - 120, 260)), max: 72, min: 30 });
       return it;
     }
     let el;
@@ -801,10 +920,10 @@
     it.el = el;
     it.spans = K.tokens(tx, x.line);
     it.mk = h("div", "mark", tx);
-    it.fit = (zh) => {
-      if (c === "next") K.fit(tx, { maxW: 492, maxH: Math.min(zh - 70, 200), max: 40, min: 20 });
-      else if (c === "impact") K.fit(tx, { maxW: 492, maxH: Math.min(zh - 80, 300), max: 38, min: 18 });
-      else K.fit(tx, { maxW: 540, maxH: zh - 6, max: 50, min: 22 });
+    it.fit = (zh, tw = 540) => {
+      if (c === "next") K.fit(tx, { maxW: tw - 48, maxH: Math.min(zh - 70, 200), max: 40, min: 20 });
+      else if (c === "impact") K.fit(tx, { maxW: tw - 48, maxH: Math.min(zh - 80, 300), max: 38, min: 18 });
+      else K.fit(tx, { maxW: tw, maxH: zh - 6, max: tw > 600 ? 58 : 50, min: 22 });
       it.boxes = K.wordBoxes(it.spans);
     };
     return it;
@@ -832,16 +951,11 @@
     const c0 = S + 2.3;
     flashAt(c0 - 0.06, 0.55, 0.3);
     cue(c0, "boom", 0.55);
-    const ENTER = [
-      [{ opacity: 0, translate: "160px 0", filter: "blur(14px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }],
-      [{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }],
-      [{ opacity: 0, rotate: "y 70deg" }, { opacity: 1, rotate: "y 0deg" }],
-      [{ opacity: 0, clipPath: "circle(0% at 50% 50%)" }, { opacity: 1, clipPath: "circle(80% at 50% 50%)" }],
-      [{ opacity: 0, translate: "0 120px" }, { opacity: 1, translate: "0 0" }],
-    ][i % 5];
+    const TRN = K.transition(i);
+    const ENTER = enterKF(TRN, K.S.mirror ? -1 : 1);
     set(sc, { visibility: "visible" }, S + 1.2);
     anim(sc, [{ opacity: 0 }, { opacity: 1 }], c0 - 0.1, 0.2, { fill: "forwards" });
-    anim(o.V, ENTER, c0, 0.7, { ease: i % 5 === 1 ? "spring" : "out" });
+    anim(o.V, ENTER, c0, TRN === "whip" ? 0.4 : 0.7, { ease: K.ease(TRN === "zoom" || TRN === "drop" ? "pop" : "in") });
     anim(o.kick, [{ opacity: 0, translate: "-40px 0" }, { opacity: 1, translate: "0 0" }], c0 + 0.1, 0.45);
     anim(o.tSpans, [{ opacity: 0, translate: "0 30px" }, { opacity: 1, translate: "0 0" }], c0 + 0.15, 0.45, { stagger: 0.035 });
     anim(o.rule, [{ scale: "0 1" }, { scale: "1 1" }], c0 + 0.5, 0.6);
@@ -858,11 +972,11 @@
       set(it.el, { opacity: 0, visibility: "hidden" }, 0);
       set(it.el, { visibility: "visible" }, tIn);
       if (it.cue === "punch") {
-        anim(it.el, [{ opacity: 0, scale: 2.6, rotate: "-14deg" }, { opacity: 1, scale: 1, rotate: "-4deg" }], tIn, 0.32, { ease: "out", fill: "forwards" });
+        anim(it.el, [{ opacity: 0, scale: 2.6, rotate: "-2deg", filter: "blur(10px)" }, { opacity: 1, scale: 1, rotate: "-2deg", filter: "blur(0px)" }], tIn, 0.32, { ease: "out", fill: "forwards" });
         cue(ls - 0.02, "boom", 0.8);
         anim(sc, [{ translate: "0 0" }, { translate: "10px -6px" }, { translate: "-8px 5px" }, { translate: "0 0" }], ls + 0.12, 0.25, { ease: "linear" });
         H_(ls, () => host.react(ls, punchKind(lineText(it.x.line))));
-        K.burst(world, 166 + 50 + 270, 108 + 30 + parseFloat(o.zone.style.top) + 80, ls + 0.1, { n: 16, dist: 220, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
+        K.burst(world, o.zoneRect.x + o.zoneRect.w / 2, o.zoneRect.y + 90, ls + 0.1, { n: 16, dist: 220, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
       } else if (it.cue === "next") {
         anim(it.el, [{ opacity: 0, translate: "-120px 0", clipPath: "inset(0 100% 0 0)" }, { opacity: 1, translate: "0 0", clipPath: "inset(0 0% 0 0)" }], tIn, 0.5, { ease: "out", fill: "forwards" });
         cue(tIn, "whoosh", 0.5);
@@ -891,7 +1005,7 @@
       if (rr && x.cue !== lastKey) cur.to(x.line.start - 0.5, 0.6, rr.x + rr.w * 0.85, rr.y + Math.min(rr.h * 0.5, 80));
       lastKey = x.cue;
     });
-    vis.play && vis.play({ S, E: E1, c0, cueTimes, at: (k) => cueTimes[k] ?? fb, lines });
+    vis.play && vis.play({ S, E: E1, c0, cueTimes, at: (k) => cueTimes[k] ?? fb, lines, vc: { x: o.visRect.cx, y: o.visRect.cy } });
 
     // host: becomes the section's shape and reacts
     H_(tLine.start - 0.1, () => host.morph(tLine.start - 0.1, K.KIND_SHAPE[s.kind] || "film"));
@@ -1085,7 +1199,7 @@
       measure() {
         stars.forEach((st) => st.parts.forEach((p) => K.fit(p.plate, { maxW: p.pw, maxH: 80, max: 28, min: 13 })));
       },
-      play({ c0, at, E: E1 }) {
+      play({ c0, at, E: E1, vc }) {
         anim(ropes, [{ opacity: 0, translate: "0 60px" }, { opacity: 1, translate: "0 0" }], c0 + 0.2, 0.5, { stagger: 0.1, ease: "spring" });
         let pi = 0;
         const times = stars.map((st) => at(st.g.key));
@@ -1108,7 +1222,7 @@
             if (j % 2 === 0) cue(t + j * 0.11, "click", 0.4);
           }
           st.g.members.forEach((m) => anim(thumbs[m], [{ opacity: 0, translate: "0 60px", scale: 0.5 }, { opacity: 1, translate: "0 0", scale: 1 }], t + 0.5, 0.45, { ease: "spring" }));
-          K.burst(world, 166 + 630 + 455, 108 + 30 + 220, t + 0.05, { n: 14, dist: 260, colors: [GOLD, "#fff3cf", "#ffffff"], sound: false, kind: "dot" });
+          K.burst(world, vc.x, vc.y - 120, t + 0.05, { n: 14, dist: 260, colors: [GOLD, "#fff3cf", "#ffffff"], sound: false, kind: "dot" });
         });
       },
     };
@@ -1593,7 +1707,7 @@
       set(it.el, { opacity: 0, visibility: "hidden" }, 0);
       set(it.el, { visibility: "visible" }, tIn);
       if (it.cue === "punch") {
-        anim(it.el, [{ opacity: 0, scale: 2.6, rotate: "-14deg" }, { opacity: 1, scale: 1, rotate: "-4deg" }], tIn, 0.32, { fill: "forwards" });
+        anim(it.el, [{ opacity: 0, scale: 2.6, rotate: "-2deg", filter: "blur(10px)" }, { opacity: 1, scale: 1, rotate: "-2deg", filter: "blur(0px)" }], tIn, 0.32, { fill: "forwards" });
         cue(ls, "boom", 0.7);
         H_(ls, () => host.react(ls, "fire"));
       } else if (it.cue === "next") {
@@ -1704,7 +1818,7 @@
         if (num) {
           K.fit(num.sub, { maxW: 1400, maxH: num.hasNum ? 110 : 320, max: num.hasNum ? 42 : 96, min: 24 });
           num.sboxes = K.wordBoxes(num.sspans);
-          if (num.big) K.fit(num.big, { maxW: 1800, maxH: 360, max: 340, min: 120 });
+          if (num.big) K.fit(num.big, { maxW: 1920, maxH: 360, max: 340, min: 120 });
         }
         if (cur3) {
           K.fit(cur3.top, { maxW: 1600, maxH: cur3.tBot.length ? 250 : 260, max: 104, min: 44 });
@@ -1746,10 +1860,10 @@
             anim(num.big, [{ opacity: 0, scale: 2.6, filter: "blur(20px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], ta - 0.15, 0.35, { ease: "out" });
             K.countUp(num.big, f1.big, ta - 0.1, 1.0);
             anim(num.lab, [{ opacity: 0, translate: "0 20px" }, { opacity: 1, translate: "0 0" }], ta + 0.5, 0.4);
-            anim(el, [{ translate: "0 0" }, { translate: "16px -10px" }, { translate: "-12px 8px" }, { translate: "0 0" }], ta + 0.9, 0.26, { ease: "linear" });
-            anim(hflash, [{ opacity: 0.7 }, { opacity: 0 }], ta + 0.9, 0.3, { fill: "forwards" });
-            cue(ta + 0.9, "boom", 0.9);
-            K.burst(el, 960, 420, ta + 0.95, { n: 30, dist: 480, size: 16, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
+            anim(el, [{ translate: "0 0" }, { translate: "16px -10px" }, { translate: "-12px 8px" }, { translate: "0 0" }], ta + 0.7, 0.26, { ease: "linear" });
+            anim(hflash, [{ opacity: 0.7 }, { opacity: 0 }], ta + 0.7, 0.25, { fill: "forwards" });
+            cue(ta + 0.7, "boom", 0.9);
+            K.burst(el, 960, 420, ta + 0.75, { n: 30, dist: 480, size: 16, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
           }
           anim(num.sub, [{ opacity: 0, translate: "0 16px" }, { opacity: 1, translate: "0 0" }], ta - 0.1, 0.3);
           K.karaoke(num.sspans, num.sboxes, null, l2, { color: GOLD, dim: "rgba(255,255,255,.35)", ink: "#fff" });
@@ -1812,6 +1926,7 @@
     const clap = h("div", "pv-clap", vw);
     const clapArm = h("div", "pv-clap-arm", clap);
     h("div", "pv-clap-body", clap);
+    const hookClap = h("div", "pv-clap-tx", clap, `<div class="pv-clap-a">${esc(B.channel)} · ${esc(tr("Premiere"))} · ${esc(B.dateShort || "")}</div><div class="pv-clap-b">${esc(B.topic)}</div>`);
     const black = h("div", "pv-black see-through qa-skip", vw);
     const vcone = h("div", "pv-cone see-through qa-skip", vw);
     const vhost = K.mascot(vw, { size: 200 });
@@ -1829,7 +1944,7 @@
     function shot(slot, o = {}) {
       const wrap = h("div", "pv-fr", region);
       const f = frame(wrap, slot, o.w || RW, o.h || RH, { credit: true, label: o.label || B.topic });
-      const x = (RW - f.w) / 2;
+      const x = K.S.layout === "a" ? (RW - f.w) / 2 : (K.S.layout === "b") !== K.S.mirror ? 0 : RW - f.w;
       const y = o.top !== undefined ? o.top : (RH - f.h) / 2;
       wrap.style.cssText = `left:${x}px;top:${y}px;width:${f.w}px;height:${f.h}px`;
       f.el.style.left = "0px";
@@ -1975,7 +2090,7 @@
       } else {
         // a picture per line (cast member, rapid-fire photo, driver…), cut like a trailer
         const used = [];
-        const first = shot(fallbackPic, { label: s.label });
+        const first = shot(fallbackPic, s.kind === "twist" ? { label: s.label, h: 520, top: 200 } : { label: s.label });
         bt.parts.push({ cue: s.kind === "twist" && lines.some((x) => x.cue === "twist") ? "twist" : "*", shot: first, slot: fallbackPic });
         used.push(fallbackPic);
         lines.forEach((x) => {
@@ -2000,11 +2115,12 @@
         if (s.kind === "story" && v.lead) bt.chip = h("div", "pv-chip", first.wrap, `${icon("news")}${esc(v.lead.source)} · ${esc(v.lead.ago)}`);
         if (s.kind === "twist") {
           bt.twBig = h("div", "pv-twbig", region, esc(v.big || tr("Plot twist")));
-          bt.twBig.style.top = "40px";
+          bt.twBig.style.top = "10px";
         }
       }
       // narration lines → captions or stamps
       bt.lineItems = lines.map((x) => (x.cue === "punch" ? { x, stamp: stamp(x.line) } : { x, caps: capChunks(x.line) }));
+      bt.impacts = lines.filter((x) => x.cue === "impact").map((x) => ({ x, el: h("div", "pv-clap-tx pv-clap-impact", clap, `<div class="pv-clap-a">${icon("heart")} ${esc(tr("Why it matters"))}</div><div class="pv-clap-b">${esc(tr("To you"))}</div>`) }));
       return bt;
     }).filter(Boolean);
 
@@ -2032,29 +2148,34 @@
     await K.ready();
     K.setRoot(vw);
     K.fit(mqt, { maxW: 832, maxH: 80, max: 34, min: 16 });
+    K.$$(".pv-clap-b", clap).forEach((e) => K.fit(e, { maxW: 512, maxH: 60, max: 44, min: 18 }));
+    K.$$(".pv-clap-a", clap).forEach((e) => K.fit(e, { maxW: 512, maxH: 26, max: 18, min: 11 }));
     capItems.forEach((it) => {
       if (it.outro) {
         it.el.style.top = "1000px";
         it.el.style.height = "170px";
         K.fit(it.inner, { maxW: 860, maxH: 170, max: 72, min: 40 });
-      } else K.fit(it.inner, { maxW: 860, maxH: 270, max: it.title ? 96 : 90, min: 50 });
+      } else K.fit(it.inner, { maxW: 860, maxH: 270, max: it.title ? 96 * K.S.titleScale : 90, min: 50 });
     });
     beats.forEach((bt) => {
       bt.lineItems.forEach((li) => li.stamp && K.fit(li.stamp.q, { maxW: 680, maxH: 200, max: 90, min: 40 }));
       bt.parts.forEach((p) => p.plate && K.fit(p.plate, { maxW: 860, maxH: 130, max: 44, min: 20 }));
       (bt.boards || []).forEach((b) => K.fit(b.lab, { maxW: b.bw - 40, maxH: 64, max: 26, min: 14 }));
-      if (bt.twBig) K.fit(bt.twBig, { maxW: 880, maxH: 150, max: 130, min: 50 });
+      if (bt.twBig) K.fit(bt.twBig, { maxW: 920, maxH: 170, max: 150, min: 50 });
     });
     if (hk2.num && hk2.num.numEl) {
-      K.fit(hk2.num.numEl, { maxW: 900, maxH: 280, max: 260, min: 90 });
+      K.fit(hk2.num.numEl, { maxW: 920, maxH: 280, max: 260, min: 90 });
       hk2.num.numEl.style.top = RH / 2 - hk2.num.numEl.offsetHeight / 2 - 50 + "px";
       hk2.num.labEl.style.top = RH / 2 + hk2.num.numEl.offsetHeight / 2 - 20 + "px";
-      K.fit(hk2.num.labEl, { maxW: 900, maxH: 90, max: 36, min: 18 });
+      K.fit(hk2.num.labEl, { maxW: 920, maxH: 90, max: 36, min: 18 });
     }
     const ctaRects = ctaObj ? Object.fromEntries(Object.entries(ctaObj.btns).map(([k, b]) => [k, K.rectOf(b.el)])) : {};
 
     /* ---------- schedule ---------- */
-    const HOST = { x: 200, y: 1545 };
+    const HOST = { x: K.S.mirror ? 820 : 200, y: 1545 };
+    const CAPTOP = K.S.captions === "top";
+    chair.style.left = (K.S.mirror ? 695 : 76) + "px";
+    clap.style.left = (K.S.mirror ? 80 : 360) + "px";
     vleakEls.forEach((l, k) => loop(l, [{ translate: "0 0", opacity: 0.25, scale: 1 }, { translate: `${[120, -100, 80][k]}px ${[160, -120, -80][k]}px`, opacity: 0.55, scale: 1.25 }], 0, [10, 13, 8][k], { direction: "alternate" }));
     vbeamEls.forEach((b, k) => loop(b, [{ rotate: k ? "-24deg" : "24deg" }, { rotate: k ? "-4deg" : "4deg" }], 0, k ? 6.8 : 5.6, { direction: "alternate" }));
     loop(vgrain, [{ translate: "0 0" }, { translate: "-40px 30px" }, { translate: "30px -20px" }, { translate: "-20px -40px" }, { translate: "0 0" }], 0, 0.5, { ease: "steps(4)" });
@@ -2062,6 +2183,12 @@
     loop(mqb, [{ opacity: 0.15 }, { opacity: 1 }], 0, 0.42, { direction: "alternate", ease: "steps(1)" });
     set(vflash, { opacity: 0 }, 0);
     set(vfade, { opacity: 0 }, 0);
+    set(clapArm, { rotate: "0deg" }, 0);
+    if (hookClap) {
+      set(hookClap, { opacity: 1, visibility: "visible" }, 0);
+      const hb = beats.length ? beats[0].S : total;
+      set(hookClap, { opacity: 0, visibility: "hidden" }, hb);
+    }
     set(black, { opacity: 0 }, 0);
     set(vcone, { opacity: 0 }, 0);
     shots.forEach((s) => set(s.wrap, { opacity: 0, visibility: "hidden" }, 0));
@@ -2075,16 +2202,10 @@
       if (bt.strip) set(bt.strip.strip, { opacity: 0, visibility: "hidden" }, 0);
       if (bt.twBig) set(bt.twBig, { opacity: 0, visibility: "hidden" }, 0);
     });
-    const ENTER = [
-      [{ opacity: 0, translate: "200px 0", filter: "blur(12px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }],
-      [{ opacity: 0, scale: 1.35 }, { opacity: 1, scale: 1 }],
-      [{ opacity: 0, translate: "0 -160px" }, { opacity: 1, translate: "0 0" }],
-      [{ opacity: 0, clipPath: "inset(50% 0 50% 0)" }, { opacity: 1, clipPath: "inset(0% 0 0% 0)" }],
-      [{ opacity: 0, rotate: "y 70deg" }, { opacity: 1, rotate: "y 0deg" }],
-    ];
+    const ENTER = K.S.transitions.map((n) => enterKF(n, K.S.mirror ? -1 : 1));
     function showShot(s, a, b, k = 0) {
       set(s.wrap, { visibility: "visible" }, a);
-      anim(s.wrap, ENTER[k % ENTER.length], a, 0.45, { ease: "out", fill: "forwards" });
+      anim(s.wrap, ENTER[k % ENTER.length], a, 0.45, { ease: K.ease("in"), fill: "forwards" });
       if (s.f.img) K.kenBurns(s.f.img, a, b - a + 0.5);
       if (b !== null) {
         anim(s.wrap, [{ opacity: 1 }, { opacity: 0 }], b, 0.15, { fill: "forwards" });
@@ -2149,7 +2270,7 @@
           cue(a + 1.1, "boom", 0.9);
           vFlash(a + 1.1, 0.5, 0.3);
           anim(region, [{ translate: "0 0" }, { translate: "14px -10px" }, { translate: "-12px 8px" }, { translate: "0 0" }], a + 1.1, 0.26, { ease: "linear" });
-          K.burst(vw, 540, 760, a + 1.15, { n: 26, dist: 420, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
+          K.burst(vw, 540, (CAPTOP ? 690 : 410) + 360, a + 1.15, { n: 26, dist: 420, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
           H_(a + 1.15, () => vhost.react(a + 1.15, "money"));
         }
         showCaps(n.caps, b);
@@ -2177,7 +2298,23 @@
       anim(bt.clapTx, [{ opacity: 0 }, { opacity: 1 }], S + 0.05, 0.15, { fill: "forwards" });
       anim(bt.clapTx, [{ opacity: 1 }, { opacity: 0 }], E1 - 0.15, 0.1, { fill: "forwards" });
       set(bt.clapTx, { visibility: "hidden" }, E1 - 0.04);
-      anim(clapArm, [{ rotate: "-28deg" }, { rotate: "0deg" }], S + 0.02, 0.22, { ease: "in" });
+      bt.impacts.forEach((im) => {
+        const ls = im.x.line.start;
+        const k = lines.indexOf(im.x);
+        const le = lines[k + 1] ? lines[k + 1].line.start - 0.2 : E1 - 0.15;
+        set(im.el, { opacity: 0, visibility: "hidden" }, 0);
+        set(im.el, { visibility: "visible" }, ls - 0.15);
+        anim(im.el, [{ opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1 }], ls - 0.15, 0.3, { ease: "spring", fill: "forwards" });
+        anim(bt.clapTx, [{ opacity: 1 }, { opacity: 0 }], ls - 0.15, 0.1, { fill: "forwards" });
+        anim(im.el, [{ opacity: 1 }, { opacity: 0 }], le, 0.1, { fill: "forwards" });
+        set(im.el, { visibility: "hidden" }, le + 0.11);
+        if (le < E1 - 0.3) anim(bt.clapTx, [{ opacity: 0 }, { opacity: 1 }], le, 0.1, { fill: "forwards" });
+        anim(clapArm, [{ rotate: "0deg" }, { rotate: "-10deg" }, { rotate: "0deg" }], ls - 0.3, 0.3);
+        cue(ls - 0.1, "rise", 0.6);
+        H_(ls + 0.1, () => vhost.react(ls + 0.1, "love"));
+      });
+      anim(clapArm, [{ rotate: "0deg" }, { rotate: "-10deg" }], S - 0.3, 0.2, { ease: "out" });
+      anim(clapArm, [{ rotate: "-10deg" }, { rotate: "0deg" }], S + 0.02, 0.16, { ease: "in" });
       cue(S + 0.22, "click", 0.9);
       lastClap = S;
       vFlash(S, 0.75, 0.25);
@@ -2196,13 +2333,13 @@
           const st = li.stamp;
           const ls = li.x.line.start;
           set(st.el, { visibility: "visible" }, ls - 0.1);
-          anim(st.el, [{ opacity: 0, scale: 2.6, rotate: "-16deg" }, { opacity: 1, scale: 1, rotate: "-4deg" }], ls - 0.1, 0.3, { fill: "forwards" });
+          anim(st.el, [{ opacity: 0, scale: 2.6, rotate: "-2deg", filter: "blur(10px)" }, { opacity: 1, scale: 1, rotate: "-2deg", filter: "blur(0px)" }], ls - 0.1, 0.3, { fill: "forwards" });
           anim(st.el, [{ opacity: 1 }, { opacity: 0 }], endT, 0.12, { fill: "forwards" });
           set(st.el, { visibility: "hidden" }, endT + 0.13);
           cue(ls, "boom", 0.8);
           vFlash(ls, 0.4, 0.2);
           H_(ls + 0.05, () => vhost.react(ls + 0.05, punchKind(lineText(li.x.line))));
-          K.burst(vw, 540, 1300, ls + 0.1, { n: 18, dist: 300, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
+          K.burst(vw, 540, CAPTOP ? 520 : 1300, ls + 0.1, { n: 18, dist: 300, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
         } else showCaps(li.caps, endT);
       });
       // pictures
@@ -2315,7 +2452,7 @@
         vFlash(tr0, 1, 0.5);
         cue(tr0 - 0.03, "boom", 1);
         anim(vw, [{ translate: "0 0" }, { translate: "18px -12px" }, { translate: "-14px 10px" }, { translate: "0 0" }], tr0 + 0.05, 0.3, { ease: "linear" });
-        K.burst(vw, 540, 600, tr0 + 0.05, { n: 40, dist: 520, size: 16, colors: [GOLD, "#fff3cf", "#e8233f", "#fff"], sound: false });
+        K.burst(vw, 540, CAPTOP ? 880 : 600, tr0 + 0.05, { n: 40, dist: 520, size: 16, colors: [GOLD, "#fff3cf", "#e8233f", "#fff"], sound: false });
         H_(tr0 + 0.05, () => vhost.react(tr0 + 0.05, "wow", { hold: 1.8 }));
       }
     });

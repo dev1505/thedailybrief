@@ -79,6 +79,7 @@ export interface Brief {
   /** engagement: the comment question, the "why it matters to you" line and the twist, reused by Shorts */
   engage?: { question: string; impact: string; twist: string };
   titleVariants?: string[]; // A/B test titles (first = default)
+  style?: import("./style.js").Style; // per-video look: layout family, mirror, emphasis, frames, transitions…
   thumbText?: Array<{ big: string; small: string }>; // 3–5 word thumbnail texts, one per thumbnail variant
   /** extra picture slots (gallery-0..7) templates may use for montages and backgrounds */
   gallery?: string[];
@@ -496,7 +497,7 @@ const WHY: Record<string, string> = {
   macro: "Big-picture moves like this hit everything at once, not just one name.",
 };
 
-export function writeBrief(r: Research, opts: { channel: string; host: string; template?: string }): Brief {
+export function writeBrief(r: Research, opts: { channel: string; host: string; template?: string; variant?: string }): Brief {
   const now = Date.now();
   const topic = r.topic.trim();
   const name = shortName(topic, r.quote?.name);
@@ -983,6 +984,7 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
       now,
       symShow,
       imageCtx: ctx,
+      variant: opts.variant,
       f: { clean: cleanHeadline, sentence: sentenceCase, shorten, asSentence, ago, money, pct, listJoin },
     });
   }

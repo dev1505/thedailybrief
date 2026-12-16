@@ -33,13 +33,28 @@
   const upper = (s) => String(s || "").toUpperCase();
   const fmtBig = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? Math.round(n / 1e6) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n)));
   const money = (v, cur) => K.fmtMoney(v, cur);
-  const hide0 = (el) => set(el, { visibility: "hidden" }, 0);
+  /* visibility as a pure function of t; "" lets a hidden parent hide its children too */
+  const VIS = new Map();
+  const visOf = (el) => {
+    if (!VIS.has(el)) VIS.set(el, { init: true, ev: [] });
+    return VIS.get(el);
+  };
+  const hide0 = (el) => (visOf(el).init = false);
   function showAt(el, t) {
-    set(el, { visibility: "visible" }, t);
+    visOf(el).ev.push([t, true]);
   }
   function hideAt(el, t) {
-    set(el, { visibility: "hidden" }, t);
+    visOf(el).ev.push([t, false]);
   }
+  hook((t) => {
+    for (const [el, v] of VIS) {
+      let on = v.init;
+      let best = -Infinity;
+      for (const [et, val] of v.ev) if (et <= t && et >= best) ((best = et), (on = val));
+      const want = on ? "" : "hidden";
+      if (el.style.visibility !== want) el.style.visibility = want;
+    }
+  });
 
   /* pictures: whole picture, frame shaped to its aspect ratio */
   const GAL = (B.gallery || []).filter((g) => IMG[g]);
@@ -518,7 +533,7 @@
             const ch = chars[j];
             if (/\s/.test(ch)) return;
             const settle = t + 0.2 + j * 0.07;
-            const out = tt < t ? "\u00a0" : tt < settle ? FLAPC[(Math.floor(tt * 26) + j * 5) % FLAPC.length] : ch;
+            const out = tt < t ? "·" : tt < settle ? FLAPC[(Math.floor(tt * 26) + j * 5) % FLAPC.length] : ch;
             if (sp.textContent !== out) sp.textContent = out;
           });
         });
@@ -1401,6 +1416,7 @@
     const qbRect = K.rectOf(qIn.querySelector(".bc-q-btn"));
     [...caps.map((c) => c.el), ...hkLines.map((l) => l.el), ...tkRows.map((r) => r.tx)].forEach((el) => (el.style.top = px((parseFloat(el.dataset.boxh || el.parentElement.clientHeight) - el.offsetHeight) / 2)));
     K.fit(hkTopic.querySelector("b"), { min: 22, max: 46, maxH: 56 });
+    hkLabs.forEach((lb) => K.fit(lb.querySelector("span"), { min: 22, max: 50, maxW: 226, maxH: 120 }));
     const itemRects = secPages.map((sp) => {
       const m = {};
       Object.entries(sp.built.items).forEach(([k, it]) => it && it.el && (m[k] = K.rectOf(it.el)));
@@ -1597,7 +1613,7 @@
     const fStep = Math.min(0.8, (w1 - w0) / Math.max(1, fItems.length));
     fItems.forEach((it, k) => {
       const a = w0 - 0.2 + k * fStep;
-      anim(it, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], a, 0.35, { ease: "spring" });
+      anim(it, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], a + 0.38, 0.3, { ease: "spring" });
       for (let j = k + 1; j < fItems.length; j++) anim(it, [{ translate: `0 ${(j - k) * 108}px` }], w0 - 0.2 + j * fStep, 0.4);
       const outAt = k + 5 < fItems.length ? w0 - 0.2 + (k + 5) * fStep : null;
       if (outAt != null) anim(it, [{ opacity: 1 }, { opacity: 0 }], outAt, 0.25, { fill: "forwards" });
@@ -1743,6 +1759,8 @@
     const subT = subIdx >= 0 ? subL.tokens[subIdx].e : subL.end - 0.4;
     const byeLines = oLines.filter((L) => L !== qL && L !== subL);
     let ptr = o0 + 0.45;
+    if (!qL) hide0(pgQ);
+    if (!byeLines.length) hide0(pgBye);
     if (qL) {
       const end = byeLines[0] ? byeLines[0].start - 0.2 : subL.start - 0.25;
       page(pgQ, ptr, end, "zoom");
@@ -1788,7 +1806,7 @@
       hideAt(r.r, r.t1);
       anim(r.tg, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], r.t0, 0.35, { ease: "out" });
       anim(r.tt, [{ opacity: 0, translate: "40px 0" }, { opacity: 1, translate: "0 0" }], r.t0 + 0.15, 0.35);
-      if (r.spans) karaAnim(r.spans, r.line, 0, { dim: "rgba(255,255,255,0.35)", em: "#ffd43b", pop: true });
+      if (r.spans) karaAnim(r.spans, r.line, 0, { dim: "rgba(11,20,48,0.3)", ink: "#0b1430", em: "#e3122d", pop: true });
       void k;
     });
     scheduleCaps(caps, { dim: "rgba(255,255,255,0.4)" });
@@ -1806,7 +1824,7 @@
     const INFO = { x: 316, y: 1346, w: 624, h: 228 };
     const TKY = 1590;
     const HX = POD.x + POD.w / 2;
-    const HY = POD.y + POD.h / 2 + 4;
+    const HY = POD.y + (POD.h - 26) / 2;
     const PAD = 12;
     const IW = MON.w - PAD * 2;
     const IH = MON.h - PAD * 2;
@@ -1835,14 +1853,16 @@
     const capBox = box(h("div", "bc-vcap", root), CAP.x, CAP.y, CAP.w, CAP.h);
     // anchor pod + info strap
     const pod = box(h("div", "bc-pod", root, `<div class="bc-pod-tag">${esc(upper(B.host))} · ${esc(upper(tr("Anchor")))}</div>`), POD.x, POD.y, POD.w, POD.h);
-    const host = K.mascot(root, { size: 190 });
+    const host = K.mascot(root, { size: 172 });
     host.el.classList.add("bc-host");
     const info = box(h("div", "bc-vinfo", root), INFO.x, INFO.y, INFO.w, INFO.h);
+    let viSym = null;
+    let viChg = null;
     if (TK0) {
       const up = (TK0.change || 0) >= 0;
-      h("div", "bc-vi-sym", info, `<b>${esc(TK0.label)}</b>${TK0.value ? `<span>${esc(TK0.value)}</span>` : ""}`);
-      h("div", "bc-vi-chg " + (up ? "pos" : "neg"), info, TK0.change != null ? `${up ? "▲" : "▼"} ${Math.abs(TK0.change).toFixed(2)}%` : "");
-    } else h("div", "bc-vi-sym", info, `<b>${esc(B.topic)}</b>`);
+      viSym = h("div", "bc-vi-sym", info, `<b>${esc(TK0.label)}</b>${TK0.value ? `<span>${esc(TK0.value)}</span>` : ""}`);
+      viChg = h("div", "bc-vi-chg " + (up ? "pos" : "neg"), info, TK0.change != null ? `${up ? "▲" : "▼"} ${Math.abs(TK0.change).toFixed(2)}%` : "");
+    } else viSym = h("div", "bc-vi-sym", info, `<b>${esc(B.topic)}</b>`);
     const viSpark = box(h("div", "bc-vi-spark see-through qa-skip", info), 24, 112, INFO.w - 48, 70);
     if (MKT && MKT.visual.series && MKT.visual.series.length > 2) {
       const pts = MKT.visual.series;
@@ -1920,6 +1940,7 @@
     await K.ready();
     K.setRoot(stage);
     FITS.forEach(([el, o]) => K.fit(el, o));
+    if (viSym) K.fit(viSym, { min: 22, max: 56, maxH: 72, maxW: INFO.w - 48 - (viChg ? viChg.offsetWidth + 20 : 0) });
     caps.forEach((c) => {
       K.fit(c.el, { min: 46, max: 86, maxH: CAP.h - 28 });
       c.el.style.top = px((CAP.h - c.el.offsetHeight) / 2);
@@ -2066,7 +2087,7 @@
     showAt(pgOut, o0 + 0.2);
     anim(pgOut, [{ opacity: 0 }, { opacity: 1 }], o0 + 0.2, 0.4);
     oPics.forEach((p) => p.img && kenBurns(p.img, o0, total - o0));
-    host.place(o0 + 0.2, 0.6, HX, HY - 6, 1.12, "springSoft");
+    host.place(o0 + 0.2, 0.6, HX, HY - 4, 1.1, "springSoft");
     cur.to(0, 0.01, 1000, 2100);
     hide0(cur.el);
     showAt(cur.el, o0 + 0.3);

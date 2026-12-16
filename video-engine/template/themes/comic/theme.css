@@ -162,7 +162,7 @@ body.v .cx-book, body.v .cx-ui { width: 1080px; height: 1920px; }
 .cx-chap .no { left: 0; top: 0; bottom: 0; width: 64px; display: grid; place-items: center; background: var(--yel); border-right: 4px solid var(--ink); font: 700 30px/1 var(--num); color: var(--ink); }
 .cx-chap .lb { left: 80px; right: 12px; top: 0; bottom: 0; display: flex; align-items: center; font: 900 26px/1 var(--lt); text-transform: uppercase; color: var(--ink); white-space: nowrap; }
 .cx-chap .hl { inset: -4px; border: 6px solid var(--yel); opacity: 0; }
-.cx-endtx { font: 900 210px/0.92 var(--lt); text-transform: uppercase; color: var(--yel); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; text-shadow: 11px 11px 0 var(--ink); white-space: nowrap; }
+.cx-endtx { font: 900 110px/1.1 var(--lt); text-transform: uppercase; color: var(--yel); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; text-shadow: 11px 11px 0 var(--ink); white-space: nowrap; }
 .cx-endtx .ch { display: inline-block; white-space: pre; }
 .cx-cap { background: #fff; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); }
 .cx-cap.yel { background: var(--yel); }

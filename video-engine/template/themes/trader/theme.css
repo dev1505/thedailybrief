@@ -564,7 +564,9 @@ body.trd, .trd #stage { background: var(--bg); font-family: var(--f-ui); color: 
 .tv-va .vm-price .sub { margin-top: 2px; }
 .tv-va .vm-price .sub { font-size: 22px; }
 .tv-va .tag { height: 40px; font-size: 22px; }
-.tv-va .pl b { font-size: 84px; }
+.tv-va .pl b { font-size: 76px; }
+.tv-va .hold { margin-top: 14px; }
+.tv-va .pt2 { margin-top: 10px; }
 .tv-hook { position: absolute; inset: 0; z-index: 150; }
 .th-toast.v { top: 228px; height: 90px; gap: 16px; padding: 0 26px; }
 .th-toast.v b { font-size: 24px; }

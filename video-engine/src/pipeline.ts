@@ -10,6 +10,7 @@ import { writeProject } from "./project.js";
 import { resolveImages, ResolvedImage } from "./images.js";
 import { makeShort, trimShort, MAX_SHORT } from "./short.js";
 import { makeThumbnails } from "./thumbs.js";
+import { restyle } from "./category.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { inspect, renderFrames } from "./capture.js";
@@ -23,6 +24,7 @@ export interface Options {
   category?: string;
   formats?: string[]; // long, short, reel
   research?: string; // saved research.json to reuse
+  variant?: string; // re-roll the per-video look and section order (any text/number)
   bed?: boolean; // synthesised background score (default on)
   length?: number; // short/reel target seconds
   brief?: string; // re-render an existing (possibly hand-edited) brief.json / brief.hi.json
@@ -59,6 +61,10 @@ export async function run(o: Options) {
       const bf = path.resolve(expandHome(o.brief));
       const b: Brief = JSON.parse(fs.readFileSync(bf, "utf-8"));
       if (o.template) b.theme.template = o.template;
+      if (o.variant || !b.style) {
+        restyle(b, `${b.topic}|${b.date}|${b.theme.template}|${o.variant ?? ""}`);
+        if (b.format === undefined || b.format === "long") fs.writeFileSync(bf, JSON.stringify(b, null, 2));
+      }
       root = path.dirname(bf);
       st = new RunState(root, b.topic);
       const want = (o.formats || []).filter((f) => f === "short" || f === "reel") as Array<"short" | "reel">;
@@ -87,7 +93,7 @@ export async function run(o: Options) {
       st.stage("research", "done", { articles: r.articles.length, market: r.quote?.symbol || null, category: r.category || "general", profile: r.profile?.label || null });
 
       st.stage("brief", "running");
-      const en = writeBrief(r, { channel: o.channel, host: o.host, template: o.template });
+      const en = writeBrief(r, { channel: o.channel, host: o.host, template: o.template, variant: o.variant });
       const enFile = path.join(root, "brief.json");
       fs.writeFileSync(enFile, JSON.stringify(en, null, 2));
       st.stage("brief", "done", { template: en.theme.template, sections: en.sections.length });

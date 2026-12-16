@@ -34,6 +34,7 @@ Options:
   --template ${TEMPLATES.join("|")}   default: picked from the topic
   --category movie|stock|company|person|general   default: detected (Wikidata + market data)
   --format long|short|reel|all  long = 16:9 video (default); short = YouTube Short, reel = Instagram/Facebook Reel (9:16)
+  --variant <any>               re-roll the look and section order (same template, different video)
   --length 30|45|60|90          target seconds for short/reel (default 45, never over 90)
   --symbol NVDA | RELIANCE.NS | none
   --out <folder>               default ~/Videos/<topic>-<date>
@@ -95,6 +96,7 @@ const HINDI_PAUSED = o.hindi !== "true"; // Hindi edition is paused until its qu
     symbol: o.symbol,
     category: o.category,
     research: o.research,
+    variant: o.variant,
     formats: (o.format || "long").toLowerCase().replace("all", "long,short,reel").split(",").map((x: string) => x.trim()).filter(Boolean),
     length: o.length ? Number(o.length) : undefined,
     brief: o.brief,
