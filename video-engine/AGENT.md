@@ -1,5 +1,7 @@
 # Operator guide (for a person or a small model watching the pipeline)
 
+> Agents: the full runbook is the `daily-brief-producer` skill (`.claude/skills/daily-brief-producer/SKILL.md`).
+
 Everything here is free: news from public RSS/search feeds, pictures only under open licences
 (CC0 / public domain / CC BY / CC BY-SA, credited automatically) or supplied by you, voices from the
 free edge-tts service, rendering with local Chrome + ffmpeg.
@@ -7,7 +9,7 @@ free edge-tts service, rendering with local Chrome + ffmpeg.
 ## 1. One command does everything
 
 ```bash
-node bin/video-maker --topic "Tesla"            # English video, template picked from the topic (Hindi is paused)
+node bin/video-maker --topic "Tesla"            # English + Hindi videos, template picked from the topic
 node bin/video-maker --topic "Reliance Industries" --symbol RELIANCE.NS --template newsroom
 ```
 

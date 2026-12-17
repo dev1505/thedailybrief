@@ -13,6 +13,8 @@ export interface Line {
   text: string; // with **emphasis** markup
   cue?: string; // visual item to point at while this line is spoken
   marks?: Array<{ phrase: string; key: string }>; // phrase in this line that triggers key (board cards)
+  say?: string; // spoken form when it differs from the displayed text (same words, e.g. "NVDA" -> "N-V-D-A")
+  mood?: "hook" | "body" | "punch" | "twist" | "tease" | "cta"; // delivery override (see director.ts)
 }
 
 export interface SectionVisual {
@@ -44,7 +46,7 @@ export interface Brief {
   stats: { headlines: number; outlets: number; searches: number };
   hook: Line[];
   facts: Array<{ big: string; small: string; tone: "up" | "down" | "flat" }>;
-  theme: { template: string; accent: string; accentInk: string; category: string };
+  theme: { template: string; accent: string; accentInk: string; category: string; skin?: string };
   images: Record<string, ImageSlot>;
   ticker: Array<{ label: string; value?: string; change?: number }>;
   topics: string[];

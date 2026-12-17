@@ -307,6 +307,16 @@
     return { el, inner, bg, ar: imageAR(slot) };
   }
   /** width / height of a slot's picture (1.6 when unknown). */
+  /**
+   * A filled picture slot for when the wanted one is empty: pictures are a must on every screen. Prefers the
+   * wanted slot, then story/topic/gallery/people pictures, cycling by k so neighbouring cards differ.
+   */
+  function anySlot(want, k = 0) {
+    if (want && IMG[want]) return want;
+    const pool = Object.keys(IMG).filter((s) => /^(story|topic|trends|gallery-\d+|person-\d+|driver-\d+)$/.test(s));
+    if (!pool.length) return null;
+    return pool[(k + Math.floor(vr("any" + (want || "")) * pool.length)) % pool.length];
+  }
   function imageAR(slot) {
     const im = IMG[slot];
     return im && im.w && im.h ? +(im.w / im.h).toFixed(3) : 1.6;
@@ -370,8 +380,11 @@
       const d = (o.dist ?? 220) * (0.55 + r() * 0.6);
       const sz = (o.size ?? 12) * (0.6 + r() * 0.8);
       p.style.cssText = `position:absolute;left:${-sz / 2}px;top:${-sz / 2}px;width:${sz}px;height:${o.kind === "spark" ? sz * 0.3 : sz * (r() > 0.5 ? 1 : 0.45)}px;background:${colors[i % colors.length]};border-radius:${o.kind === "dot" ? "50%" : "2px"};opacity:0`;
+      // starts invisible: the animation back-fills its first frame, so an opaque first keyframe would leave every
+      // particle sitting at the origin for the whole video before the burst
       anim(p, [
-        { opacity: 1, translate: "0 0", rotate: "0deg", scale: 1 },
+        { opacity: 0, translate: "0 0", rotate: "0deg", scale: 1 },
+        { opacity: 1, translate: "0 0", offset: 0.02 },
         { opacity: 1, offset: 0.6 },
         { opacity: 0, translate: `${(Math.cos(a) * d).toFixed(0)}px ${(Math.sin(a) * d + (o.gravity ?? 90)).toFixed(0)}px`, rotate: `${(r() - 0.5) * 720}deg`, scale: 0.6 },
       ], t, o.dur ?? 1.1, { ease: "out" });
@@ -869,6 +882,7 @@
     const mouth = h("div", "m-mouth", box);
     mouth.style.cssText = `left:${c2 * 7}px;top:${c2 * 8.6}px;width:${c2 * 2}px;height:${c2 * 1.3}px`;
     const timeline = [{ t: -1, shape: "owl", until: -1 }];
+    const events = []; // every scheduled reaction / morph / hop, so the director never stacks on the template's own
     const pos = (p) => `${(p.c * c2 + c2 * 0.07).toFixed(2)}px ${(p.r * c2 + c2 * 0.07).toFixed(2)}px`;
     const center = `${(7.5 * c2).toFixed(2)}px ${(7.5 * c2).toFixed(2)}px`;
 
@@ -925,8 +939,21 @@
         cue(t, "pop");
         return api;
       },
+      events,
+      timeline,
+      /** is something already happening around t (± win seconds)? */
+      busy(t, win = 1.1) {
+        return events.some((e) => Math.abs(e - t) < win);
+      },
+      /** shape the host has at time t */
+      shapeAt(t) {
+        let cur = timeline[0];
+        for (const k of timeline) if (k.t <= t) cur = k;
+        return cur.shape;
+      },
       morph(t, shape, o2 = {}) {
         if (!SHAPES[shape]) return api;
+        events.push(t);
         apply(t, shape, o2.dur, o2.stagger);
         timeline.push({ t, shape });
         timeline.sort((a, b) => a.t - b.t);
@@ -940,10 +967,12 @@
         return api;
       },
       hop(t) {
+        events.push(t);
         anim(bob, [{ scale: 1 }, { scale: "1.08 0.92" }, { scale: "0.95 1.06" }, { scale: 1 }], t, 0.5, { ease: "inOut" });
         return api;
       },
       wiggle(t) {
+        events.push(t);
         anim(box, [{ rotate: "0deg" }, { rotate: "-8deg" }, { rotate: "7deg" }, { rotate: "-4deg" }, { rotate: "0deg" }], t, 0.8, { ease: "inOut" });
         return api;
       },
@@ -952,6 +981,7 @@
        * sparkles), "hmm" (tilt + "?"), "oops" (squash + sweat drop), "love" (heart), "money" ("$"), "fire" (flame burst).
        */
       react(t, kind = "wow", o2 = {}) {
+        events.push(t);
         const sym = { wow: "!", yay: "★", hmm: "?", oops: "!?", love: "♥", money: "$", fire: "!!" }[kind] || "!";
         const bub = h("div", `m-emote m-emote-${kind}`, el, `<b>${sym}</b>`);
         bub.style.cssText = `left:${size * 0.74}px;top:${-size * 0.18}px;width:${Math.max(44, size * 0.36)}px;height:${Math.max(44, size * 0.36)}px;font-size:${Math.max(24, size * 0.22)}px`;
@@ -981,7 +1011,86 @@
     };
     // initial placement (hidden off-stage until a template places it)
     set(el, { translate: `-400px -400px` }, 0);
+    // the first full-size mascot of the page is the host the director animates (o.director === false opts out)
+    if (o.director !== false && size >= 110 && !HOSTS.length) HOSTS.push(api);
     return api;
+  }
+  const HOSTS = [];
+
+  /* ================= mascot director: the host is always alive and reacts to the story =================
+   * Runs in finalize(), after the template scheduled its own choreography, and only fills the gaps:
+   *   section starts  → morph into the section's symbol (news, chart, person, star, bolt, eye…) and back
+   *   punchlines      → "oops" for bad news, "yay" for good news, "wow" otherwise
+   *   the twist       → eye shape + "hmm" tilt, then a "wow"
+   *   money / numbers → "money" reaction on the word
+   *   "up next"       → hop toward the next scene
+   *   call to action  → heart + "love"
+   *   quiet stretches → a hop / wiggle / glance every few seconds so the host never freezes
+   * Every reaction carries its own sound (pop, chime, blip, morph), which the audio mix syncs to the frame.
+   */
+  const SECTION_SHAPE = { story: "news", trends: "bolt", market: "chart", drivers: "search", watch: "eye", coverage: "news", profile: "person", people: "person", numbers: "chart", gallery: "star", twist: "eye" };
+  const NEG = /ouch|sting|not the headline|red on|down|fall|drop|loss|crash|उफ़|चुभ|लाल|गिर/i;
+  const POS = /win|statement|momentum|green on|record|surge|jump|जीत|हरी|रिकॉर्ड|उछाल/i;
+  const MONEY_W = /^[₹$€£]|%$|crore|करोड़|lakh|लाख|billion|million|अरब/i;
+  function mascotDirector(host) {
+    if (!host || B.director === false) return;
+    const lineInfo = {};
+    const put = (ls, block, kind) => (ls || []).forEach((l, i) => (lineInfo[l.id] = { l, block, kind, first: i === 0 }));
+    put(B.hook, "hook");
+    put(B.outro, "outro");
+    (B.sections || []).forEach((s, i) => put([s.title, ...s.lines], "sec-" + i, s.kind));
+    const timed = Object.values(blocks).flatMap((b) => b.lines || []).sort((a, b) => a.start - b.start);
+    const morphBack = (t, hold) => {
+      const back = t + hold;
+      if (!host.timeline.some((k) => k.t > t && k.t <= back + 0.4)) host.morph(back, "owl", { dur: 0.55 });
+    };
+    let lastAct = 0;
+    const act = (t, fn, win = 1.1) => {
+      if (t < 0.3 || t > total - 0.8 || host.busy(t, win)) return false;
+      fn(t);
+      lastAct = t;
+      return true;
+    };
+    for (const tl of timed) {
+      const info = lineInfo[tl.id];
+      if (!info || !tl.tokens || !tl.tokens.length) continue;
+      const { l, block, kind, first } = info;
+      const t0 = tl.tokens[0].s;
+      if (block.startsWith("sec-") && first) {
+        const shape = SECTION_SHAPE[kind];
+        if (shape && host.shapeAt(t0) === "owl") act(t0 - 0.15, (t) => (host.morph(t, shape), morphBack(t, 2.2)), 1.4);
+        continue;
+      }
+      if (l.cue === "punch") {
+        act(t0, (t) => host.react(t, NEG.test(l.text) ? "oops" : POS.test(l.text) ? "yay" : "wow"), 0.8);
+        continue;
+      }
+      if (l.cue === "twist" || (kind === "twist" && !first)) {
+        if (host.shapeAt(t0) === "owl") act(t0 - 0.4, (t) => (host.morph(t, "eye"), morphBack(t, 1.6)), 1.2);
+        act(t0 + 1.9, (t) => host.react(t, "wow"), 0.9);
+        continue;
+      }
+      if (l.cue === "next") {
+        act(t0, (t) => host.hop(t), 0.9);
+        continue;
+      }
+      if (block === "outro" && tl === timed.filter((x) => lineInfo[x.id] && lineInfo[x.id].block === "outro").slice(-1)[0]) {
+        if (host.shapeAt(t0) === "owl") act(t0, (t) => (host.morph(t, "heart"), morphBack(t, 2.4)), 1.0);
+        continue;
+      }
+      const money = tl.tokens.find((tk) => MONEY_W.test(tk.w));
+      if (money) act(money.s, (t) => host.react(t, "money", { hold: 1.0 }), 1.4);
+    }
+    // never frozen: small life every ~5 s when nothing else happens
+    const idle = ["hop", "wiggle", "hop", "wiggle"]; // silent: sounds are kept for reactions that mean something
+    let k = 0;
+    for (let t = 3; t < total - 2; t += 0.5) {
+      const recent = Math.max(lastAct, ...host.events.filter((e) => e <= t));
+      if (t - recent < 5.2 || host.busy(t, 1.6)) continue;
+      const kind2 = idle[k++ % idle.length];
+      host[kind2](t);
+      lastAct = t;
+    }
   }
 
   /* ================= data panels (shared markup, styled by each template) ================= */
@@ -1594,6 +1703,10 @@
     const parts = m[1].split(",").map((x) => parseFloat(x));
     return (parts.length < 4 ? 1 : parts[3]) > 0.5;
   }
+  function inFlow(e) {
+    const cs = getComputedStyle(e);
+    return (cs.position === "static" || cs.position === "relative") && !/^-/.test(cs.marginTop) && !/^-/.test(cs.marginBottom) && !/^-/.test(cs.marginLeft) && !/^-/.test(cs.marginRight);
+  }
   function textBlocks() {
     const out = [];
     const all = document.querySelectorAll("#stage *");
@@ -1709,6 +1822,9 @@
         const a = blocks[i];
         const c = blocks[j];
         if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
+        // flow siblings (same parent, not positioned, no negative margins) were laid out by the browser and cannot
+        // collide; their boxes only appear to when an ancestor is rotated
+        if (a.el.parentElement === c.el.parentElement && inFlow(a.el) && inFlow(c.el)) continue;
         const x = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left);
         const y = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top);
         if (x <= 2 || y <= 2) continue;
@@ -1802,7 +1918,8 @@
       mk("subscribe", "cta-sub", `<span class="lbl"><span class="off">${tr("Subscribe")}</span><span class="on">${icon("check")} ${tr("Subscribed")}</span></span><i class="bell">${icon("bellring")}</i>`);
     }
     const keys = Object.keys(btns);
-    const re = { comment: /^comment/i, like: /^like/i, share: /^share/i, subscribe: /^subscri/i, follow: /^follow/i, channel: /^channel/i };
+    // the button is pressed on the word that names it (English or Hindi narration)
+    const re = { comment: /^(comment|कमेंट)/i, like: /^(like|लाइक)/i, share: /^(share|शेयर)/i, subscribe: /^(subscri|सब्सक्राइब)/i, follow: /^(follow|फॉलो)/i, channel: /^(channel|चैनल)/i };
     keys.forEach((k, i) => {
       const b = btns[k];
       b.t = when(re[k], t0 + 0.8 + i * 0.9);
@@ -1857,6 +1974,7 @@
     await E.frame();
   }
   function finalize() {
+    mascotDirector(HOSTS[0]);
     settleImages();
     window.__ready = true;
     window.__duration = total;
@@ -1905,8 +2023,8 @@
     D, B, TL, blocks, LINES, T, total, IMG, ACCENT, ACCENT_INK, LANG, tr, FORMAT, VERTICAL, W, H, cta, ctaBursts,
     S, vr, pick, mx, transition, ease, titleCase, layout, place, frame,
     $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, KIND_REACT, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
-    tokens, streamWords, letters, image, imageAR, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
-    camera, cursor, mascot, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
+    tokens, streamWords, letters, image, imageAR, anySlot, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
+    camera, cursor, mascot, mascotDirector, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
   };
 })();

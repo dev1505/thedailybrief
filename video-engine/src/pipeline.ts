@@ -5,14 +5,17 @@ import { research, Research } from "./research.js";
 import { Brief, writeBrief, allLines, TEMPLATES } from "./brief.js";
 import { toHindi } from "./translate.js";
 import { synthesize } from "./voice.js";
+import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline } from "./schedule.js";
 import { writeProject } from "./project.js";
 import { resolveImages, ResolvedImage } from "./images.js";
 import { makeShort, trimShort, MAX_SHORT } from "./short.js";
 import { makeThumbnails } from "./thumbs.js";
 import { restyle } from "./category.js";
+import { makeStyle } from "./style.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
+import { soundDesign } from "./sounddesign.js";
 import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
@@ -115,7 +118,16 @@ export async function run(o: Options) {
         fs.writeFileSync(hiFile, JSON.stringify(hi, null, 2));
         st.stage("translate", "done");
         log("BRIEF", "Hindi edition → brief.hi.json");
-        editions.push({ brief: hi, file: hiFile });
+        if (formats.includes("long")) editions.push({ brief: hi, file: hiFile });
+        // Hindi Shorts / Reels: the same beats as the English cut, translated (translation cache is shared)
+        for (const f of ["short", "reel"] as const) {
+          if (!formats.includes(f)) continue;
+          const shb = await toHindi(makeShort(en, f, o.length || 45), path.join(root, ".translate-cache.json"));
+          const shf = path.join(root, `brief.hi.${f}.json`);
+          fs.writeFileSync(shf, JSON.stringify(shb, null, 2));
+          log("BRIEF", `Hindi ${f} → brief.hi.${f}.json`);
+          editions.push({ brief: shb, file: shf });
+        }
       }
     }
 
@@ -154,6 +166,9 @@ export async function run(o: Options) {
   }
 }
 
+/** Templates whose own 9:16 layout is kept for Shorts/Reels (QA-passed). Override with BRIEF_OWN_VERTICAL=a,b. */
+export const OWN_VERTICAL = ["premiere", "streamer", "trader", "broadcast", "cover"];
+
 async function renderEdition(brief: Brief, root: string, images: Record<string, ResolvedImage>, credits: string[], o: Options, st: RunState): Promise<string> {
   const fmt = brief.format || "long";
   const vertical = fmt === "short" || fmt === "reel";
@@ -163,11 +178,14 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
   const dir = path.join(root, ed);
   const size = vertical ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
   if (vertical) {
-    // templates declare 9:16 support by handling K.VERTICAL; others hand over to the shared vertical template
+    // Shorts / Reels run on the shared 9:16 engine ("vertical": safe zones, karaoke captions, mascot pod), dressed
+    // in the source template's skin. Only templates whose own 9:16 layout passed QA keep it (OWN_VERTICAL).
+    const own = (process.env.BRIEF_OWN_VERTICAL || OWN_VERTICAL.join(",")).split(",").map((x) => x.trim());
     const tf = path.join(TEMPLATE_DIR, "themes", brief.theme.template, "theme.js");
-    if (!fs.existsSync(tf) || !fs.readFileSync(tf, "utf-8").includes("K.VERTICAL")) {
-      log("TEMPLATE", `"${brief.theme.template}" has no 9:16 layout; using "vertical" in its colours`);
-      brief.theme = { ...brief.theme, template: "vertical" };
+    const hasOwn = fs.existsSync(tf) && fs.readFileSync(tf, "utf-8").includes("K.VERTICAL");
+    if (brief.theme.template !== "vertical" && !(hasOwn && own.includes(brief.theme.template))) {
+      log("TEMPLATE", `9:16 on the shared vertical engine in the "${brief.theme.template}" skin`);
+      brief.theme = { ...brief.theme, skin: brief.theme.template, template: "vertical" };
     }
   }
   fs.mkdirSync(dir, { recursive: true });
@@ -178,17 +196,19 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const voice = o.voices[lang];
     const lines = allLines(brief);
     log("VOICE", `[${ed}] ${lines.length} lines with ${voice}`);
-    const rate = vertical ? o.rates[`${ed}-short`] || "+12%" : o.rates[lang];
-    const clips = synthesize(lines, path.join(dir, "voice"), voice, rate);
+    const prof = VOICE_PROFILES[lang] || VOICE_PROFILES.en;
+    const base = vertical ? o.rates[`${lang}-short`] || `+${prof.short}%` : o.rates[lang] || `${prof.long >= 0 ? "+" : ""}${prof.long}%`;
+    const clips = synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause });
     st.stage(`voice:${ed}`, "done", { lines: lines.length });
 
     let tl = buildTimeline(brief, clips, o.fps);
     if (vertical) {
       // never longer than the target (+ a little air), and never over 90 s
       const limit = Math.min(MAX_SHORT, (brief.length || 45) + 4);
+      const bfile = lang === "en" ? `brief.${fmt}.json` : `brief.${lang}.${fmt}.json`;
       while (tl.duration > limit && trimShort(brief)) tl = buildTimeline(brief, clips, o.fps);
-      if (tl.duration > MAX_SHORT) throw new Error(`${fmt} is ${tl.duration.toFixed(0)}s, over the ${MAX_SHORT}s limit; shorten the lines in brief.${fmt}.json`);
-      fs.writeFileSync(path.join(root, `brief.${fmt}.json`), JSON.stringify(brief, null, 2));
+      if (tl.duration > MAX_SHORT) throw new Error(`${fmt} is ${tl.duration.toFixed(0)}s, over the ${MAX_SHORT}s limit; shorten the lines in ${bfile}`);
+      fs.writeFileSync(path.join(root, bfile), JSON.stringify(brief, null, 2));
     }
     fs.writeFileSync(path.join(dir, "timeline.json"), JSON.stringify(tl, null, 2));
     log("TIMELINE", `[${ed}] ${tl.duration.toFixed(1)}s, template "${brief.theme.template}"`);
@@ -230,9 +250,38 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     // the moment the prompt is fully typed and the button gets pressed (long prompts used to run under the button)
     const typed = (B.workspace?.typing || []).slice(-1)[0];
     if (typed) probes.push(+(typed + 0.05).toFixed(2), +(typed + 0.6).toFixed(2));
-    const { cues, qa } = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
+    let { cues, qa } = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
+    let nIssues = qa.reduce((a, x) => a + x.issues.length, 0);
+    // No overlaps, no clipped text: when the layout check finds problems, re-roll the visual style of this video
+    // (positions, grid, frames, density, type scale; never the words, order or voice) and keep the cleanest look.
+    const retries = Number(process.env.BRIEF_QA_RETRIES ?? 2);
+    if (nIssues && brief.style && retries > 0) {
+      const original = brief.style;
+      let best = { style: original, n: nIssues, cues, qa };
+      for (let k = 1; k <= retries && best.n > 0; k++) {
+        brief.style = makeStyle(`${original.seed}|qa${k}`, brief.theme?.accent || "#2258e5");
+        // keep the section transitions of the story; only the look is re-rolled
+        writeProject(dir, brief, tl, "audio.m4a", images, root);
+        const r = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
+        const n = r.qa.reduce((a, x) => a + x.issues.length, 0);
+        log("CHECK", `[${ed}] re-rolled look ${brief.style.variant}: ${n} issue(s) (was ${best.n})`);
+        if (n < best.n) best = { style: brief.style, n, cues: r.cues, qa: r.qa };
+      }
+      if (brief.style !== best.style) {
+        brief.style = best.style;
+        writeProject(dir, brief, tl, "audio.m4a", images, root);
+        // stills belong to the kept look
+        const r = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
+        best = { ...best, cues: r.cues, qa: r.qa, n: r.qa.reduce((a, x) => a + x.issues.length, 0) };
+      }
+      ({ cues, qa } = best);
+      nIssues = best.n;
+      if (brief.style !== original) {
+        const bf = !vertical ? (lang === "en" ? "brief.json" : `brief.${lang}.json`) : lang === "en" ? `brief.${fmt}.json` : `brief.${lang}.${fmt}.json`;
+        fs.writeFileSync(path.join(root, bf), JSON.stringify(brief, null, 2));
+      }
+    }
     fs.writeFileSync(path.join(dir, "qa.json"), JSON.stringify(qa, null, 2));
-    const nIssues = qa.reduce((a, x) => a + x.issues.length, 0);
     if (nIssues)
       st.need({ id: `layout:${ed}`, kind: "review", severity: "optional", lang, file: `${ed}/qa.json`, message: `LAYOUT CHECK: ${nIssues} possible text overlap/clipping spots; see ${ed}/qa.json and the matching stills` });
     st.stage(`check:${ed}`, "done", { stills: stills.length, layoutIssues: nIssues });
@@ -242,7 +291,9 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const audio = path.join(dir, "audio.m4a");
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
     const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
-    mixAudio(tl, cues, work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt });
+    const reactions = soundDesign(brief, tl, cues, { level: o.sfx ? "full" : "off", music: !!o.music });
+    fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions }, null, 1));
+    mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt });
     st.stage(`audio:${ed}`, "done");
 
     // publishing kit: thumbnail + title/description/tags

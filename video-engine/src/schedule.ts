@@ -54,7 +54,11 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
       const tl: TimedLine = { id: l.id, start: tokens[0]?.s ?? t, end: speechEnd, clipStart: +t.toFixed(3), file: c.file, tokens };
       if (l.marks) tl.marks = l.marks.map((m) => ({ key: m.key, at: findPhrase(c.tokens, m.phrase) }));
       timed.push(tl);
-      t = speechEnd + (i === 0 ? gapAfterFirst : gap);
+      // inside one speech group the narrator's own pause is kept (continuous read); a scene beat
+      // (title gap, the silence before a twist) is never shortened
+      const natural = c.pause;
+      const planned = i === 0 ? gapAfterFirst : gap;
+      t = speechEnd + (natural !== undefined ? (i === 0 ? Math.max(natural, planned) : natural) : planned);
     });
     return { timed, end: timed.length ? timed[timed.length - 1].end : at };
   };

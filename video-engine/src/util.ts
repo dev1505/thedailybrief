@@ -16,7 +16,13 @@ function findBin(name: string): string {
 
 export const FFMPEG = process.env.FFMPEG_BIN || findBin("ffmpeg");
 export const FFPROBE = process.env.FFPROBE_BIN || findBin("ffprobe");
-export const CHROME = process.env.CHROME_BIN || "google-chrome";
+/** Chrome/Chromium: $CHROME_BIN, else the first browser found on PATH. */
+export const CHROME =
+  process.env.CHROME_BIN ||
+  ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"].find((b) =>
+    (process.env.PATH || "").split(":").some((d) => d && fs.existsSync(path.join(d, b)))
+  ) ||
+  "google-chrome";
 
 export const PYTHON = fs.existsSync(path.join(ENGINE_ROOT, ".venv", "bin", "python"))
   ? path.join(ENGINE_ROOT, ".venv", "bin", "python")

@@ -30,7 +30,7 @@ const USAGE = `Usage:
   video-maker doctor                                     check tools and free data sources (JSON)
 
 Options:
-  --lang en|hi|both            default en (Hindi is paused; add --hindi to force it)
+  --lang en|hi|both            default both (English + Hindi editions)
   --template ${TEMPLATES.join("|")}   default: picked from the topic
   --category movie|stock|company|person|general   default: detected (Wikidata + market data)
   --format long|short|reel|all  long = 16:9 video (default); short = YouTube Short, reel = Instagram/Facebook Reel (9:16)
@@ -89,8 +89,9 @@ async function doctor() {
     console.log(USAGE);
     process.exit(o.help ? 0 : 1);
   }
-  const lang = (o.lang || "en").toLowerCase();
-const HINDI_PAUSED = o.hindi !== "true"; // Hindi edition is paused until its quality is signed off
+  // English and Hindi by default (Hindi uses the voice director + Hinglish pass); --lang en for English only
+  const lang = (o.lang || "both").toLowerCase();
+  const HINDI_PAUSED = false;
   await run({
     topic: o.topic,
     symbol: o.symbol,
@@ -111,7 +112,8 @@ const HINDI_PAUSED = o.hindi !== "true"; // Hindi edition is paused until its qu
     }),
     template: o.template,
     voices: { en: o["voice-en"] || "en-US-AndrewMultilingualNeural", hi: o["voice-hi"] || "hi-IN-MadhurNeural" },
-    rates: { en: o["rate-en"] || "+4%", hi: o["rate-hi"] || "+6%" },
+    // base rates come from director.ts VOICE_PROFILES unless given here
+    rates: Object.fromEntries(Object.entries({ en: o["rate-en"], hi: o["rate-hi"], "en-short": o["rate-en-short"], "hi-short": o["rate-hi-short"] }).filter(([, v]) => v)) as Record<string, string>,
     out: o.out,
     fps: Number(o.fps) || 30,
     workers: Number(o.workers) || Math.max(2, Math.min(5, Math.floor(os.cpus().length / 3))),

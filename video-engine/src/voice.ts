@@ -1,7 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { mediaDuration, py } from "./util.js";
-import { Line } from "./brief.js";
+import { Brief, Line } from "./brief.js";
+import { directVoice, VoiceGroup } from "./director.js";
 
 export interface Token {
   w: string; // display word
@@ -15,6 +16,7 @@ export interface Clip {
   file: string;
   duration: number;
   tokens: Token[];
+  pause?: number; // natural pause the narrator took after this line (same speech group only)
 }
 
 /** Split markup text into display tokens; **phrase** marks emphasis. */
@@ -91,29 +93,44 @@ function align(tokens: Array<{ w: string; em: boolean }>, words: Array<{ text: s
   return res.map(({ w, s, e, em }) => ({ w, s: +s.toFixed(3), e: +e.toFixed(3), em }));
 }
 
-export function synthesize(lines: Line[], outDir: string, voice: string, rate: string): Map<string, Clip> {
+export interface VoiceOpts {
+  voice: string;
+  rate: string; // base rate for the edition, e.g. "+0%"
+  lang: string;
+  provider?: string; // "edge" (default); see python/tts.py PROVIDERS
+  maxPause?: number;
+}
+
+const ENGINE_VERSION = 2; // bump when synthesis changes so cached clips are redone
+
+/**
+ * Speak the edition. Lines are grouped and prosody-directed by director.ts, spoken per group, and cut back into
+ * one clip per line. Unchanged groups are reused from voice/cache.json.
+ */
+export function synthesize(brief: Brief, lines: Line[], outDir: string, o: VoiceOpts): Map<string, Clip> {
   fs.mkdirSync(outDir, { recursive: true });
+  const provider = o.provider || process.env.TTS_PROVIDER || "edge";
   const toks = new Map(lines.map((l) => [l.id, tokenize(l.text)]));
-  const spoken = (id: string) => toks.get(id)!.map((t) => t.w).join(" ");
-  // Reuse narration for lines whose text, voice and rate did not change.
+  const groups = directVoice(brief, lines, o.lang, o.rate);
+  const sig = (g: VoiceGroup) => JSON.stringify([ENGINE_VERSION, provider, o.voice, g.rate, g.pitch, g.volume, g.lines]);
   const cacheFile = path.join(outDir, "cache.json");
-  const cache: Record<string, { text: string; voice: string; rate: string; file: string; words: Array<{ text: string; start: number; end: number }> }> =
-    fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, "utf-8")) : {};
-  const todo = lines.filter((l) => {
+  type Entry = { sig: string; file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null };
+  let cache: Record<string, Entry> = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, "utf-8")) : {};
+  const todo = groups.filter((g) => g.lines.some((l) => {
     const c = cache[l.id];
-    return !(c && c.text === spoken(l.id) && c.voice === voice && c.rate === rate && fs.existsSync(c.file));
-  });
+    return !(c && c.sig === sig(g) && fs.existsSync(c.file));
+  }));
   if (todo.length) {
-    const payload = { voice, rate, pitch: "+0Hz", outDir, lines: todo.map((l) => ({ id: l.id, text: spoken(l.id) })) };
-    const out = py<Record<string, { file: string; words: Array<{ text: string; start: number; end: number }> }>>("tts.py", payload, 15 * 60 * 1000);
-    for (const l of todo) cache[l.id] = { text: spoken(l.id), voice, rate, file: out[l.id].file, words: out[l.id].words };
+    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.6, concurrency: 3, groups: todo };
+    const out = py<Record<string, { file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null }>>("tts.py", payload, 20 * 60 * 1000);
+    for (const g of todo) for (const l of g.lines) cache[l.id] = { sig: sig(g), ...out[l.id] };
     fs.writeFileSync(cacheFile, JSON.stringify(cache, null, 1));
   }
   const clips = new Map<string, Clip>();
   for (const l of lines) {
-    const o = cache[l.id];
-    const duration = mediaDuration(o.file);
-    clips.set(l.id, { id: l.id, file: o.file, duration, tokens: align(toks.get(l.id)!, o.words, duration) });
+    const c = cache[l.id];
+    const duration = mediaDuration(c.file);
+    clips.set(l.id, { id: l.id, file: c.file, duration, tokens: align(toks.get(l.id)!, c.words, duration), pause: c.pause ?? undefined });
   }
   return clips;
 }

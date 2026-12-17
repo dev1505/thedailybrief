@@ -40,6 +40,17 @@
   rs.setProperty("--acc-deep", css(mix(ACC, [0, 0, 0], 0.55)));
   rs.setProperty("--acc-rgb", ACC.join(","));
 
+  /* ---------- skin: the look of the template this video came from (see SKINS in theme.css) ---------- */
+  const SKIN_OF = {
+    comic: "paper", magazine: "paper", canvas: "paper", timeline: "paper", dossier: "paper",
+    newsroom: "broadcast", broadcast: "broadcast", arena: "broadcast",
+    terminal: "terminal", trader: "terminal",
+    aurora: "glass", keynote: "glass", deck: "glass", workspace: "glass", expo: "glass", social: "glass", cover: "glass",
+    atlas: "neon", premiere: "neon", streamer: "neon",
+  };
+  const SKIN = (B.theme && B.theme.skin && SKIN_OF[B.theme.skin]) || K.pick("skin", ["neon", "glass", "broadcast", "paper", "terminal"]);
+  document.documentElement.classList.add("skin-" + SKIN);
+
   const pick = (...slots) => slots.find((k) => k && IMG[k]) || null;
   const place = (el, x, y, w, hh) => {
     if (x != null) el.style.left = Math.round(x) + "px";
@@ -270,7 +281,7 @@
   const L1 = HK.lines[0];
   const L2 = HK.lines[1];
   const L3 = HK.lines[2];
-  const headBox = place(h("div", "vt-head", hk), X0 + 10, 262, VW - 20, 600);
+  const headBox = place(h("div", "vt-head", hk), X0 + 10, 330, VW - 20, 530); // below the chip (232–302)
   const headIn = h("div", "vt-head-in", headBox);
   const headHl = h("div", "vt-head-hl see-through", headIn);
   const headSpans = L1 ? words(headIn, L1, "vt-hw") : [];
@@ -761,7 +772,7 @@
     const drv = (v.drivers || []).slice(0, 3);
     const o = { backdrop: pick("driver-0", "driver-1", "topic", "story"), reveal: {}, fits: [], bursts: [] };
     const cards = drv.map((dv, k) => {
-      const slot = IMG[`driver-${k}`] ? `driver-${k}` : null;
+      const slot = K.anySlot(`driver-${k}`, k + 1); // always a picture (falls back to another of this run)
       const ih = slot ? clamp(VW / K.imageAR(slot), 280, 390) : 0;
       const bodyH = 310;
       const chh = ih + bodyH;
@@ -977,7 +988,7 @@
   await K.ready();
   K.setRoot(stage);
 
-  K.fit(headIn, { min: 54, max: 124, maxH: 600 });
+  K.fit(headIn, { min: 54, max: 124, maxH: 530 });
   if (stk) {
     K.fit(stkBig, { min: 40, max: 112, maxH: 112, maxW: 360 });
     K.fit(stkSmall, { min: 16, max: 26, maxH: 36, maxW: 360 });
@@ -1031,6 +1042,14 @@
     const nb = blocks[blocks.indexOf(b) + 1];
     if (nb) set(sc, { visibility: "hidden" }, nb.start + (nb === OU ? 0.4 : 0.3));
   });
+  // hard cut-off: a scene is display:none outside its block (children cannot override that, unlike visibility),
+  // so nothing from an earlier beat can ever sit under the next one
+  const sceneWin = scenes.map((sc) => {
+    const b = blockOf(sc);
+    const nb = blocks[blocks.indexOf(b) + 1];
+    return { sc, a: sc === hk ? -1 : b.start, z: nb ? nb.start + (nb === OU ? 0.4 : 0.3) : 1e9 };
+  });
+  hook((t) => sceneWin.forEach((w) => (w.sc.style.display = t >= w.a && t < w.z ? "" : "none")));
   const chips = [[hookChip, HK], ...beats.map((bt) => [bt.chip, bt.blk]), [outChip, OU]];
   chips.forEach(([c, b], k) => {
     set(c.c, { visibility: "hidden" }, 0);
@@ -1057,6 +1076,31 @@
   mwrap.style.transformOrigin = `${POD.x}px ${POD.y}px`;
   anim(mwrap, [{ scale: 0.2, rotate: "-40deg" }, { scale: 1.25, rotate: "8deg", offset: 0.6 }, { scale: 1, rotate: "0deg" }], 0.18, 0.6, { ease: "out" });
   react(0.62, "wow", true);
+
+  /* ---------- the host travels: a new spot in its band every beat (never into the caption or the safe edges) ----
+   * The pod band (y ≈ 1350–1690) belongs to the host, so moving left/right/centre with a hop can never cover text.
+   * Spots are seeded per video; the twist gets a spin, the outro brings the host back to the centre. */
+  {
+    const SPOTS = [250, CX, 800];
+    const r = rand(K.S.seed ^ 0x51ed);
+    let cur = CX;
+    const travel = (t, x, o = {}) => {
+      if (Math.abs(x - cur) < 4) return;
+      const dur = o.dur ?? 0.55;
+      host.place(t, dur, x, POD.y, 1, "inOut");
+      anim(pod, [{ translate: `${x - CX}px 0px` }], t, dur, { ease: "inOut", fill: "forwards" });
+      host.hop(t + dur * 0.15);
+      cur = x;
+    };
+    beats.forEach((bt, i) => {
+      const twist = bt.s && bt.s.kind === "twist";
+      let x = SPOTS[Math.floor(r() * SPOTS.length)];
+      if (x === cur) x = SPOTS[(SPOTS.indexOf(x) + 1 + (r() < 0.5 ? 0 : 1)) % SPOTS.length];
+      travel(bt.blk.start + 0.35, twist ? CX : x);
+      if (twist) anim(host.el, [{ rotate: "0deg" }, { rotate: "360deg" }], bt.blk.start + 0.95, 0.7, { ease: "inOut" });
+    });
+    travel(OU.start + 0.05, CX, { dur: 0.45 });
+  }
 
   /* ---------- captions ---------- */
   caps.sort((a, b) => a.tIn - b.tIn);
@@ -1087,7 +1131,9 @@
   if (L1) {
     headSpans.forEach((sp, i) => {
       const tk = L1.tokens[i];
-      anim(sp, [{ opacity: 0, scale: 2.3, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], tk.s - 0.06, 0.2, { ease: "out" });
+      // slam-in size scales down for long hooks so a word mid-slam never leaves the frame
+      const slam = headSpans.length > 8 ? 1.3 : 1.5;
+      anim(sp, [{ opacity: 0, scale: slam, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], tk.s - 0.06, 0.2, { ease: "out" });
       if (tk.em) cue(tk.s, "pop", 0.4);
     });
     glide(headHl, headSpans, L1.tokens, L1.start - 0.1, L2 ? L2.start - 0.25 : HK.end, [10, 0]);

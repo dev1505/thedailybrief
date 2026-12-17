@@ -26,6 +26,8 @@ class Line(BaseModel):
     id: str = Field(min_length=1)
     text: str = Field(min_length=2, max_length=600)
     cue: Optional[str] = None
+    say: Optional[str] = None  # spoken form when it differs from the displayed text
+    mood: Optional[Literal["hook", "body", "punch", "twist", "tease", "cta"]] = None  # delivery override
     marks: Optional[List[Mark]] = None
 
     @field_validator("text")
@@ -55,6 +57,7 @@ class Theme(BaseModel):
     accent: str = Field(pattern=HEX)
     accentInk: str = Field(pattern=HEX)
     category: str
+    skin: Optional[str] = None  # Shorts/Reels: source template whose look the shared vertical engine wears
 
 
 class ImageSlot(BaseModel):
@@ -108,7 +111,7 @@ class Brief(BaseModel):
                     raise ValueError(f"{name} needs at least one line in a long video")
             if len(self.sections) < 3:
                 raise ValueError("a long video needs at least 3 sections")
-        elif self.format == "reel" and not any("follow" in l.text.lower() for l in self.outro):
+        elif self.format == "reel" and not any("follow" in l.text.lower() or "फॉलो" in l.text for l in self.outro):
             raise ValueError("a reel's call to action must ask viewers to follow")
         dup = {i for i in ids if ids.count(i) > 1}
         if dup:

@@ -20,8 +20,25 @@ const SFX: Record<string, string> = {
   boom: "aevalsrc='0.9*sin(2*PI*(58-20*t)*t)*exp(-5*t)+0.25*(random(0)*2-1)*exp(-40*t)':d=0.9,lowpass=f=900",
   morph: "aevalsrc='0.16*sin(2*PI*(700+900*t)*t)*exp(-9*t)+0.08*sin(2*PI*(1400+1800*t)*t)*exp(-12*t)':d=0.35",
   riser: "aevalsrc='0.22*(random(0)*2-1)*(t/0.9)*(t/0.9)':d=0.9,bandpass=f=2200:w=2600",
+  /* reaction sounds (sound design layer, see sounddesign.ts) */
+  // deep "meme boom" hit with a short sub tail: punchlines, the cold-open reveal
+  bass: "aevalsrc='0.95*sin(2*PI*(72-34*t)*t)*exp(-3.2*t)+0.35*sin(2*PI*(144-60*t)*t)*exp(-7*t)+0.2*(random(0)*2-1)*exp(-60*t)':d=1.1,lowpass=f=700",
+  // record scratch: "wait, what?" right before a twist
+  scratch: "aevalsrc='0.45*(random(0)*2-1)*sin(2*PI*(9+14*t)*t)*exp(-2.5*t)':d=0.42,bandpass=f=1300:w=1800",
+  // bright notification ding: facts and numbers landing
+  ding: "aevalsrc='0.3*(sin(2*PI*1318.5*t)+0.6*sin(2*PI*1975.5*t))*exp(-7*t)':d=0.6",
+  // two-bell cash register: money, prices, box office
+  cash: "aevalsrc='0.28*(sin(2*PI*2093*t)*exp(-9*t)+0.8*sin(2*PI*2637*(t-0.09))*exp(-8*(t-0.09))*gte(t,0.09))+0.25*(random(0)*2-1)*exp(-80*t)':d=0.7,highpass=f=500",
+  // camera shutter: pictures and portraits snapping in
+  shutter: "aevalsrc='0.6*(random(0)*2-1)*(exp(-90*t)+0.7*exp(-90*abs(t-0.07))*gte(t,0.06))':d=0.16,bandpass=f=3000:w=4000",
+  // digital glitch: tech, warnings, "error" moments
+  glitch: "aevalsrc='0.35*sgn(sin(2*PI*(180+900*floor(t*30)/30)*t))*exp(-6*t)':d=0.3,lowpass=f=5000",
+  // short upward swoosh: "up next" teasers
+  swoosh: "aevalsrc='0.4*(random(0)*2-1)*sin(PI*t/0.38)':d=0.38,bandpass=f=1600:w=2600,highpass=f=300",
+  // soft heartbeat thump pair: suspense
+  thump: "aevalsrc='0.9*sin(2*PI*52*t)*(exp(-22*t)+0.65*exp(-22*(t-0.24))*gte(t,0.24))':d=0.6,lowpass=f=200",
 };
-const SFX_GAIN: Record<string, number> = { boom: 0.75, morph: 0.3, riser: 0.3, key: 0.32, click: 0.5, enter: 0.45, whoosh: 0.32, pop: 0.28, tick: 0.3, blip: 0.22, chime: 0.35, rise: 0.25 };
+const SFX_GAIN: Record<string, number> = { bass: 0.55, scratch: 0.32, ding: 0.26, cash: 0.28, shutter: 0.3, glitch: 0.22, swoosh: 0.3, thump: 0.5,  boom: 0.75, morph: 0.3, riser: 0.3, key: 0.32, click: 0.5, enter: 0.45, whoosh: 0.32, pop: 0.28, tick: 0.3, blip: 0.22, chime: 0.35, rise: 0.25 };
 
 function decode(file: string): Float32Array {
   const r = spawnSync(FFMPEG, ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1024 * 1024 * 1024 });
@@ -95,10 +112,42 @@ function synthBed(n: number, tl: Timeline, twistAt?: number): Float32Array {
   return out;
 }
 
+/**
+ * Broadcast voice chain (see the audio skill): low-cut rumble, a little chest warmth, presence for clarity on
+ * phone speakers, tame sibilance, gentle 2.5:1 compression so quiet words are not lost under the music.
+ * Deliberately subtle: neural voices are already clean, this only makes them sit forward like a studio read.
+ */
+export const VOICE_CHAIN = [
+  "highpass=f=70",
+  "equalizer=f=180:t=q:w=1.0:g=1.5",
+  "equalizer=f=3200:t=q:w=1.2:g=2.0",
+  "equalizer=f=9000:t=q:w=1.5:g=-1.0",
+  "deesser=i=0.3:m=0.5:f=0.5",
+  "acompressor=threshold=0.1:ratio=2.5:attack=8:release=140:makeup=1.5:knee=4",
+].join(",");
+
+/** Loudness target: -14 LUFS integrated, true peak -1 dBTP (YouTube, Shorts, Reels, TikTok). */
+export const LOUDNESS = { I: -14, TP: -1.0, LRA: 9 };
+
+function processF32(buf: Float32Array, filter: string, workDir: string, name: string): Float32Array {
+  const a = path.join(workDir, `${name}.in.f32`);
+  const b = path.join(workDir, `${name}.out.f32`);
+  fs.writeFileSync(a, Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength));
+  sh(FFMPEG, ["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", a, "-af", filter, "-f", "f32le", "-ar", String(RATE), "-ac", "1", b]);
+  const r = fs.readFileSync(b);
+  fs.unlinkSync(a);
+  fs.unlinkSync(b);
+  const out = new Float32Array(buf.length);
+  out.set(new Float32Array(r.buffer, r.byteOffset, Math.min(buf.length, Math.floor(r.byteLength / 4))));
+  return out;
+}
+
 export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number }) {
   const n = Math.ceil(tl.duration * RATE) + RATE;
   const voice = new Float32Array(n);
   for (const b of Object.values(tl.blocks)) for (const l of b.lines) addAt(voice, decode(l.file), l.clipStart, 1);
+  const voiced = processF32(voice, VOICE_CHAIN, workDir, "voice");
+  voice.set(voiced);
 
   const fx = new Float32Array(n);
   if (opts.sfx) {
@@ -122,8 +171,9 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
   // Duck sound effects and music under the voice.
   const env = new Float32Array(n);
   let e = 0;
-  const att = Math.exp(-1 / (0.01 * RATE));
-  const rel = Math.exp(-1 / (0.35 * RATE));
+  // sidechain-style ducking: ~50 ms attack, ~300 ms release (smooth, no pumping)
+  const att = Math.exp(-1 / (0.05 * RATE));
+  const rel = Math.exp(-1 / (0.3 * RATE));
   for (let i = 0; i < n; i++) {
     const a = Math.abs(voice[i]);
     e = a > e ? att * e + (1 - att) * a : rel * e + (1 - rel) * a;
@@ -143,9 +193,14 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
 
   const raw = path.join(workDir, "mix.f32");
   fs.writeFileSync(raw, Buffer.from(mix.buffer, 0, Math.ceil(tl.duration * RATE) * 4));
-  sh(FFMPEG, [
-    "-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", raw,
-    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", outFile,
-  ]);
+  // loudness: measure, apply the exact gain to reach the target, then a look-ahead limiter catches the peaks.
+  // (loudnorm's own second pass silently falls back to "dynamic" mode, which pumps and misses the target.)
+  const m = spawnSync(FFMPEG, ["-hide_banner", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", raw, "-af", "loudnorm=print_format=json", "-f", "null", "-"], { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+  const js = (m.stderr || "").match(/\{[^{}]*"input_i"[^{}]*\}/);
+  const measured = js ? parseFloat(JSON.parse(js[0]).input_i) : NaN;
+  const gain = Number.isFinite(measured) ? Math.max(-20, Math.min(24, LOUDNESS.I - measured + 0.6)) : 0;
+  const limit = Math.pow(10, (LOUDNESS.TP - 0.5) / 20).toFixed(3);
+  const af = `volume=${gain.toFixed(2)}dB,alimiter=limit=${limit}:attack=4:release=80:level=false,aresample=48000`;
+  sh(FFMPEG, ["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", raw, "-af", af, "-ac", "2", "-c:a", "aac", "-b:a", "192k", outFile]);
   fs.unlinkSync(raw);
 }

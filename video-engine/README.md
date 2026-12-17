@@ -30,7 +30,7 @@ Options: `--format long|short|reel|all` (default long), `--length 30|45|60|90` (
 `--category movie|stock|company|person|general` (default: detected from Wikidata + market data),
 `--template <name>`, `--symbol TICKER|none`, `--research research.json` (rewrite the brief without fetching), `--no-music`, `--out <folder>`, `--preview-only` (no video; open
 `en/index.html`), `--no-images`, `--refresh-images`, `--allow-web-images` (draft only), `--no-sfx`,
-`--music file.mp3`, `--workers 5`, `--json`. Hindi is paused (`--lang hi --hindi` forces it).
+`--music file.mp3`, `--workers 5`, `--json`, `--lang en|hi|both` (default both: English + Hindi editions).
 
 ## Output folder
 
@@ -114,7 +114,24 @@ any template can always be chosen with `--template`.
 | brief | rule-based writer: clusters stories, finds recurring names, writes every line with attribution |
 | pictures | your files → Openverse / Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA) with topic/context filters |
 | check | Pydantic schema (`python/schema.py`) + in-page layout QA |
-| voice | edge-tts with word timings (cached per line) |
-| audio | narration + locally generated interface sounds, loudness normalised |
+| voice | voice director (moods, prosody, paragraph groups, ear punctuation) → edge-tts 96 kbps with word timings, cut per line in the pauses (cached per paragraph) |
+| audio | broadcast voice chain, reaction sounds on word timestamps, ducked score, −14 LUFS |
 | video | headless Chrome, parallel workers, H.264/AAC |
 | publish | title (≤100), description with chapters, sources and picture credits, tags (≤500 chars), thumbnail |
+
+## Skills (for Claude Code and other agents)
+
+`.claude/skills/` at the repo root:
+- `daily-brief-producer` — watcher runbook: topic → draft → pictures → render → QA → upload kit (EN + HI, long/Short/Reel).
+- `video-audio` — voice director, TTS providers (how to swap the library), reaction sounds, mastering, Hindi rules.
+- `video-templates` — genre templates, per-video variation, the shared 9:16 engine and skins, the mascot director, layout rules.
+
+## Shorts / Reels
+
+All 9:16 editions run on the shared `vertical` engine (2026 safe zones, karaoke captions, the host's band) in the
+skin of the source template (paper, broadcast, terminal, glass, neon); `premiere`, `streamer`, `trader`,
+`broadcast` and `cover` keep their own QA-passed 9:16 layouts (`BRIEF_OWN_VERTICAL` to change). Hindi Shorts/Reels
+are made from the same beats (`brief.hi.short.json`, `brief.hi.reel.json`).
+
+When the layout check finds overlapping or clipped text, the look of the video is re-rolled (up to
+`BRIEF_QA_RETRIES`, default 2) and the cleanest version is kept.

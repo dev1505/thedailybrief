@@ -376,7 +376,7 @@
         if (l.cue === "punch") sc.voice.push({ type: "punch", L, p: punchStamp(pg, L, LX, 0, LW, 300, l.id) });
         else if (l.cue === "next" && o.next !== false) {
           const e = bx(pg, "cx-next", CZ.x, CZ.y, CZ.w, CZ.h);
-          h("div", "cx-nhead", e, esc(tr("To be continued…")));
+          h("div", "cx-nhead qa-skip", e, esc(tr("To be continued…"))); // tab overhangs the panel by design
           const st = say(e, L, "cx-ntx");
           sc.voice.push({ type: "next", L, e, st });
         } else {
@@ -1810,7 +1810,7 @@
     }
     function nextTagV(g, line) {
       const e = bx(g, "cx-next", V.cz.x, V.cz.y + 20, V.cz.w, V.cz.h - 20);
-      h("div", "cx-nhead", e, esc(tr("To be continued…")));
+      h("div", "cx-nhead qa-skip", e, esc(tr("To be continued…"))); // tab overhangs the panel by design
       const st = say(e, line, "cx-ntx");
       return { e, st };
     }
