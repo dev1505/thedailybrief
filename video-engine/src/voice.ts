@@ -157,9 +157,13 @@ export const EN_VOICES: Record<string, { provider: string; voice: string; note: 
   christopher: { provider: "edge", voice: "en-US-ChristopherNeural", note: "edge" },
 };
 const LOCAL_VOICE_DIR = process.env.BRIEF_VOICE_DIR || path.join(process.env.HOME || "", ".local", "share", "daily-brief", "english-voice");
+/** The python of the local voice venv: BRIEF_TTS_PYTHON, the setup-english-voice.sh venv, or the older tts-eval venv. */
+export function localVoicePython(): string | undefined {
+  return [process.env.BRIEF_TTS_PYTHON, path.join(LOCAL_VOICE_DIR, "venv", "bin", "python"), path.join(process.env.HOME || "", ".cache", "tts-eval", "venv", "bin", "python")].find((p) => !!p && fs.existsSync(p));
+}
 /** Is a local English voice installed (./setup-english-voice.sh, or BRIEF_TTS_PYTHON)? */
 export function localVoiceReady(): boolean {
-  return [process.env.BRIEF_TTS_PYTHON, path.join(LOCAL_VOICE_DIR, "venv", "bin", "python"), path.join(process.env.HOME || "", ".cache", "tts-eval", "venv", "bin", "python")].some((p) => !!p && fs.existsSync(p));
+  return !!localVoicePython();
 }
 
 /** Engine + voice for a language. TTS_PROVIDER / TTS_PROVIDER_HI force an engine. */
@@ -179,11 +183,15 @@ export function resolveVoice(lang: string, asked?: string): { provider: string; 
 
 /** The line for the description credits, when the voice licence asks for one. */
 export function voiceCredit(dir: string): string | null {
+  const file = path.join(dir, "provider.json");
+  if (!fs.existsSync(file)) return null;
   try {
-    const v = JSON.parse(fs.readFileSync(path.join(dir, "provider.json"), "utf-8"));
+    const v = JSON.parse(fs.readFileSync(file, "utf-8"));
     if (v.provider === "pocket") return "Voice: Kyutai Pocket TTS (CC BY 4.0)";
     if (v.provider === "kokoro") return "Voice: Kokoro-82M (Apache-2.0)";
-  } catch {}
+  } catch (e) {
+    log("WARN", `voice credit: cannot read ${file} (${String((e as Error).message).slice(0, 120)}): no voice credit line`);
+  }
   return null;
 }
 
@@ -193,7 +201,7 @@ export function voiceCredit(dir: string): string | null {
  * (edge when it isn't installed). Hindi does not silently fall back to another voice: without Veena the run stops
  * with the setup hint (TTS_PROVIDER_HI=edge forces the old cloud voice explicitly).
  */
-export function providerFor(lang: string): string {
+function providerFor(lang: string): string {
   if (process.env.TTS_PROVIDER) return process.env.TTS_PROVIDER;
   if (lang === "hi") {
     if (process.env.TTS_PROVIDER_HI) return process.env.TTS_PROVIDER_HI;
@@ -296,7 +304,7 @@ function stretchWords<T extends { file: string; words: Array<{ text: string; sta
  */
 export function checkVoice(lines: Line[], clips: Map<string, Clip>, outDir: string): { ok: boolean; flagged: Array<{ id: string; wer: number; missing: string[]; extra: string[]; repeated: string[] }>; wpm: number } | null {
   if (process.env.BRIEF_VOICE_CHECK === "0") return null;
-  const pyBin = [process.env.BRIEF_TTS_PYTHON, path.join(LOCAL_VOICE_DIR, "venv", "bin", "python"), path.join(process.env.HOME || "", ".cache", "tts-eval", "venv", "bin", "python")].find((p) => !!p && fs.existsSync(p));
+  const pyBin = localVoicePython();
   if (!pyBin) {
     log("WARN", "voice check skipped: no local voice venv with faster-whisper (./setup-english-voice.sh)");
     return null;

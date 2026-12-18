@@ -141,7 +141,7 @@ function strHash(s: string): number {
 }
 
 /** Template + colour follow the topic: brand colour when known, layout picked from what suits the subject. */
-export function pickTheme(topic: string, hasMarket: boolean, text: string, override?: string, cat?: string) {
+function pickTheme(topic: string, hasMarket: boolean, text: string, override?: string, cat?: string) {
   const key = topic.toLowerCase().trim();
   let accent = BRAND[key] || Object.entries(BRAND).find(([k]) => key.includes(k))?.[1] || FALLBACK_ACCENTS[strHash(key) % FALLBACK_ACCENTS.length];
   if (accent === "#000000" || accent === "#101113" || accent === "#3d3d3d") accent = "#2258e5";

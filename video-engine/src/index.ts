@@ -36,7 +36,7 @@ Options:
   --lang en|hi|both            default both (English + Hindi editions)
   --template ${TEMPLATES.join("|")}   default: picked from the topic
   --category movie|stock|company|person|general   default: detected (Wikidata + market data)
-  --format long|short|reel|all  long = 16:9 video (default); short = YouTube Short, reel = Instagram/Facebook Reel (9:16)
+  --format long|short|reel|all  long (or "video") = 16:9 video (default); short = YouTube Short, reel = Instagram/Facebook Reel (9:16)
   --variant <any>               re-roll the look and section order (same template, different video)
   --length 30|45|60|90          target seconds for short/reel (default 45, never over 90)
   --symbol NVDA | RELIANCE.NS | none
@@ -130,6 +130,13 @@ async function doctor() {
   }
   // English and Hindi by default (Hindi uses the voice director + Hinglish pass); --lang en for English only
   const lang = (o.lang || "both").toLowerCase();
+  // "video" is what people naturally type for the 16:9 long video; anything else unknown is a mistake, not a silent default
+  const formats = (o.format || (o.script ? "long,short" : "long")).toLowerCase().replace("all", "long,short,reel").replace(/\bvideo\b/g, "long").split(",").map((x: string) => x.trim()).filter(Boolean);
+  const badFormat = formats.find((f: string) => !["long", "short", "reel"].includes(f));
+  if (badFormat) {
+    console.error(`Unknown --format "${badFormat}". Use long (the 16:9 video), short, reel or all, comma separated.`);
+    process.exit(2);
+  }
   const HINDI_PAUSED = false;
   await run({
     topic: o.topic,
@@ -137,7 +144,7 @@ async function doctor() {
     category: o.category,
     research: o.research,
     variant: o.variant,
-    formats: (o.format || (o.script ? "long,short" : "long")).toLowerCase().replace("all", "long,short,reel").split(",").map((x: string) => x.trim()).filter(Boolean),
+    formats,
     length: o.length ? Number(o.length) : undefined,
     brief: o.brief,
     script: o.script,

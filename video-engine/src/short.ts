@@ -11,7 +11,7 @@ import type { Brief, Line, Section } from "./brief.js";
  */
 
 export type Format = "long" | "short" | "reel";
-export const SHORT_LENGTHS = [30, 45, 60, 90];
+const SHORT_LENGTHS = [30, 45, 60, 90];
 export const MAX_SHORT = 90;
 const WPS = 2.75; // spoken words per second at the shorts voice rate
 const BEAT_OVERHEAD = 1.15; // seconds of lead-in, pauses and exit per beat

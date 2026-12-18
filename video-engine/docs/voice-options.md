@@ -1,10 +1,12 @@
 # English voice: options and switch plan (18 Dec 2026)
 
-**Decision (18 Dec 2026, owner's listening round).** The channel voice is **Kyutai Pocket TTS `jean`**: "most
-natural with proper breaks, continuity and pauses". It runs locally (`./setup-english-voice.sh`), and edge Andrew is the
-automatic fallback. Also kept as options: `ryan` (edge en-GB, "good British accent"), `andrew`, `ava`, `christopher`
-(edge) and `af_heart` (Kokoro, "more on the AI side"). Pick one per video with `--voice-en <name>`. How it works:
-`.claude/skills/video-audio/SKILL.md`. Chatterbox was not chosen; its test model is deleted by the setup script.
+**Decision (18 Dec 2026, owner's listening round, updated).** The channel voice is **edge `ava`**
+(`en-US-AvaMultilingualNeural`), the owner's pick by ear and the code default. If edge fails (offline, rate-limited,
+blocked), the whole edition is re-voiced with local **Kyutai Pocket TTS `jean`** (`./setup-english-voice.sh`; "most
+natural with proper breaks, continuity and pauses"), never two voices in one video. `andrew` is the runner-up and the
+alternative. Also kept as options: `ryan` (edge en-GB, "good British accent"), `christopher` (edge) and `af_heart`
+(Kokoro, "more on the AI side"). Pick one per video with `--voice-en <name>`, or for every run with `BRIEF_VOICE_EN`.
+How it works: `.claude/skills/video-audio/SKILL.md`. Chatterbox was not chosen; its test model is deleted by the setup script.
 
 **Voice before the switch.** It was edge-tts `en-US-AndrewMultilingualNeural` (Microsoft's free cloud voice).
 

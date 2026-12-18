@@ -35,7 +35,7 @@ const PART_HI: Record<string, string> = {
 
 /* Reactions and beats written for a young Hindi audience (exact English line → Hinglish), instead of a literal
  * machine translation ("Ouch." → "आउच।"). Add more here; the audio skill explains the tone. */
-export const REACTIONS_HI: Record<string, string> = {
+const REACTIONS_HI: Record<string, string> = {
   "Ouch.": "उफ़्फ़... ये तो लगी।",
   "That stings.": "ये चुभेगा।",
   "Not the headline they wanted.": "ये वो headline नहीं थी, जो वो चाहते थे।",

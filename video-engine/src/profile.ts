@@ -80,7 +80,7 @@ function qty(e: Entity, p: string): { amount: number; unit: string } | undefined
   return dated[0] || vals.sort((a, b) => b.amount - a.amount)[0];
 }
 
-export function bigMoney(n: number, sym = "$"): string {
+function bigMoney(n: number, sym = "$"): string {
   if (n >= 1e12) return `${sym}${(n / 1e12).toFixed(n >= 1e13 ? 0 : 1)} trillion`;
   if (n >= 1e9) return `${sym}${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)} billion`;
   if (n >= 1e6) return `${sym}${Math.round(n / 1e6)} million`;
@@ -90,7 +90,7 @@ export function bigCount(n: number): string {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")} million`;
   return Math.round(n).toLocaleString("en-US");
 }
-export function fmtDate(iso: string, precision = 11): string {
+function fmtDate(iso: string, precision = 11): string {
   const d = new Date(iso + "T12:00:00Z");
   if (isNaN(d.getTime())) return iso.slice(0, 4);
   if (precision <= 9) return String(d.getUTCFullYear());

@@ -117,7 +117,7 @@ function synthBed(n: number, tl: Timeline, twistAt?: number): Float32Array {
  * phone speakers, tame sibilance, gentle 2.5:1 compression so quiet words are not lost under the music.
  * Deliberately subtle: neural voices are already clean, this only makes them sit forward like a studio read.
  */
-export const VOICE_CHAIN = [
+const VOICE_CHAIN = [
   "highpass=f=70",
   "equalizer=f=180:t=q:w=1.0:g=1.5",
   "equalizer=f=3200:t=q:w=1.2:g=2.0",
@@ -127,7 +127,7 @@ export const VOICE_CHAIN = [
 ].join(",");
 
 /** Loudness target: -14 LUFS integrated, true peak -1 dBTP (YouTube, Shorts, Reels, TikTok). */
-export const LOUDNESS = { I: -14, TP: -1.0, LRA: 9 };
+const LOUDNESS = { I: -14, TP: -1.0, LRA: 9 };
 
 function processF32(buf: Float32Array, filter: string, workDir: string, name: string): Float32Array {
   const a = path.join(workDir, `${name}.in.f32`);

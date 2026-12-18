@@ -91,7 +91,7 @@ function parseLine(raw: string): SLine {
 
 const LIST = /^\s*(?:[-*•]|\d+[.)])\s+(.*)$/;
 
-export function parseScript(src: string): ScriptDoc {
+function parseScript(src: string): ScriptDoc {
   const doc: ScriptDoc = { meta: {}, long: emptyPart(), short: null, images: [] };
   let body = src.replace(/\r/g, "");
   // front matter
@@ -215,7 +215,7 @@ export function spokenForm(text: string): string {
 }
 
 /** "~what~" in the script: the caption shows the stretched word ("whaaaat") and the voice draws it out (see voice.ts). */
-export function stretchDisplay(text: string): string {
+function stretchDisplay(text: string): string {
   return text.replace(/~([^~\s]+)~/g, (_m, w: string) => {
     const v = w.match(/[aeiouy]+/i);
     if (!v || v.index === undefined) return w + "…";
@@ -367,7 +367,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
 }
 
 /** ImageSlot for every numbered picture of the script (own file images/<n>.jpg always wins) */
-export function sceneSlots(doc: ScriptDoc): Record<string, ImageSlot> {
+function sceneSlots(doc: ScriptDoc): Record<string, ImageSlot> {
   const out: Record<string, ImageSlot> = {};
   for (const im of doc.images) {
     out[im.n] = { label: `Scene ${im.n}: ${im.desc}`, queries: [im.query || im.desc], ...(im.must ? { must: im.must } : {}), ...(im.files ? { files: im.files } : {}), ...(im.prefer ? { prefer: im.prefer } : {}) };

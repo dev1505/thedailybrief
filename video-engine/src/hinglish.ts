@@ -85,7 +85,9 @@ function isCommon(w: string): boolean {
     try {
       const lex = JSON.parse(fs.readFileSync(path.join(ENGINE_ROOT, "python", "hinglish_lexicon.json"), "utf-8"));
       for (const k of Object.keys(lex)) if (!k.startsWith("_") && !/^(marvel|avengers|doomsday|dune|thor|russo|google|netflix|instagram|youtube|iphone|india|hollywood|sensex|nifty|mcu)$/.test(k)) COMMON.add(k);
-    } catch {}
+    } catch (e) {
+      log("WARN", `Hinglish lexicon unreadable (${String((e as Error).message).slice(0, 120)}): common-word check is reduced`);
+    }
   }
   return COMMON.has(w.toLowerCase());
 }
@@ -120,7 +122,7 @@ function namesOf(s: string): string[] {
 }
 
 /** Why a rewrite is not acceptable (empty = fine). */
-export function checkLine(en: string, hi: string, kind: "say" | "screen" = "say"): string[] {
+function checkLine(en: string, hi: string, kind: "say" | "screen" = "say"): string[] {
   const problems: string[] = [];
   if (!hi || !hi.trim()) return ["empty"];
   const hd = digitsOf(hi).join(" ");
@@ -185,7 +187,7 @@ async function up(url: string, key?: string): Promise<boolean> {
   }
 }
 
-export async function openEndpoint(): Promise<Endpoint | null> {
+async function openEndpoint(): Promise<Endpoint | null> {
   const url = process.env.BRIEF_LLM_URL;
   if (url) {
     const key = process.env.BRIEF_LLM_KEY;
@@ -214,7 +216,7 @@ export async function openEndpoint(): Promise<Endpoint | null> {
     try {
       const r = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) });
       if (r.ok) return { url: base, model: path.basename(local.gguf), stop };
-    } catch {}
+    } catch {} // optional: the server is not up yet, poll again
     await new Promise((r) => setTimeout(r, 1000));
   }
   stop();

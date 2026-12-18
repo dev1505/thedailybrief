@@ -102,6 +102,7 @@ Picked from the topic (and rotated daily) unless `--template` is given; colour f
 
 Category templates are picked for their category; the classic ten serve general topics. Every category template
 also has a 9:16 layout for Shorts and Reels.
+By default the automatic picker (all templates in `TEMPLATES`, narrowed by `BRIEF_TEMPLATES`) chooses from: the classic ten (workspace, newsroom, magazine, terminal, canvas, keynote, atlas, timeline, deck, aurora) for general, markets, politics and tech topics; premiere, streamer, comic and marquee for movies; broadcast, trader and arena for stocks; dossier and expo for companies; cover and social for people. `binge`, `faceoff` and `vertical` are not in any picker pool: use `--template`.
 New templates join the automatic picker through `BRIEF_TEMPLATES` (comma list) once you are happy with them;
 any template can always be chosen with `--template`.
 
@@ -114,7 +115,7 @@ any template can always be chosen with `--template`.
 | brief | rule-based writer: clusters stories, finds recurring names, writes every line with attribution |
 | pictures | your files → Openverse / Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA) with topic/context filters |
 | check | Pydantic schema (`python/schema.py`) + in-page layout QA |
-| voice | voice director (moods, prosody, paragraph groups, ear punctuation) → edge-tts 96 kbps with word timings, cut per line in the pauses (cached per paragraph) |
+| voice | voice director (moods, prosody, paragraph groups, ear punctuation) → edge-tts 96 kbps with word timings (default voice `ava`, en-US-AvaMultilingualNeural; if edge fails the whole edition is re-voiced with local Pocket TTS `jean`; `andrew` is the alternative), cut per line in the pauses (cached per paragraph) |
 | audio | broadcast voice chain, reaction sounds on word timestamps, ducked score, −14 LUFS |
 | video | headless Chrome, parallel workers, H.264/AAC |
 | publish | title (≤100), description with chapters, sources and picture credits, tags (≤500 chars), thumbnail |

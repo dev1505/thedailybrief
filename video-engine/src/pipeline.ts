@@ -250,7 +250,7 @@ export async function run(o: Options) {
 }
 
 /** Templates whose own 9:16 layout is kept for Shorts/Reels (QA-passed). Override with BRIEF_OWN_VERTICAL=a,b. */
-export const OWN_VERTICAL = ["premiere", "streamer", "trader", "broadcast", "cover"];
+const OWN_VERTICAL = ["premiere", "streamer", "trader", "broadcast", "cover"];
 
 async function renderEdition(brief: Brief, root: string, images: Record<string, ResolvedImage>, credits: string[], o: Options, st: RunState): Promise<string> {
   const fmt = brief.format || "long";

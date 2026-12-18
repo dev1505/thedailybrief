@@ -170,7 +170,7 @@ What was evaluated (Dec 2026) for this machine (i5-11300H, no GPU, ~3 GB free):
   Swara was "mediocre", Madhur and everything else "worst". Kokoro Hindi is grade C; Indic Parler-TTS (0.9B),
   Veena/Maya (3B), svara need far more RAM/GPU. Gated on Hugging Face (need the owner's login, untested):
   Jugnu, Indic Parler-TTS, ai4bharat IndicF5.
-- **English (Dec 2026 round, measured on the i7-12700T)**: decided — Pocket TTS `jean` is the channel voice
+- **English (Dec 2026 round, measured on the i7-12700T)**: decided — edge `ava` (en-US-AvaMultilingualNeural) is the channel voice; if edge fails the edition is re-voiced with local Pocket TTS `jean`; `andrew` is the alternative
   (see `video-engine/docs/voice-options.md` for samples, speed, word-error results). To compare voices on one
   video, copy `brief.short.json` + `images/` into `<run>/voices/<name>/` and build each with
   `--brief … --preview-only --voice-en <name>` (one at a time).

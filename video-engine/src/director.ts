@@ -85,7 +85,7 @@ export function moodOf(l: Line, where: { block: string; kind?: string; first: bo
 }
 
 /** Punctuation for the ear. Keeps every word unchanged so captions stay aligned. */
-export function shapeForSpeech(text: string, lang: string): string {
+function shapeForSpeech(text: string, lang: string): string {
   let t = text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
   t = t.replace(/\s+[—–]\s+/g, ", ").replace(/\s*:\s+/g, ": ");
   if (lang === "hi") {

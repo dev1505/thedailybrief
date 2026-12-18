@@ -40,7 +40,7 @@ export function py<T = any>(script: string, payload: unknown, timeoutMs = 10 * 6
   return JSON.parse(r.stdout) as T;
 }
 
-export const UA =
+const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 export function sh(cmd: string, args: string[], opts: { input?: string } = {}): string {
@@ -120,7 +120,7 @@ export function rmrf(p: string) {
   fs.rmSync(p, { recursive: true, force: true });
 }
 
-export function copyDir(src: string, dst: string) {
+function copyDir(src: string, dst: string) {
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
     const s = path.join(src, e.name);
