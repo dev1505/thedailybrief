@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { spawn, ChildProcess } from "child_process";
+import { spawn, spawnSync, ChildProcess } from "child_process";
 import * as net from "net";
 
 /** Ask the OS for a free TCP port so several runs can work side by side. */
@@ -25,10 +25,13 @@ export class Browser {
   private pending = new Map<number, { res: (v: any) => void; rej: (e: any) => void }>();
   private session = "";
   private profile = "";
+  private size = { w: 0, h: 0 };
+  private page = "";
 
   constructor(private port: number = 0) {}
 
   async start(width: number, height: number) {
+    this.size = { w: width, h: height };
     if (!this.port) this.port = await freePort();
     this.profile = fs.mkdtempSync(path.join(os.tmpdir(), "brief-chrome-"));
     this.proc = spawn(
@@ -51,7 +54,8 @@ export class Browser {
         `--window-size=${width},${height}`,
         "about:blank",
       ],
-      { stdio: "ignore" }
+      // BRIEF_CHROME_LOG=/path/file keeps Chrome's own stderr (why it crashed / closed the connection)
+      { stdio: process.env.BRIEF_CHROME_LOG ? ["ignore", "ignore", fs.openSync(process.env.BRIEF_CHROME_LOG, "a")] : "ignore" }
     );
     let url = "";
     for (let i = 0; i < 150 && !url; i++) {
@@ -68,6 +72,7 @@ export class Browser {
       ws.onopen = () => resolve();
       ws.onerror = (e: any) => reject(e);
       ws.onclose = () => {
+        if (this.ws && this.ws !== ws) return; // an old socket closing late must not fail the restarted browser
         for (const p of this.pending.values()) p.rej(new Error("browser connection closed"));
         this.pending.clear();
       };
@@ -101,6 +106,8 @@ export class Browser {
         res: (v) => (clearTimeout(timer), res(v)),
         rej: (e) => (clearTimeout(timer), rej(e)),
       });
+      // a closed socket silently drops messages: fail now instead of waiting 90 s
+      if (this.ws?.readyState !== 1) return this.pending.get(id)!.rej(new Error("browser connection closed")), void this.pending.delete(id);
       this.ws.send(JSON.stringify({ id, method, params, ...(scoped && this.session ? { sessionId: this.session } : {}) }));
     });
   }
@@ -112,6 +119,7 @@ export class Browser {
   }
 
   async open(file: string) {
+    this.page = file;
     await this.send("Page.navigate", { url: `file://${file}?capture=1` });
     const deadline = Date.now() + 60000;
     while (Date.now() < deadline) {
@@ -127,9 +135,34 @@ export class Browser {
   }
 
   async shot(t: number, format: "jpeg" | "png" = "jpeg"): Promise<Buffer> {
+    try {
+      return await this.rawShot(t, format);
+    } catch (e) {
+      // Node's built-in WebSocket (undici) closes the connection when one compressed message unpacks to more than
+      // 4 MB, and a detailed 1080p PNG (sand, crowds, grain) can. Restart and take that frame as a quality-95 JPEG,
+      // converted to PNG, so stills and thumbnails never fail on a busy picture. (Video frames are JPEG: no issue.)
+      if (format !== "png" || !/browser connection closed/i.test(String((e as Error)?.message))) throw e;
+      await this.restart();
+      return jpegToPng(await this.rawShot(t, "jpeg", 95));
+    }
+  }
+
+  private async rawShot(t: number, format: "jpeg" | "png", quality = 93): Promise<Buffer> {
     await this.eval(`window.__seek(${t.toFixed(4)})`, true);
-    const r = await this.send("Page.captureScreenshot", { format, quality: format === "jpeg" ? 93 : undefined, optimizeForSpeed: true });
+    // PNGs compress harder (smaller message), JPEG video frames stay fast
+    const r = await this.send("Page.captureScreenshot", { format, quality: format === "jpeg" ? quality : undefined, optimizeForSpeed: format === "jpeg" });
     return Buffer.from(r.data, "base64");
+  }
+
+  /** a fresh browser (new port and profile) on the same page */
+  async restart() {
+    const page = this.page;
+    await this.stop();
+    this.port = 0;
+    this.session = "";
+    this.pending.clear();
+    await this.start(this.size.w, this.size.h);
+    if (page) await this.open(page);
   }
 
   async stop() {
@@ -155,6 +188,12 @@ export type Size = { w: number; h: number };
 const LANDSCAPE: Size = { w: 1920, h: 1080 };
 
 /** Load the page once: surface script errors early, collect sound cues, grab still frames for review. */
+function jpegToPng(jpg: Buffer): Buffer {
+  const r = spawnSync(FFMPEG, ["-v", "error", "-f", "jpeg_pipe", "-i", "-", "-f", "image2pipe", "-c:v", "png", "-"], { input: jpg, maxBuffer: 128 * 1024 * 1024 });
+  if (r.status !== 0 || !r.stdout?.length) throw new Error(`could not convert the still: ${String(r.stderr || "").slice(0, 120)}`);
+  return r.stdout;
+}
+
 export async function inspect(htmlFile: string, stills: Array<{ t: number; file: string }>, probes: number[] = [], size: Size = LANDSCAPE) {
   const b = new Browser();
   await b.start(size.w, size.h);
