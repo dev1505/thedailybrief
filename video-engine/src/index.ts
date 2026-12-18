@@ -28,6 +28,7 @@ const USAGE = `Usage:
   video-maker --brief <run>/brief.json                   render one edition (brief.hi.json for Hindi)
   video-maker validate <run>/brief.json                  check a brief (JSON result, exit 1 if invalid)
   video-maker doctor                                     check tools and free data sources (JSON)
+  video-maker stills <run>/<edition> 12.5 40 61           save frames at those seconds to <edition>/stills/at-<t>.png
 
 Options:
   --lang en|hi|both            default both (English + Hindi editions)
@@ -76,6 +77,24 @@ async function doctor() {
 
 (async () => {
   if (cmd === "doctor") return doctor();
+  if (cmd === "stills") {
+    // quick look at any moment of a built edition (index.html), without re-running the pipeline
+    const { inspect } = await import("./capture.js");
+    const path = await import("path");
+    const pos = process.argv.slice(3).filter((a) => !a.startsWith("--"));
+    const dir = pos[0];
+    const times = pos.slice(1).map(Number).filter((n) => Number.isFinite(n));
+    if (!dir || !fs.existsSync(path.join(dir, "index.html")) || !times.length) {
+      console.log("usage: video-maker stills <run>/en-short 3 12.5 40");
+      process.exit(1);
+    }
+    const vertical = /-(short|reel)$/.test(path.basename(path.resolve(dir)));
+    const files = times.map((t) => ({ t, file: path.join(dir, "stills", `at-${t}.png`) }));
+    fs.mkdirSync(path.join(dir, "stills"), { recursive: true });
+    await inspect(path.join(dir, "index.html"), files, [], vertical ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 });
+    files.forEach((f) => console.log(f.file));
+    return;
+  }
   if (cmd === "validate") {
     if (!o._ || !fs.existsSync(o._)) {
       console.log(JSON.stringify({ ok: false, errors: [{ path: "", msg: "give a brief.json path" }], warnings: [] }));

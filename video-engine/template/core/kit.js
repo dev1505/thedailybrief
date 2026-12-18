@@ -175,7 +175,9 @@
     "Today's subject": "आज का विषय", stories: "स्टोरीज़", Research: "रिसर्च", Takeaways: "मुख्य बातें", Share: "शेयर", "Zoom to fit": "पूरा देखें", searches: "सर्च", market: "मार्केट", headlines: "हेडलाइंस", Contents: "सूची", "In brief": "संक्षेप में", "Pages set": "पेज तैयार",
     "New issue every weekday": "हर वर्किंग डे नया अंक", "Notes": "नोट्स", "Sources": "सोर्स", "Done": "हो गया", "Map": "मैप", "Frames": "फ्रेम्स",
   };
-  const tr = (s) => (LANG === "hi" && HI[s] ? HI[s] : s);
+  // genre themes (theme.json "labels") rename the base theme's words: "Reel" → "Episode", "Scene" → "Round"…
+  const GENRE = D.genre || null;
+  const tr = (s) => (LANG === "hi" ? (HI[s] ? HI[s] : s) : (GENRE?.labels?.[s] ?? s));
 
   /* ================= DOM helpers ================= */
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -336,6 +338,88 @@
     // contained pictures drift and breathe but never grow past the box, so nothing is cut
     if (img.el.dataset.fit === "contain") anim(img.inner, [{ scale: 0.95, translate: `${-dx * 0.3}% ${-dy * 0.3}%` }, { scale: 1, translate: "0% 0%" }], t0, dur, { ease: "linear", fill: o.fill || "both" });
     else anim(img.inner, [{ scale: o.from ?? 1.1, translate: `${-dx}% ${-dy}%` }, { scale: o.to ?? 1.02, translate: `${dx}% ${dy}%` }], t0, dur, { ease: "linear", fill: o.fill || "both" });
+  }
+  /* ================= picture screens: a line's photos, full-box, animated, never cropped =================
+   * photoScreen(parent, slots, a, b, o) fills `parent` (inset 0) with each picture in turn between a and b.
+   * Every picture is shown whole (blurred copy fills the box), enters with an effect, drifts while on screen and
+   * cross-fades into the next one, so there is never a hard cut or a cropped face. Effects rotate per video
+   * (K.vr) and can be forced with o.effects. Returns the layer (z-index above the section's own visual).
+   */
+  const PS_EFFECTS = {
+    zoom: [{ opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1 }],
+    punch: [{ opacity: 0, scale: 1.45, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }],
+    drop: [{ opacity: 0, translate: "0 -115%", rotate: "-9deg" }, { opacity: 1, translate: "0 4%", rotate: "1.5deg", offset: 0.7 }, { opacity: 1, translate: "0 0", rotate: "0deg" }],
+    slide: [{ opacity: 0.4, translate: "105% 0" }, { opacity: 1, translate: "0 0" }],
+    slideBack: [{ opacity: 0.4, translate: "-105% 0" }, { opacity: 1, translate: "0 0" }],
+    iris: [{ clipPath: "circle(0% at 50% 45%)" }, { clipPath: "circle(80% at 50% 45%)" }],
+    shutter: [{ clipPath: "inset(0 50% 0 50%)" }, { clipPath: "inset(0 0% 0 0%)" }],
+    blinds: [{ clipPath: "inset(50% 0 50% 0)" }, { clipPath: "inset(0% 0 0% 0)" }],
+    wipe: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
+    flip: [{ opacity: 0, transform: "perspective(1400px) rotateY(80deg)" }, { opacity: 1, transform: "perspective(1400px) rotateY(0deg)" }],
+    rise: [{ opacity: 0, translate: "0 18%", scale: 0.92 }, { opacity: 1, translate: "0 0", scale: 1 }],
+  };
+  const PS_ORDER = ["zoom", "iris", "slide", "drop", "shutter", "punch", "flip", "wipe", "rise", "blinds", "slideBack"];
+  let psCount = 0;
+  function photoScreen(parent, slots, a, b, o = {}) {
+    const list = [].concat(slots || []).filter((sl) => IMG[sl]);
+    if (!list.length || !(b > a)) return null;
+    const layer = h("div", "ps-layer" + (o.cls ? " " + o.cls : ""), parent);
+    set(layer, { visibility: "hidden" }, 0);
+    set(layer, { visibility: "visible" }, a - 0.05);
+    const per = (b - a) / list.length;
+    const order = o.effects || PS_ORDER;
+    const off = Math.floor(vr("ps-order") * order.length);
+    list.forEach((sl, k) => {
+      const t0 = a + k * per;
+      const t1 = k === list.length - 1 ? b : t0 + per;
+      const im = image(sl, layer, "ps-img", { credit: o.credit !== false });
+      if (!im) return;
+      if (o.frame) im.el.classList.add("ps-" + o.frame);
+      const fx = order[(off + psCount++) % order.length];
+      anim(im.el, [{ opacity: 0 }, { opacity: 0 }], 0, 0.01, { fill: "forwards" });
+      anim(im.el, PS_EFFECTS[fx] || PS_EFFECTS.zoom, t0, o.enter ?? 0.5, { ease: fx === "drop" ? "out" : K_EASE_IN(), fill: "forwards" });
+      kenBurns(im, t0, t1 - t0 + 0.6);
+      // cross-fade out (the next picture is already entering on top), never a hard cut
+      anim(im.el, [{ opacity: 1 }, { opacity: 0 }], t1 - (k === list.length - 1 ? 0.2 : 0.05), 0.3, { fill: "forwards" });
+      if (o.sound !== false && k > 0) cue(t0, "whoosh", 0.35);
+    });
+    anim(layer, [{ opacity: 1 }, { opacity: 0 }], b, 0.15, { fill: "forwards" });
+    set(layer, { visibility: "hidden" }, b + 0.2);
+    return layer;
+  }
+  /** Comparison split screen: two pictures side by side (stacked on 9:16), names on each half, a VS badge that
+   *  slams in between. o.names = ["Dune", "Avatar"], o.stack forces top/bottom. */
+  function versusScreen(parent, slots, a, b, o = {}) {
+    const list = [].concat(slots || []).filter((sl) => IMG[sl]).slice(0, 2);
+    if (list.length < 2 || !(b > a)) return photoScreen(parent, list, a, b, o);
+    const stack = o.stack ?? VERTICAL;
+    const layer = h("div", "ps-layer vs-layer" + (stack ? " vs-stack" : ""), parent);
+    set(layer, { visibility: "hidden" }, 0);
+    set(layer, { visibility: "visible" }, a - 0.05);
+    list.forEach((sl, k) => {
+      const half = h("div", "vs-half vs-" + (k ? "b" : "a"), layer);
+      const im = image(sl, half, "ps-img", { credit: o.credit !== false });
+      if (!im) return;
+      const from = stack ? { translate: `0 ${k ? 100 : -100}%` } : { translate: `${k ? 100 : -100}% 0` };
+      anim(half, [{ ...from, opacity: 0 }, { translate: "0 0", opacity: 1 }], a + k * 0.18, 0.5, { ease: "out", fill: "both" });
+      kenBurns(im, a, b - a + 0.6);
+      const nm = (o.names || [])[k];
+      if (nm) {
+        const tag = h("div", "vs-name", half, esc(nm));
+        anim(tag, [{ opacity: 0, translate: "0 20px" }, { opacity: 1, translate: "0 0" }], a + 0.45 + k * 0.15, 0.35, { ease: "out", fill: "both" });
+      }
+    });
+    const badge = h("div", "vs-badge", layer, "VS");
+    anim(badge, [{ opacity: 0, scale: 3, rotate: "-20deg" }, { opacity: 1, scale: 0.9, rotate: "4deg", offset: 0.7 }, { opacity: 1, scale: 1, rotate: "0deg" }], a + 0.55, 0.4, { ease: "out", fill: "both" });
+    loop(badge, [{ scale: 1 }, { scale: 1.07 }, { scale: 1 }], a + 1, 1.2);
+    cue(a + 0.55, "pop", 0.6);
+    cue(a + 0.05, "whoosh", 0.35);
+    anim(layer, [{ opacity: 1 }, { opacity: 0 }], b, 0.15, { fill: "forwards" });
+    set(layer, { visibility: "hidden" }, b + 0.2);
+    return layer;
+  }
+  function K_EASE_IN() {
+    return { snappy: "out", smooth: "inOut", bouncy: "spring" }[S.motion] || "out";
   }
   /** After layout: boxes whose shape matches the picture (within ~8%) show it edge to edge. */
   function settleImages() {
@@ -849,6 +933,47 @@
     H: ["#ffb020", "#ffc54d"],
     K: ["#1b1916", "#33302c"],
   };
+  /** Accessories drawn over the owl (same 16-cell grid; dy/dx shift the rows, negative dy = above the head). */
+  const ACCESSORIES = {
+    // movie: a director's beret with a little stalk
+    beret: { dy: -3, rows: [
+      "........R.......",
+      "....RRRRRRR.....",
+      "..RRRRRRRRRRR...",
+      "...DDDDDDDDD....",
+    ] },
+    // web series: over-ear headphones (band over the head, cups on the ears)
+    headphones: { dy: -1, rows: [
+      "....GGGGGGGG....",
+      "...G........G...",
+      "..G..........G..",
+      ".G............G.",
+      ".G............G.",
+      "GG............GG",
+      "GGR..........RGG",
+      "GGR..........RGG",
+      "GG............GG",
+    ] },
+    // comparison: a fighter's headband and two boxing gloves
+    gloves: { dy: 2, rows: [
+      "..RRRRRRRRRRRR..",
+      "..............RR",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "RR............RR",
+      "RRR..........RRR",
+      "RRR..........RRR",
+      ".D............D.",
+    ] },
+  };
+  const ACC_COLORS = {
+    R: ["#e2384d", "#f0566a"],
+    D: ["#8d1c2c", "#a3283a"],
+    G: ["#2a2d38", "#3a3e4c"],
+  };
   function shapePixels(name, colors) {
     const out = [];
     SHAPES[name].forEach((row, r) =>
@@ -863,7 +988,7 @@
 
   function mascot(parent, o = {}) {
     const size = o.size || 160;
-    const colors = { ...MASCOT_COLORS, ...(o.colors || {}) };
+    const colors = { ...MASCOT_COLORS, ...(GENRE?.mascot?.colors || {}), ...(o.colors || {}) };
     const cell = size / 16;
     const el = h("div", "mascot", parent);
     el.style.width = el.style.height = size + "px";
@@ -886,6 +1011,21 @@
     lids.innerHTML = `<i style="left:${c2 * 1.6}px;top:${c2 * 6.2}px;width:${c2 * 5}px;height:${c2 * 0.7}px"></i><i style="left:${c2 * 9.4}px;top:${c2 * 6.2}px;width:${c2 * 5}px;height:${c2 * 0.7}px"></i>`;
     const mouth = h("div", "m-mouth", box);
     mouth.style.cssText = `left:${c2 * 7}px;top:${c2 * 8.6}px;width:${c2 * 2}px;height:${c2 * 1.3}px`;
+    // genre accessory (theme.json mascot.acc): the same owl, dressed for the show (shown only in owl form)
+    const accName = o.acc ?? GENRE?.mascot?.acc;
+    const acc = accName && ACCESSORIES[accName] ? h("div", "m-acc m-acc-" + accName, box) : null;
+    if (acc) {
+      const A = ACCESSORIES[accName];
+      const pal = { ...ACC_COLORS, ...(GENRE?.mascot?.accColors || {}) };
+      A.rows.forEach((row, r) =>
+        row.split("").forEach((ch, c) => {
+          if (ch === ".") return;
+          const pair = pal[ch] || pal.R;
+          const d = h("i", "", acc);
+          d.style.cssText = `left:${((c + (A.dx || 0)) * c2 + c2 * 0.07).toFixed(2)}px;top:${((r + A.dy) * c2 + c2 * 0.07).toFixed(2)}px;width:${(c2 * 0.86).toFixed(2)}px;height:${(c2 * 0.86).toFixed(2)}px;background:${pair[(r + c) % 2]}`;
+        })
+      );
+    }
     const timeline = [{ t: -1, shape: "owl", until: -1 }];
     const events = []; // every scheduled reaction / morph / hop, so the director never stacks on the template's own
     const pos = (p) => `${(p.c * c2 + c2 * 0.07).toFixed(2)}px ${(p.r * c2 + c2 * 0.07).toFixed(2)}px`;
@@ -917,6 +1057,7 @@
       const settled = cur.shape === "owl" && t > cur.t + 0.7;
       const blink = (t % 3.9 > 3.74 || (t % 11.3 > 11.05 && t % 11.3 < 11.17)) && settled;
       lids.style.opacity = blink ? 1 : 0;
+      if (acc) acc.style.opacity = cur.shape === "owl" && t > cur.t + 0.45 ? 1 : 0;
       const speaking = talking(t);
       mouth.style.opacity = settled && speaking && Math.sin(t * Math.PI * 2 * 5.2) > -0.15 ? 1 : 0;
       rings.forEach((rg, k) => {
@@ -2029,6 +2170,7 @@
     S, vr, pick, mx, transition, ease, titleCase, layout, place, frame,
     $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, KIND_REACT, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
     tokens, streamWords, letters, image, imageAR, anySlot, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
+    photoScreen, versusScreen, PS_EFFECTS, GENRE,
     camera, cursor, mascot, mascotDirector, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
   };

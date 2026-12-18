@@ -12,19 +12,36 @@
   const has = (s) => !!(s && IMG[s]);
   const pick = (...c) => c.find(has) || null;
   /** pictures a brief line asks for (line.slot: "person-5" or ["person-5", "gallery-0"]) so the face on screen matches who is named */
-  const lineSlots = (l) => {
-    if (!l) return [];
+  /** the brief's own line object (slot, vs, …) for a timeline line */
+  const briefLine = (l) => {
+    if (!l) return null;
     let found = null;
     const walk = (o) => {
       if (found || !o || typeof o !== "object") return;
-      if (o.id === l.id && o.slot) return void (found = o.slot);
+      if (o.id === l.id && typeof o.text === "string") return void (found = o);
       Object.values(o).forEach(walk);
     };
     walk(B);
-    return [].concat(found || []).filter(has);
+    return found;
   };
+  const lineSlots = (l) => [].concat(briefLine(l)?.slot || []).filter(has);
   /** a big number only appears while the voice is saying it (never "$270M" over a line about an actor) */
   const saysNum = (l, big) => { const d = (String(big).match(/\d+(\.\d+)?/) || [""])[0]; return !!d && lineText(l).replace(/,/g, "").includes(d); };
+  /** picture screens for every narration line that names pictures (line.slot): each line's photos take the whole
+   *  visual box while it is spoken (K.photoScreen: shown whole, animated, cross-faded) */
+  function linePhotos(box, lines, endT) {
+    lines.forEach((x, k) => {
+      const sl = lineSlots(x.line);
+      if (!sl.length) return;
+      const nx = lines[k + 1];
+      const a = x.line.start - 0.15;
+      const b = nx ? nx.line.start - 0.1 : endT - 0.3;
+      const bl = briefLine(x.line);
+      // comparison lines ("vs": ["Dune 3", "Avatar 3"]) put both pictures side by side with a VS badge
+      if (bl?.vs && sl.length >= 2) K.versusScreen(box, sl, a, Math.max(a + 1, b), { names: [].concat(bl.vs) });
+      else K.photoScreen(box, sl, a, Math.max(a + 1, b), { frame: K.GENRE?.frame });
+    });
+  }
   /** the line's own pictures first, then the generic pool */
   const picsFor = (l, pool) => { const own = lineSlots(l); return own.length ? own : pool; };
   const FILM = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2a0a0e" stroke="#f5c96a" stroke-width="4"/><circle cx="50" cy="50" r="8" fill="#f5c96a"/>' +
@@ -842,6 +859,7 @@
     const V = h("div", "pr-vis", Vw);
     const KIND = { story: vStory, profile: vProfile, people: vPeople, numbers: vNumbers, trends: vTrends, gallery: vGallery, drivers: vDrivers, watch: vWatch };
     const vis = (KIND[s.kind] || vFallback)(s, V, lines);
+    linePhotos(V, lines, blk.end);
     Object.assign(o, { left, kick, title, tSpans, tMark, rule, zone, items, V, Vw, vis, prgFill });
     o.measure = () => {
       // three arrangement families (K.S.layout), mirrored per video:
@@ -2155,6 +2173,8 @@
       return bt;
     }).filter(Boolean);
 
+    // picture screens over the region for lines that name pictures
+    beats.forEach((bt) => linePhotos(region, bt.lines, bt.E));
     /* ---------- outro: end card with marquee buttons ---------- */
     const OB = T("outro");
     let endShot = null;
@@ -2252,7 +2272,9 @@
         anim(c.el, [{ opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1 }], a, 0.16, { fill: "forwards", ease: "out" });
         c.spans.forEach((sp, j) => {
           const tk = c.g[j];
-          anim(sp, [{ color: "rgba(255,247,230,.42)", scale: 1 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: 1.14, offset: 0.4 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: 1 }], tk.s, 0.26, { ease: "out" });
+          // the word pop never pushes a wide word (a kept-together name like "Robert Pattinson") past the curtains
+          const pop = Math.max(1.02, Math.min(1.14, 900 / Math.max(1, sp.offsetWidth)));
+          anim(sp, [{ color: "rgba(255,247,230,.42)", scale: 1 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: pop, offset: 0.4 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: 1 }], tk.s, 0.26, { ease: "out" });
         });
         anim(c.el, [{ opacity: 1 }, { opacity: 0 }], b, 0.1, { fill: "forwards" });
         set(c.el, { visibility: "hidden" }, b + 0.11);

@@ -1,0 +1,27 @@
+{
+  "extends": "premiere",
+  "genre": "comparison",
+  "about": "Movie vs movie, show vs show, star vs star, franchise box office battles. Fight night: blue corner vs red corner, a VS badge, round cards. Lines with \"vs\": [nameA, nameB] and two slots get the split screen. The host wears a headband and boxing gloves.",
+  "labels": {
+    "Reel": "Round",
+    "reels": "rounds",
+    "Scene": "Round",
+    "Take": "Bell",
+    "Premiere night": "Face-off",
+    "Now showing": "Fight night",
+    "Tonight's program": "Fight card",
+    "Program": "Fight card",
+    "Premiere": "Face-off",
+    "Tonight": "Fight night",
+    "Box office": "Head to head",
+    "Now open": "Tale of the tape",
+    "Admit one": "Ringside",
+    "Plot twist": "Knockout",
+    "The End": "Final bell",
+    "Recap": "Scorecard",
+    "Before you go": "Who won?",
+    "Get tickets": "Pick a side"
+  },
+  "mascot": { "acc": "gloves" },
+  "frame": null
+}

@@ -103,7 +103,9 @@ export interface ImageSlot {
 
 export const LEGACY_TEMPLATES = ["workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora"];
 // "vertical" is the shared 9:16 fallback for Shorts/Reels when a template has no vertical layout of its own
-export const TEMPLATES = [...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), "vertical"];
+/** genre themes picked by the master script (theme.json extends a base theme): movie, web series, comparison */
+export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff"];
+export const TEMPLATES = [...new Set([...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical"])];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
 export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.join(",")).split(",");
 

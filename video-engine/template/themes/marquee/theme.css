@@ -1,0 +1,14 @@
+/* Marquee (movie genre skin over premiere): midnight-blue velvet, ice-white beams, amber marquee bulbs. */
+:root:root:root { /* beats the per-video html.bg-N velvet so the genre keeps its own colours */
+  --v0: #030a25; --v1: #06164c; --v2: #13308f; --v3: #1c45b8; --v4: #0f2a7d; --v5: #04103a; --v6: #0c216e; --v7: #13318d; --b1: #081a3b; --b2: #030a1a;
+  --bg: #05070b; --ink: #f2f6ff; --ink-2: #d4def3; --muted: #93a6c9; --faint: #6f82a3;
+  --line: rgba(255, 190, 92, 0.22); --line-2: rgba(255, 190, 92, 0.38); --card: #0b1220; --soft: #111a2c;
+  --gold: #ffbe5c; --gold-2: #e09a32; --gold-3: #fff1d6; --crimson: #13318d; --crimson-2: #0a1b55; --velvet: #050d33;
+  --mark: rgba(255, 190, 92, 0.2); --accent-ink: #ffbe5c;
+}
+#stage { background: #020308; }
+.pr-leak.l0 { background: radial-gradient(circle, #3d8aff, transparent 68%); }
+.pr-leak.l1 { background: radial-gradient(circle, #7a4dff, transparent 68%); }
+.pr-leak.l2 { background: radial-gradient(circle, #ffbe5c, transparent 70%); }
+.pr-beam { background: linear-gradient(0deg, rgba(200, 225, 255, 0.36), rgba(200, 225, 255, 0.08) 60%, transparent 92%); }
+.ps-img { box-shadow: inset 0 0 0 3px rgba(255, 190, 92, 0.55); }

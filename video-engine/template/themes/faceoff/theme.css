@@ -1,0 +1,20 @@
+/* Faceoff (comparison genre skin over premiere): fight night. Blue corner vs red corner on near-black, a hot yellow VS. */
+:root:root:root { /* beats the per-video html.bg-N velvet so the genre keeps its own colours */
+  --v0: #0d0d12; --v1: #1b1c26; --v2: #2c2e3d; --v3: #3a3d52; --v4: #242633; --v5: #121219; --v6: #20222e; --v7: #2e3040; --b1: #161824; --b2: #08080c;
+  --bg: #07070a; --ink: #ffffff; --ink-2: #e6e8f0; --muted: #a2a6b8; --faint: #7b7f92;
+  --line: rgba(255, 211, 77, 0.24); --line-2: rgba(255, 211, 77, 0.4); --card: #12131a; --soft: #191a24;
+  --gold: #ffd34d; --gold-2: #f0b400; --gold-3: #fff6d6; --crimson: #c8201f; --crimson-2: #7a1010; --velvet: #101018;
+  --mark: rgba(255, 211, 77, 0.2); --accent-ink: #ffd34d;
+  --vs-a: #3fa2ff; --vs-b: #ff4a5a;
+}
+#stage { background: #030305; }
+.pr-leak.l0 { background: radial-gradient(circle, #3fa2ff, transparent 68%); }
+.pr-leak.l1 { background: radial-gradient(circle, #ff4a5a, transparent 68%); }
+.pr-leak.l2 { background: radial-gradient(circle, #ffd34d, transparent 70%); }
+.pr-beam { background: linear-gradient(0deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.06) 60%, transparent 92%); }
+.vs-half.vs-a { box-shadow: inset 0 0 0 4px var(--vs-a); }
+.vs-half.vs-b { box-shadow: inset 0 0 0 4px var(--vs-b); }
+/* blue corner on the left, red corner on the right */
+.pv-drape.l, .pr-curtain.left { background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent 20%, transparent 80%, rgba(0, 0, 0, 0.6)), repeating-linear-gradient(90deg, #08204a 0px, #12408f 18px, #1d5cc4 28px, #103a82 42px, #0a2550 56px); }
+.pv-drape.r, .pr-curtain.right { background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent 20%, transparent 80%, rgba(0, 0, 0, 0.6)), repeating-linear-gradient(90deg, #4a0810 0px, #8f1222 18px, #c41d33 28px, #82101f 42px, #500a12 56px); }
+.pr-curtain.left, .pr-curtain.right { background-size: auto, 104px 100%; }

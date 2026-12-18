@@ -1,0 +1,40 @@
+{
+  "extends": "premiere",
+  "genre": "series",
+  "about": "Web series / streaming shows: seasons, episodes, renewals, release dates. A streaming-app night in: violet glow, play buttons, episode cards. The host wears headphones.",
+  "labels": {
+    "Reel": "Episode",
+    "reels": "episodes",
+    "Scene": "Episode",
+    "Take": "Season",
+    "Premiere night": "Binge night",
+    "Now showing": "Now streaming",
+    "Tonight's program": "Episode guide",
+    "Program": "Episodes",
+    "Premiere": "Streaming",
+    "Tonight": "Tonight",
+    "Box office": "Top 10 today",
+    "Now open": "Now streaming",
+    "Get tickets": "Watch now",
+    "Admit one": "Play",
+    "Coming soon": "Next season",
+    "The End": "Season finale",
+    "Plot twist": "Cliffhanger",
+    "Up next": "Next episode",
+    "Type a movie, a series or a star\u2026": "Search shows, seasons, cast\u2026"
+  },
+  "mascot": {
+    "acc": "headphones",
+    "accColors": {
+      "G": [
+        "#eef0f8",
+        "#cfd4e4"
+      ],
+      "R": [
+        "#ff4fd8",
+        "#ff7be3"
+      ]
+    }
+  },
+  "frame": null
+}

@@ -1,0 +1,17 @@
+/* Binge (web-series genre skin over premiere): a streaming app at night. Deep violet, magenta glow, teal play accents. */
+:root:root:root { /* beats the per-video html.bg-N velvet so the genre keeps its own colours */
+  --v0: #12051f; --v1: #2a0b45; --v2: #5a1a8f; --v3: #7a24b8; --v4: #4a147d; --v5: #1d0833; --v6: #3d1166; --v7: #5c1a8d; --b1: #24093b; --b2: #0d0417;
+  --bg: #08050b; --ink: #f7f1ff; --ink-2: #e2d6f5; --muted: #ad9ac9; --faint: #85739f;
+  --line: rgba(64, 224, 208, 0.22); --line-2: rgba(64, 224, 208, 0.38); --card: #150c20; --soft: #1d1229;
+  --gold: #40e0d0; --gold-2: #22b8aa; --gold-3: #e0fffb; --crimson: #7a24b8; --crimson-2: #3d1166; --velvet: #1a0730;
+  --mark: rgba(64, 224, 208, 0.2); --accent-ink: #40e0d0;
+}
+#stage { background: #050208; }
+.pr-leak.l0 { background: radial-gradient(circle, #ff4fd8, transparent 68%); }
+.pr-leak.l1 { background: radial-gradient(circle, #7a4dff, transparent 68%); }
+.pr-leak.l2 { background: radial-gradient(circle, #40e0d0, transparent 70%); }
+.pr-beam { background: linear-gradient(0deg, rgba(225, 200, 255, 0.32), rgba(225, 200, 255, 0.07) 60%, transparent 92%); }
+.ps-img { border-radius: 18px; box-shadow: 0 0 0 3px rgba(64, 224, 208, 0.6), 0 0 40px rgba(255, 79, 216, 0.35); }
+/* a progress bar under each picture screen, like a player scrubbing */
+.ps-layer::after { content: ""; position: absolute; left: 3%; right: 3%; bottom: 14px; height: 6px; border-radius: 3px; z-index: 6;
+  background: linear-gradient(90deg, #ff4fd8 0 38%, rgba(255, 255, 255, 0.28) 38% 100%); }

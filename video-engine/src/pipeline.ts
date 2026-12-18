@@ -7,7 +7,7 @@ import { toHindi } from "./translate.js";
 import { synthesize } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline } from "./schedule.js";
-import { writeProject } from "./project.js";
+import { themeFiles, writeProject } from "./project.js";
 import { resolveImages, ResolvedImage } from "./images.js";
 import { makeShort, trimShort, MAX_SHORT } from "./short.js";
 import { makeThumbnails } from "./thumbs.js";
@@ -181,9 +181,9 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     // Shorts / Reels run on the shared 9:16 engine ("vertical": safe zones, karaoke captions, mascot pod), dressed
     // in the source template's skin. Only templates whose own 9:16 layout passed QA keep it (OWN_VERTICAL).
     const own = (process.env.BRIEF_OWN_VERTICAL || OWN_VERTICAL.join(",")).split(",").map((x) => x.trim());
-    const tf = path.join(TEMPLATE_DIR, "themes", brief.theme.template, "theme.js");
-    const hasOwn = fs.existsSync(tf) && fs.readFileSync(tf, "utf-8").includes("K.VERTICAL");
-    if (brief.theme.template !== "vertical" && !(hasOwn && own.includes(brief.theme.template))) {
+    const tfs = themeFiles(brief.theme.template);
+    const hasOwn = fs.readFileSync(tfs.js, "utf-8").includes("K.VERTICAL");
+    if (brief.theme.template !== "vertical" && !(hasOwn && (own.includes(brief.theme.template) || own.includes(tfs.base)))) {
       log("TEMPLATE", `9:16 on the shared vertical engine in the "${brief.theme.template}" skin`);
       brief.theme = { ...brief.theme, skin: brief.theme.template, template: "vertical" };
     }

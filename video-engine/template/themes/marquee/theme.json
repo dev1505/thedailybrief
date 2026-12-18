@@ -1,0 +1,26 @@
+{
+  "extends": "premiere",
+  "genre": "movie",
+  "about": "Movie news, box office, reviews, recaps. Blockbuster night: midnight-blue velvet, ice-white light, amber bulbs. The host wears a director's beret.",
+  "labels": {
+    "Reel": "Act",
+    "reels": "acts",
+    "Premiere night": "Blockbuster night",
+    "Now showing": "In cinemas",
+    "Tonight's program": "The rundown",
+    "Premiere": "Blockbuster",
+    "Tonight": "In cinemas",
+    "Plot twist": "Wait, what?",
+    "Admit one": "IMAX"
+  },
+  "mascot": {
+    "acc": "beret",
+    "accColors": {
+      "D": [
+        "#ffbe5c",
+        "#ffd38a"
+      ]
+    }
+  },
+  "frame": null
+}
