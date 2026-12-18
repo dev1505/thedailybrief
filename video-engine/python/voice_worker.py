@@ -197,6 +197,36 @@ def heard_words(a):
     return out
 
 
+def fix_heard(heard, a):
+    """Whisper writes a number said as several words ("one hundred sixty-four") as one word "164" and sometimes
+    gives it no length, stuck to the start of the next word, so the caption came 1.4 s late (af_heart, "record:
+    ₹164 crore"). Such a word starts where the sound starts again after the previous word."""
+    win = int(SR * 0.01)
+    n = len(a) // win
+    if n < 3:
+        return heard
+    rms = np.sqrt(np.mean(a[: n * win].reshape(n, win) ** 2, axis=1))
+    thr = max(0.006, float(np.percentile(rms, 95)) * 0.1)
+    for i, w in enumerate(heard):
+        prev = heard[i - 1]["end"] if i else 0.0
+        if w["end"] - w["start"] >= 0.08 or w["start"] - prev < 0.15:
+            continue
+        i0, i1 = int(prev * 100), min(n, int(w["start"] * 100))
+        start, quiet = i0, 0
+        for k in range(i0, i1):  # first sound after a quiet stretch (≥ 0.1 s) that follows the previous word
+            if rms[k] <= thr:
+                quiet += 1
+            elif quiet >= 10:
+                start = k
+                break
+            else:
+                quiet = 0
+        w["start"] = round(start / 100, 3)
+        if i + 1 < len(heard):
+            w["end"] = max(w["end"], heard[i + 1]["start"])
+    return heard
+
+
 def time_words(tokens, heard, dur):
     """Give each script token the timing of the heard word(s) it matches; tokens the ear wrote differently
     ("131" vs "one hundred thirty-one", "Doomsday" vs "Dooms day") share the time between their matched neighbours."""
@@ -264,7 +294,7 @@ def main():
                 a = trim(resample(a, sr))
                 peak = float(np.abs(a).max()) or 1.0
                 a = a * min(1.0, 0.89 / peak)
-                heard = heard_words(a)
+                heard = fix_heard(heard_words(a), a)
                 e = wer(tokens, heard)
                 if best is None or e < best[0]:
                     best = (e, a, heard)
