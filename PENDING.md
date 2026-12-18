@@ -23,8 +23,10 @@ Updated 2026-12-18. Everything not listed here is done and pushed. Each item say
 
 ## Needs you to do something first
 
-8. **BrowserOS neo** still refuses connections (ECONNREFUSED). Start it on your PC; then I test whether it runs in
-   the background (headless) and build the trend scout on it.
+8. **BrowserOS MCP entry.** BrowserOS neo works on `http://127.0.0.1:9010/mcp` (the trend scout and researcher used it).
+   The `browseros` entry you added points at port 9239, where nothing answers. Remove it:
+   `claude mcp remove browseros --scope user`. Inside BrowserOS, youtube.com shows a certificate error and reddit.com
+   shows a captcha: open each once in BrowserOS and accept/solve it so the scout can read them next time.
 9. **Learning from your channel** (weekly click rate and retention → lessons for the next script). Needs a Google
    Cloud project and your YouTube login (OAuth). Say go and I'll write the setup steps; I won't touch your account
    without you.
@@ -35,7 +37,7 @@ Updated 2026-12-18. Everything not listed here is done and pushed. Each item say
 
 11. **"duo" layout**: famous face large, the new person inset with their name. Until then use `[6, 12]` (anchor
     first) or `[vs: A | B]` in the script.
-12. **2–3 helper agents** (research, script draft, picture picking). The plan's 8 agents would be too heavy for this PC.
+12. **Agent team**: done. The plan's 8 roles are in `.claude/agents/` (the voice step stays inside the engine). They run one at a time, so the PC copes.
 13. **Hindi** (on hold).
 
 ## Cleanup waiting on you
