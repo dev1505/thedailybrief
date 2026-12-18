@@ -22,6 +22,31 @@ brief lines ──► src/director.ts ──► python/tts.py ──► per-line
                                                            src/audio.ts: voice chain → ducking mix → loudness → AAC
 ```
 
+### 0. The Hindi script is Hinglish — `src/hinglish.ts` (+ `src/translate.ts`)
+The Hindi voice can only sound as natural as the words it gets. Formal machine Hindi ("मार्वल की आगामी चलचित्र को
+लेकर दर्शकों में अत्यधिक उत्साह…") sounds like a translated article whatever the voice. The target is how a young
+Indian YouTuber talks: Hindi grammar in Devanagari, everyday English words in **Latin script**, short spontaneous
+sentences that talk *to* the viewer ("Marvel की नई movie, Avengers: Doomsday, आ गई है दोस्तों... क्या आपने देखी?
+आप सबको लग रहा होगा कि इस बार कुछ बहुत बड़ा होने वाला है। पर सच बताऊँ? पूरी कहानी अभी तक किसी को पता ही नहीं है।").
+Style rules (from the owner's review, Dec 2026): curiosity gap first, trailer rhythm (short, short, one longer
+line, "..." for a beat), direct questions to the viewer, light Gen Z words (literally, hype, scene, भाई — max one
+per scene). **No stage-direction fillers** ("अब सुनो", "ध्यान दो", "सोचो ज़रा", "देखिए") — real people don't talk
+like that. Meta/label lines ("Next: rapid fire", "Released: …") become natural bridges.
+- **Hinglish writer**: an LLM rewrites every narration line and on-screen text per scene (style rules + one
+  worked example in `SYSTEM` / `EXAMPLE_*`). Any OpenAI-compatible endpoint:
+  - local (default, free): `./setup-hinglish.sh` (Gemma 3 4B, 8–16 GB RAM) or `./setup-hinglish.sh large`
+    (Gemma 3 12B, 16–32 GB). Installed in `~/.local/share/daily-brief/llm/`; the engine starts `llama-server` only
+    for the rewrite and stops it before voice/render, so RAM is free again. ~4 min per long video (4B, 8 threads).
+  - or `BRIEF_LLM_URL` (+ `BRIEF_LLM_MODEL`, `BRIEF_LLM_KEY`) for Ollama, LM Studio or a cloud API.
+  - `BRIEF_HINGLISH=off` → old path (Google Translate + word list). `BRIEF_DEBUG=1` logs rejected lines.
+- **Fact guard** (`checkLine`): every digit and proper name of the English line must survive, narration must
+  contain Hindi; a line gets 3 tries (scene → failed lines with a hint → one by one), then falls back to
+  translation. Never invents facts. `polish()` replaces leftover formal words (आगामी, चलचित्र, अत्यधिक…).
+- Host lines and reactions (`hostLines`, `REACTIONS_HI` in `translate.ts`) are hand-written in the same style.
+- Cache: `.translate-cache.hinglish.json` in the run folder (keyed by the English text).
+- Tested on Avengers: Doomsday (Dec 2026): Gemma 3 4B good with small slips, Qwen3 4B invents words (not used),
+  Gemma 3 12B best. Samples and the comparison: `lab/hindi-voice/` (gitignored).
+
 ### 1. Voice director — `src/director.ts`
 - **Mood per line**: `hook` (cold open), `body`, `punch` (`cue: "punch"` or ≤4-word reaction lines), `twist`
   (`cue: "twist"`), `tease` (`cue: "next"`, "Up next…"), `cta` (outro). A line can force one with `mood`.
@@ -32,7 +57,8 @@ brief lines ──► src/director.ts ──► python/tts.py ──► per-line
   CLI overrides: `--voice-en/--voice-hi`, `--rate-en/--rate-hi/--rate-en-short/--rate-hi-short`.
 - **Groups**: consecutive lines of one scene with the same mood (≤6 lines, ≤650 chars) are spoken in ONE request,
   so intonation flows across sentences. This is the main fix for "sounds like reading line by line".
-- **Text shaping for the ear** (punctuation only, so captions still match): dashes → commas; Hindi `.` → `।`,
+- **Text shaping for the ear** (punctuation only, so captions still match): dashes → commas; Hindi `.` → `।`
+  (not in "...", "Dr.", "Mr." or initials — Hinglish keeps English words in Latin script),
   a comma after opening connectors (तो, लेकिन, मतलब, यानी, अब…), and a breath in long Hindi sentences before
   जो/क्योंकि/लेकिन/कि. Use the line's `say` field for a different spoken form.
 
@@ -76,6 +102,20 @@ The mascot's own reactions (pop, chime, blip, morph) come from the page and are 
 - Loudness: measure integrated LUFS, apply the exact gain, look-ahead limiter → **−14 LUFS, −1.5 dBTP**
   (YouTube/Shorts/Reels). Verify: `ffmpeg -i audio.m4a -af ebur128 -f null - 2>&1 | grep " I:"`.
 
+### 2b. Hindi provider `indus` — Indus Pocket TTS (local, CPU)
+- Install once: `./setup-hindi-voice.sh` → `~/.local/share/daily-brief/indus/` (venv + model, ~1.6 GB; delete to
+  undo). When it exists, Hindi editions use it automatically (`providerFor` in `src/voice.ts`); force with
+  `TTS_PROVIDER_HI=edge|indus` (or `TTS_PROVIDER` for every language).
+- `python/indus_worker.py` keeps the model loaded (int8, `nice 10`, ≤4 threads, ~1.2 GB RAM) and speaks line by
+  line; ~8× real time. One female voice ("Inaya"). No word timestamps → captions use proportional timing.
+- **It cannot read Latin script well**, so `speakable_hi()` turns the Hinglish line into Devanagari *for the voice
+  only* (captions keep Latin): `python/hinglish_lexicon.json` (phrases allowed) → `<run>/pronounce.json`
+  (wins; put names here: `{"Downey": "डाउनी"}`) → Google Input Tools transliteration (cached in
+  `~/.local/share/daily-brief/indus/translit-cache.json`). Acronyms are spelled (CEO → सी ई ओ),
+  `$1 billion` → "1 billion dollar", `%` → percent. A wrong word → add it to `pronounce.json`, re-render.
+- Speed: natural pace is slow; `INDUS_TEMPO` (default 1.15, ffmpeg atempo) × the director's mood rate.
+  The owner listened at 1.2×, so 1.15–1.25 is the range.
+
 ## Changing the TTS library
 
 Add a provider in `python/tts.py`:
@@ -90,9 +130,10 @@ word timestamps, get them by forced alignment of the known text (e.g. `ctc-force
 separate step after the TTS model is unloaded — never keep two models in RAM on this laptop.
 
 What was evaluated (Dec 2026) for this machine (i5-11300H, no GPU, ~3 GB free):
-- **Hindi**: nothing local beats edge-tts. Kokoro's Hindi voices are grade C; Indic Parler-TTS (0.9B),
-  Veena/Maya (3B), svara need far more RAM/GPU; Chatterbox is retired. Worth an A/B test later:
-  `Indus-Labs/indus-pocket-tts` (110M, ~1.2 GB RAM, CC-BY, one female voice, no timestamps).
+- **Hindi**: owner's pick (blind listening, Dec 2026) is **Indus Pocket TTS** (provider `indus`, below); edge
+  Swara was "mediocre", Madhur and everything else "worst". Kokoro Hindi is grade C; Indic Parler-TTS (0.9B),
+  Veena/Maya (3B), svara need far more RAM/GPU. Gated on Hugging Face (need the owner's login, untested):
+  Jugnu, Indic Parler-TTS, ai4bharat IndicF5.
 - **English**: Kokoro-82M via `kokoro-onnx` (Apache-2.0, CPU real-time, Py 3.13) is the best local fallback if
   the free cloud voice is ever blocked; needs alignment for word times.
 - Free cloud tiers for premium Hindi: Google Chirp 3 HD (1M chars/month free, billing account needed), Sarvam

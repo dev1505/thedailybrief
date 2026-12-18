@@ -11,6 +11,22 @@
   const pad2 = (n) => String(n).padStart(2, "0");
   const has = (s) => !!(s && IMG[s]);
   const pick = (...c) => c.find(has) || null;
+  /** pictures a brief line asks for (line.slot: "person-5" or ["person-5", "gallery-0"]) so the face on screen matches who is named */
+  const lineSlots = (l) => {
+    if (!l) return [];
+    let found = null;
+    const walk = (o) => {
+      if (found || !o || typeof o !== "object") return;
+      if (o.id === l.id && o.slot) return void (found = o.slot);
+      Object.values(o).forEach(walk);
+    };
+    walk(B);
+    return [].concat(found || []).filter(has);
+  };
+  /** a big number only appears while the voice is saying it (never "$270M" over a line about an actor) */
+  const saysNum = (l, big) => { const d = (String(big).match(/\d+(\.\d+)?/) || [""])[0]; return !!d && lineText(l).replace(/,/g, "").includes(d); };
+  /** the line's own pictures first, then the generic pool */
+  const picsFor = (l, pool) => { const own = lineSlots(l); return own.length ? own : pool; };
   const FILM = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#2a0a0e" stroke="#f5c96a" stroke-width="4"/><circle cx="50" cy="50" r="8" fill="#f5c96a"/>' +
     [0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * Math.PI * 2; return `<circle cx="${(50 + Math.cos(a) * 26).toFixed(1)}" cy="${(50 + Math.sin(a) * 26).toFixed(1)}" r="11" fill="#0b0507" stroke="#d9a441" stroke-width="2"/>`; }).join("") + "</svg>";
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
@@ -165,8 +181,8 @@
   const stepsEl = h("div", "pr-steps", vProj);
   const hasMarket = B.sections.some((s) => s.kind === "market");
   const STEPS = [
-    { b: tr("Reading headlines"), s: `${B.stats?.outlets ?? ""} ${tr("outlets, last 72 hours")}`, n: B.stats?.headlines || 0, shape: "news" },
-    { b: tr("Grouping stories"), s: tr("Same story, different outlets"), n: B.sections.length, shape: "eye" },
+    { b: tr("Reading today's news"), s: tr("Last 3 days"), n: B.stats?.headlines || 0, shape: "news" },
+    { b: tr("Cutting what you know"), s: tr("Only the new stuff"), n: B.sections.length, shape: "eye" },
     { b: tr("Checking searches"), s: tr("What people are typing"), n: Math.max((B.searches || []).length, 1), shape: "search" },
     ...(hasMarket ? [{ b: tr("Pulling market data"), s: tr("Price, range and index moves"), n: 3, shape: "chart" }] : [{ b: tr("Finding the pictures"), s: tr("Posters, stills and the cast"), n: ALL_PICS.length, shape: "film" }]),
     { b: tr("Writing the brief"), s: `${B.sections.length} ${tr("sections")}`, n: B.sections.length, shape: "star" },
@@ -811,7 +827,11 @@
     const kick = h("div", "pr-kick", left, `<b>${esc(tr("Reel"))} ${pad2(i + 1)}</b><span>${esc(s.label)}</span>`);
     const title = h("div", "pr-title v-title", left);
     const tSpans = K.tokens(title, tLine);
-    tSpans.forEach((sp) => (sp.firstChild.textContent = K.titleCase(sp.firstChild.textContent)));
+    // case the whole title at once so joining words ("and", "of") stay small in the middle
+    {
+      const words = K.titleCase(tSpans.map((sp) => sp.firstChild.textContent).join(" ")).split(" ");
+      if (words.length === tSpans.length) tSpans.forEach((sp, k) => (sp.firstChild.textContent = words[k]));
+    }
     const tMark = h("div", "mark", title);
     const rule = h("div", "pr-rule", left);
     const zone = h("div", "pr-capzone", left);
@@ -1242,8 +1262,10 @@
       const ba = h("div", "pr-bulbs sm see-through qa-skip", el);
       const bb2 = h("div", "pr-bulbs sm b see-through qa-skip", el);
       const m = String(st.big).match(/^([^\d]*)([\d,]*\.?\d+)(.*)$/);
-      const main = m ? m[1] + m[2] : String(st.big).slice(0, 8);
-      const suf = m ? m[3].trim() : String(st.big).length > 8 ? String(st.big).slice(8).trim() : "";
+      // a word ("Bengaluru") stays whole on the board; only long text is split onto a second line
+      const fitsWord = !m && String(st.big).length <= 10;
+      const main = m ? m[1] + m[2] : fitsWord ? String(st.big) : String(st.big).slice(0, 8);
+      const suf = m ? m[3].trim() : !fitsWord && String(st.big).length > 8 ? String(st.big).slice(8).trim() : "";
       const chars = main.split("");
       const fs = Math.min(bh * 0.36, (bw - 60) / chars.length / 0.74);
       const flaps = h("div", "pr-flaps", el);
@@ -1758,7 +1780,8 @@
     // 1: the headline as trailer title cards over slam-cut pictures
     const groups = l1 ? chunks(l1.tokens, 22, 4) : [];
     groups.forEach((g, k) => {
-      const cut = mkCut(pics.length ? pics[k % pics.length] : null);
+      const pl = picsFor(l1, pics);
+      const cut = mkCut(pl.length ? pl[k % pl.length] : null);
       const tx = h("div", "pr-hk-txt" + (k % 2 ? " alt" : ""), cut.c);
       const spans = g.map((tk) => {
         const sp = h("span", "pr-hk-w" + (tk.em ? " em" : ""), tx, esc(tk.w));
@@ -1772,7 +1795,7 @@
     const f1 = facts[1];
     if (l2) {
       const c = mkCut(null);
-      const hasNum = f1 && /\d/.test(String(f1.big)) && String(f1.big).length <= 10;
+      const hasNum = f1 && /\d/.test(String(f1.big)) && String(f1.big).length <= 10 && saysNum(l2, f1.big);
       const big = hasNum ? h("div", "pr-hk-num", c.c, esc(f1.big)) : null;
       const lab = hasNum ? h("div", "pr-hk-lab", c.c, esc(f1.small || "")) : null;
       const sub = h("div", "pr-hk-sub", c.c);
@@ -1936,7 +1959,7 @@
     const vflash = h("div", "pr-flash see-through qa-skip", stage);
     const vfade = h("div", "pr-fade see-through qa-skip", stage);
     const RW = 920;
-    const RH = 720;
+    const RH = 640; // visual zone 360–1000: keeps captions + host clear of the Shorts UI (title, handle, subscribe)
     const vFlash = (t, a = 0.85, d = 0.3) => anim(vflash, [{ opacity: a }, { opacity: 0 }], t, d, { ease: "out", fill: "forwards" });
 
     /* picture shots: one frame per (beat, slot), whole picture in a gold frame */
@@ -1975,6 +1998,9 @@
       h("div", "s1", el, "★★★★★");
       const q = h("div", "q", el, `“${esc(lineText(line))}”`);
       h("div", "by", el, `— ${esc(B.host)}, ${esc(B.channel)}`);
+      // keep the whole card above the clapboard/mascot band (starts ~1270) and never let the quote spill
+      K.fit(q, { maxW: 680, maxH: 112, max: 52, min: 30 });
+      // bottom-anchored in CSS (fonts may not be loaded yet, so height can't be measured here)
       return { el, q, line };
     }
 
@@ -1986,12 +2012,14 @@
       const pics = ["story", "gallery-0", "topic", "gallery-1", "person-2", "gallery-2"].filter(has);
       if (l1) {
         const gs = capChunks(l1, { max: 20, words: 4 });
-        gs.forEach((g, k) => hk2.cuts.push({ shot: pics.length ? shot(pics[k % pics.length]) : null, cap: g }));
+        const pl = picsFor(l1, pics);
+        gs.forEach((g, k) => hk2.cuts.push({ shot: pl.length ? shot(pl[k % pl.length]) : null, cap: g }));
       }
       if (l2) {
         const f1 = (B.facts || [])[1];
-        const hasNum = f1 && /\d/.test(String(f1.big)) && String(f1.big).length <= 9;
-        const sh = pics.length ? shot(pics[(hk2.cuts.length + 1) % pics.length]) : null;
+        const hasNum = f1 && /\d/.test(String(f1.big)) && String(f1.big).length <= 9 && saysNum(l2, f1.big);
+        const own2 = lineSlots(l2);
+        const sh = own2.length ? shot(own2[0]) : pics.length ? shot(pics[(hk2.cuts.length + 1) % pics.length]) : null;
         let numEl = null;
         let labEl = null;
         let dimEl = null;
@@ -2040,7 +2068,10 @@
           const ba = h("div", "pr-bulbs sm see-through qa-skip", el);
           const bb2 = h("div", "pr-bulbs sm b see-through qa-skip", el);
           const m = String(st.big).match(/^([^\d]*)([\d,]*\.?\d+)(.*)$/);
-          const main = m ? m[1] + m[2] : String(st.big).slice(0, 7);
+          // short units stay on the board ("$270M", "96%", "₹17.5 Cr", "3.42 lakh"); only long words go to the label
+          const unit = m ? m[3].trim() : "";
+          const keepUnit = unit && unit.length <= 5 && !/\s/.test(unit);
+          const main = m ? (m[1].replace(/[≈~]\s*/g, "") + m[2] + (keepUnit ? m[3].replace(/\s+/, " ").trimEnd() : "")) : String(st.big).slice(0, 7);
           const chars = main.split("");
           const fs = Math.min(bh * 0.42, (bw - 50) / chars.length / 0.74);
           const fl = h("div", "pr-flaps", el);
@@ -2050,7 +2081,7 @@
             t.style.cssText = `width:${fs * 0.7}px;height:${fs * 1.18}px;font-size:${fs * 0.92}px`;
             return { t, c };
           });
-          const lab = h("div", "pr-bn-l", el, esc(((m && m[3].trim() ? m[3].trim() + " " : "") + tr(st.small)).trim()));
+          const lab = h("div", "pr-bn-l", el, esc(((m && unit && !keepUnit ? unit + " " : "") + tr(st.small)).trim()));
           lab.style.cssText += ";bottom:20px;font-size:24px";
           return { el, ba, bb: bb2, tiles, lab, bw };
         });
@@ -2090,7 +2121,7 @@
       } else {
         // a picture per line (cast member, rapid-fire photo, driver…), cut like a trailer
         const used = [];
-        const first = shot(fallbackPic, s.kind === "twist" ? { label: s.label, h: 520, top: 200 } : { label: s.label });
+        const first = shot(fallbackPic, s.kind === "twist" ? { label: s.label, h: RH - 170, top: 160 } /* below the big number, inside the region */ : { label: s.label });
         bt.parts.push({ cue: s.kind === "twist" && lines.some((x) => x.cue === "twist") ? "twist" : "*", shot: first, slot: fallbackPic });
         used.push(fallbackPic);
         lines.forEach((x) => {
@@ -2137,7 +2168,7 @@
       f.el.style.top = (400 - f.h) / 2 + "px";
       endShot = { endWrap, f };
       OB.lines.forEach((l) => outCaps.push(...capChunks(l, { max: 22, words: 5 }).map((c) => ((c.outro = true), c))));
-      ctaObj = K.cta(vw, { x: 80, y: 1190, w: 860 });
+      ctaObj = K.cta(vw, { x: 110, y: 1290, w: 860 }); // clapboard band (hidden in the outro): below the captions, above the platform UI
       Object.values(ctaObj.btns).forEach((b) => {
         h("div", "pr-bulbs sm see-through qa-skip", b.el);
         h("div", "pr-bulbs sm b see-through qa-skip", b.el);
@@ -2158,7 +2189,7 @@
       } else K.fit(it.inner, { maxW: 860, maxH: 270, max: it.title ? 96 * K.S.titleScale : 90, min: 50 });
     });
     beats.forEach((bt) => {
-      bt.lineItems.forEach((li) => li.stamp && K.fit(li.stamp.q, { maxW: 680, maxH: 200, max: 90, min: 40 }));
+      bt.lineItems.forEach((li) => li.stamp && K.fit(li.stamp.q, { maxW: 680, maxH: 112, max: 52, min: 30 }));
       bt.parts.forEach((p) => p.plate && K.fit(p.plate, { maxW: 860, maxH: 130, max: 44, min: 20 }));
       (bt.boards || []).forEach((b) => K.fit(b.lab, { maxW: b.bw - 40, maxH: 64, max: 26, min: 14 }));
       if (bt.twBig) K.fit(bt.twBig, { maxW: 920, maxH: 170, max: 150, min: 50 });
@@ -2172,7 +2203,7 @@
     const ctaRects = ctaObj ? Object.fromEntries(Object.entries(ctaObj.btns).map(([k, b]) => [k, K.rectOf(b.el)])) : {};
 
     /* ---------- schedule ---------- */
-    const HOST = { x: K.S.mirror ? 820 : 200, y: 1545 };
+    const HOST = { x: 200, y: 1345 }; // sits on the director's chair; never in the right rail (like/comment buttons) or the bottom caption area
     const CAPTOP = K.S.captions === "top";
     chair.style.left = (K.S.mirror ? 695 : 76) + "px";
     clap.style.left = (K.S.mirror ? 80 : 360) + "px";
@@ -2478,7 +2509,7 @@
       });
       vcur.to(0, 0.01, 900, 2100);
       vcur.show(o0 + 0.4);
-      vcur.to(o0 + 0.4, 0.6, 700, 1500);
+      vcur.to(o0 + 0.4, 0.6, 700, 1300);
       K.ctaBursts(ctaObj, vw);
       const sb = ctaObj.btns.subscribe;
       if (sb) {

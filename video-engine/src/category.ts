@@ -157,7 +157,7 @@ export function applyHype(b: Brief, c: HypeCtx): void {
   story.lines = [
     ...(lead ? [{ id: "story-1", text: lead, cue: "lead" }] : []),
     top.sources.size >= 2
-      ? { id: "story-2", text: `${em(`${top.sources.size} outlets`)} jumped on it within hours.`, cue: "coverage" }
+      ? { id: "story-2", text: top.sources.size >= 5 ? `Within hours, it was ${em("everywhere")}.` : `${em(top.rep.source)} broke it first.`, cue: "coverage" }
       : { id: "story-2", text: `First reported by ${em(top.rep.source)}.`, cue: "coverage" },
   ];
   if (cat === "stock" || cat === "company") {
@@ -170,10 +170,10 @@ export function applyHype(b: Brief, c: HypeCtx): void {
     trends.label = "The buzz";
     const t3 = c.th.slice(0, 3);
     const tl: Line[] = [];
-    if (t3[0]) tl.push({ id: "trends-1", text: `${em(t3[0].term)} is all over the coverage: ${t3[0].count} headlines.`, cue: "bars" });
+    if (t3[0]) tl.push({ id: "trends-1", text: `Everyone keeps saying one name: ${em(t3[0].term)}.`, cue: "bars" });
     if (t3[1]) tl.push({ id: "trends-2", text: `Then ${em(t3[1].term)}${t3[2] ? ` and ${em(t3[2].term)}` : ""}.`, cue: "bar-0" });
     if (c.searches.length >= 2) tl.push({ id: "trends-3", text: `People are searching ${em(`"${c.searches[0]}"`)} and ${em(`"${c.searches[1]}"`)}.`, cue: "search" });
-    if (!tl.length) tl.push({ id: "trends-1", text: `${em(`${c.articles.length} headlines`)} in three days.`, cue: "bars" });
+    if (!tl.length) tl.push({ id: "trends-1", text: `And people can't stop talking about it.`, cue: "bars" });
     trends.lines = tl;
     trends.title = { id: "trends-t", text: t3.length >= 2 ? `${t3[0].term} and ${t3[1].term} are everywhere` : `Where the buzz is` };
   }
@@ -336,8 +336,7 @@ export function applyHype(b: Brief, c: HypeCtx): void {
     if (profileSec && n.key === "employees" && profileSec.lines.some((l) => l.text.includes("employees"))) return;
     stats.push({ big: n.big, small: n.small, tone: "flat", say: say[n.key] || `${em(n.big)} ${n.small}.` });
   });
-  if (stats.length < 4) stats.push({ big: String(c.articles.length), small: "headlines in 72 hours", tone: "flat", say: `${em(`${c.articles.length} headlines`)} in 72 hours.` });
-  if (stats.length < 4) stats.push({ big: String(c.outlets.length), small: "outlets covering it", tone: "flat", say: `From ${em(`${c.outlets.length} outlets`)}.` });
+  // media counts ("122 headlines", "15 outlets") mean nothing to viewers: never pad the numbers with them
   let numbersSec: Section | null = null;
   if (stats.length >= 3) {
     const st = stats.slice(0, 6);
@@ -363,7 +362,7 @@ export function applyHype(b: Brief, c: HypeCtx): void {
       kind: "gallery",
       label: "Rapid fire",
       color: COLORS.gallery,
-      title: { id: "gallery-t", text: `Rapid fire: ${NUM[rapid.length]} more headlines` },
+      title: { id: "gallery-t", text: `Rapid fire: ${NUM[rapid.length]} more things you should know` },
       summary: rapid.map((x) => f.shorten(f.clean(x.rep.title), 40)).slice(0, 2).join(" · "),
       meta: `${rapid.length} headlines`,
       lines: rapid.map((x, k) => ({ id: `gallery-${k + 1}`, text: punchy(f.asSentence(f.sentence(f.clean(x.rep.title))), 20), cue: `pic-${k}` })),
@@ -533,11 +532,10 @@ export function applyHype(b: Brief, c: HypeCtx): void {
     b.hook.push({ id: "hook-2", text: `${em(box.big)} at the box office.` });
     b.facts.push({ big: box.big.replace(/ (billion|million)$/, (m) => (m.includes("b") ? "B" : "M")), small: "box office", tone: "up" });
   } else {
-    b.hook.push({ id: "hook-2", text: `${em(`${hl} headlines`)} in three days.` });
-    b.facts.push({ big: String(hl), small: "headlines in 72 hours", tone: "flat" });
+    b.facts.push({ big: String(hl), small: "news stories in 3 days", tone: "flat" });
   }
-  b.hook.push({ id: "hook-3", text: twistSec ? `${em(`${top.sources.size} outlets`)} are on it. But there's a twist most people missed.` : `${em(`${top.sources.size} outlets`)} are on it. Here's what's really going on.` });
-  b.facts.push({ big: `${top.sources.size}`, small: "outlets on one story", tone: "flat" });
+  b.hook.push({ id: "hook-3", text: twistSec ? `But there's a twist most people missed.` : `But the part nobody's telling you? That's what matters.` });
+  b.facts.push({ big: `${top.sources.size}`, small: "news sites on it", tone: "flat" });
 
   const opener: Record<string, string> = {
     movie: `Today's spotlight: ${em(name)}.`,
@@ -553,7 +551,7 @@ export function applyHype(b: Brief, c: HypeCtx): void {
   ];
   b.workspace = [{ id: "ws-1", text: `Pulling up everything from the last three days.` }];
   b.prep = [
-    { id: "prep-1", text: `${em(`${hl} headlines`)}. ${em(`${c.outlets.length} outlets`)}.` },
+    { id: "prep-1", text: `Skipping what you already know.` },
     { id: "prep-2", text: `Sorting the stories, the stats${cat === "movie" || cat === "person" ? ", and the pictures" : q ? ", and the market numbers" : ", and the pictures"}.` },
   ];
   const phrase: Record<string, string> = {

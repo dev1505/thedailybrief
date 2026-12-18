@@ -61,7 +61,12 @@
   const ease = (kind = "in") => (EASES[S.motion] || EASES.smooth)[kind] || "out";
   /** title text in the variant's case */
   const titleCase = (t) =>
-    S.titleCase === "upper" ? String(t).toUpperCase() : S.titleCase === "title" ? String(t).replace(/\b([a-z])([a-z']{3,})/g, (m, a, b) => a.toUpperCase() + b) : t;
+    S.titleCase === "upper" ? String(t).toUpperCase() : S.titleCase === "title" ? titleWords(t) : t;
+  // proper title case: every word capitalised except short joining words in the middle (first and last always)
+  const SMALL = /^(a|an|the|and|but|or|nor|of|in|on|at|to|for|by|as|vs\.?)$/i;
+  function titleWords(t) {
+    return String(t).replace(/(^|[\s(“"'-])([a-z][\w']*)/g, (m, pre, w, off, all) => (off > 0 && SMALL.test(w) && /[a-z]/i.test(all.slice(off + m.length)) ? m : pre + w[0].toUpperCase() + w.slice(1)));
+  }
   /**
    * Split a box into n cells with a variant-chosen arrangement, so panels/pictures land in different places
    * every video while always filling the box. Returns [{x, y, w, h}] (in box coordinates, gap applied).
@@ -154,7 +159,7 @@
     "What's moving {x} right now?": "{x} में अभी क्या चल रहा है?", "Type a company, a market or a theme…": "कंपनी, मार्केट या कोई टॉपिक लिखिए…",
     News: "खबरें", Trends: "ट्रेंड्स", Market: "मार्केट", "Build brief": "ब्रीफ बनाएं", "People also search": "लोग ये भी सर्च कर रहे हैं",
     "Building your brief": "आपकी ब्रीफ तैयार हो रही है", "Reading headlines": "हेडलाइंस पढ़ रहे हैं", "outlets, last 72 hours": "आउटलेट्स, पिछले 72 घंटे",
-    "Grouping stories": "स्टोरीज़ ग्रुप कर रहे हैं", "Same story, different outlets": "एक स्टोरी, कई आउटलेट्स", "Checking searches": "सर्च देख रहे हैं",
+    "Grouping stories": "स्टोरीज़ ग्रुप कर रहे हैं", "Reading today's news": "आज की खबरें पढ़ रहे हैं", "Last 3 days": "पिछले 3 दिन", "Cutting what you know": "जो आप जानते हैं, वो हटा रहे हैं", "Only the new stuff": "सिर्फ़ नई बातें", "Same story, different outlets": "एक स्टोरी, कई आउटलेट्स", "Checking searches": "सर्च देख रहे हैं",
     "What people are typing": "लोग क्या टाइप कर रहे हैं", "Pulling market data": "मार्केट डेटा ला रहे हैं", "Price, range and index moves": "कीमत, रेंज और इंडेक्स",
     "Writing the brief": "ब्रीफ लिख रहे हैं", sections: "हिस्से", Preparing: "तैयारी", Ready: "तैयार", Incoming: "आ रही खबरें",
     "Sources in this brief": "इस ब्रीफ के सोर्स", "Daily brief": "डेली ब्रीफ", today: "आज", Live: "लाइव", Covered: "पूरा हुआ", outlets: "आउटलेट्स",

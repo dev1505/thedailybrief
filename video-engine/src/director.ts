@@ -89,7 +89,12 @@ export function shapeForSpeech(text: string, lang: string): string {
   t = t.replace(/\s+[—–]\s+/g, ", ").replace(/\s*:\s+/g, ": ");
   if (lang === "hi") {
     // sentence ends: the danda gives Hindi voices a proper full stop
-    t = t.replace(/\.(\s|$)/g, "।$1").replace(/।।+/g, "।");
+    // (Hinglish keeps English words in Latin script: leave "...", "Dr.", "Mr.", initials like "J." alone)
+    t = t
+      .replace(/(\S*?)\.(\s|$)/g, (m, w: string, sp: string) =>
+        /\.$/.test(w) || /^(dr|mr|mrs|ms|st|jr|sr|vs|inc|ltd|co|no|[A-Z])$/i.test(w.replace(/^[^A-Za-z]+/, "")) ? m : `${w}।${sp}`
+      )
+      .replace(/।।+/g, "।");
     // a breath after opening connectors ("तो", "लेकिन", "मतलब"…)
     t = t.replace(/(^|[।?!]\s+)(तो|लेकिन|मगर|पर|और फिर|फिर|मतलब|यानी|दरअसल|असल में|अब|सोचिए|देखिए|सुनिए)\s+(?!,)/g, "$1$2, ");
     // long sentences without any pause get one before a clause word near the middle
@@ -109,6 +114,14 @@ export function shapeForSpeech(text: string, lang: string): string {
       .join(" ");
     if (!/[।?!]$/.test(t)) t += "।";
   } else {
+    // "Avengers: Doomsday", "Dune: Part Three": a colon inside a title is read as a pause and splits the name in two.
+    // Join Title-case pairs; keep the pause after a lead-in label ("Breaking: …", "Bottom line: …").
+    t = t.replace(/(^|[\s"“(])([A-Z][\w'’.-]*)(?:\s+([A-Z][\w'’.-]*))?: (?=[A-Z0-9])/g, (m, pre: string, a: string, b: string | undefined) =>
+      /^(breaking|update|exclusive|watch|note|plus|bonus|verdict|why|how|what|bottom|fact|answer|question|tip|warning|spoiler|reminder|today|tomorrow|so|but|and|first|second|third|finally)$/i.test(a) ||
+      /^line$/i.test(b || "")
+        ? m
+        : `${pre}${a}${b ? " " + b : ""} `
+    );
     if (!/[.?!…"”']$/.test(t)) t += ".";
   }
   return t;

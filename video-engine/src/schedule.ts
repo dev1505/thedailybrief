@@ -28,10 +28,11 @@ export interface Timeline {
 /* Choreography budget (seconds). Visual lead-in before the first spoken line, tail after the last. */
 const GAP = 0.34; // pause between sentences
 const TITLE_GAP = 0.55; // pause after a section title
-const LEAD = { intro: 1.5, workspace: 2.4, prep: 1.0, board: 2.8, section: 3.0, recap: 1.9, outro: 1.7 };
-const TAIL = { boot: 0, intro: 0.6, prep: 1.6, board: 0.7, section: 1.9, recap: 0.7, outro: 3.6 };
+const LEAD = { intro: 1.5, workspace: 2.4, prep: 1.0, board: 2.8, section: 2.2, recap: 1.9, outro: 1.7 };
+const TAIL = { boot: 0, intro: 0.6, prep: 1.6, board: 0.7, section: 1.2, recap: 0.7, outro: 3.6 };
 const BOOT = 2.4;
-const MIN_PREP = 9.5;
+const MIN_PREP = 6; // dead air before the first fact loses viewers: keep the warm-up short
+const MAX_TYPING = 2.5; // the typed prompt never takes longer than this
 
 function seeded(seed: number) {
   let s = seed >>> 0 || 1;
@@ -92,9 +93,11 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   const rnd = seeded(b.prompt.length * 97 + 13);
   const typing: number[] = [];
   let t = wsStart + LEAD.workspace + 0.35;
-  for (const ch of b.prompt) {
+  const steps = [...b.prompt].map((ch) => 0.048 + rnd() * 0.05 + (ch === " " ? 0.05 : 0) + (/[:,&]/.test(ch) ? 0.18 : 0));
+  const k = Math.min(1, MAX_TYPING / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
+  for (const st of steps) {
     typing.push(+t.toFixed(3));
-    t += 0.048 + rnd() * 0.05 + (ch === " " ? 0.05 : 0) + (/[:,&]/.test(ch) ? 0.18 : 0);
+    t += st * k;
   }
   ws.typing = typing;
   ws.end = +Math.max(ws.end, typing[typing.length - 1] + 0.45 + 1.0).toFixed(3);

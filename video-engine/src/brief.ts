@@ -15,6 +15,7 @@ export interface Line {
   marks?: Array<{ phrase: string; key: string }>; // phrase in this line that triggers key (board cards)
   say?: string; // spoken form when it differs from the displayed text (same words, e.g. "NVDA" -> "N-V-D-A")
   mood?: "hook" | "body" | "punch" | "twist" | "tease" | "cta"; // delivery override (see director.ts)
+  slot?: string | string[]; // picture(s) to show while this line is spoken, e.g. the person it names
 }
 
 export interface SectionVisual {
@@ -547,7 +548,7 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
   if (top.sources.size >= 2) {
     storyLines.push({
       id: "story-2",
-      text: `**${top.sources.size} outlets** picked it up in a matter of hours, including ${listJoin(named)}.`,
+      text: top.sources.size >= 5 ? `Within hours, it was **everywhere**: ${listJoin(named)} all ran it.` : `${listJoin(named)} ran it first.`,
       cue: "coverage",
     });
   } else {
@@ -583,16 +584,16 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
   if (t3.length) {
     trendLines.push({
       id: "trends-1",
-      text: `Across **${articles.length} headlines**, a few names keep coming up.`,
+      text: `A few names keep coming up again and again.`,
       cue: "bars",
     });
     trendLines.push({
       id: "trends-2",
-      text: `**${t3[0].term}** appears in ${t3[0].count} of them${t3[1] ? `, **${t3[1].term}** in ${t3[1].count}` : ""}${t3[2] ? `, and **${t3[2].term}** in ${t3[2].count}` : ""}.`,
+      text: `**${t3[0].term}** above all${t3[1] ? `, then **${t3[1].term}**` : ""}${t3[2] ? ` and **${t3[2].term}**` : ""}.`,
       cue: "bar-0",
     });
   } else {
-    trendLines.push({ id: "trends-1", text: `There were **${articles.length} headlines** in the last three days.`, cue: "bars" });
+    trendLines.push({ id: "trends-1", text: `And people can't stop talking about it.`, cue: "bars" });
   }
   const searches = r.searches.slice(0, 5);
   if (searches.length >= 2) {
@@ -814,11 +815,10 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
     hook.push({ id: "hook-2", text: `The ${noun} ${q.changePct >= 0 ? "rose" : "fell"} **${pct(q.changePct)}**${Math.abs(q.changePct) >= 2 ? " in a single session" : " today"}.` });
     facts.push({ big: `${q.changePct >= 0 ? "+" : "−"}${pct(q.changePct)}`, small: `${symShow} · ${money(q.price, q.currency)}`, tone: q.changePct >= 0 ? "up" : "down" });
   } else {
-    hook.push({ id: "hook-2", text: `**${articles.length} headlines** in three days.` });
-    facts.push({ big: String(articles.length), small: "headlines in 72 hours", tone: "flat" });
+    facts.push({ big: String(articles.length), small: "news stories in 3 days", tone: "flat" });
   }
-  hook.push({ id: "hook-3", text: `**${top.sources.size} outlets** are on this story. Here's what's really going on.` });
-  facts.push({ big: `${top.sources.size}`, small: "outlets on one story", tone: "flat" });
+  hook.push({ id: "hook-3", text: `But the part nobody's telling you? That's what matters.` });
+  facts.push({ big: `${top.sources.size}`, small: "news sites on it", tone: "flat" });
 
   const intro: Line[] = [
     { id: "intro-1", text: `Hey, welcome to ${opts.channel}.` },
@@ -827,8 +827,8 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
   ];
   const workspace: Line[] = [{ id: "ws-1", text: `Let me pull up everything published in the last three days.` }];
   const prep: Line[] = [
-    { id: "prep-1", text: `That's **${articles.length} headlines** from **${outlets.length} outlets**.` },
-    { id: "prep-2", text: `I'm grouping them by story, checking what people search for${q ? ", and pulling the market numbers" : ""}.` },
+    { id: "prep-1", text: `Skipping what you already know.` },
+    { id: "prep-2", text: `Keeping only what's new${q ? ", plus the real numbers" : ""}.` },
   ];
   const parts: Array<{ phrase: string; key: string }> = [
     { phrase: "the top story", key: "story" },

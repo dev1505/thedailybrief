@@ -49,13 +49,20 @@ Writes `brief.json` (English long), `brief.short.json`, `brief.reel.json`, `brie
 Review the script (`brief.json`): every line has an `id` (keep it), `text` (what is shown + spoken), optional
 `say` (spoken form when different, e.g. "NVDA" → "Nvidia"), optional `mood`
 (`hook|body|punch|twist|tease|cta`, normally automatic). Rules:
+- **Follow [script-rules.md](script-rules.md)** (engagement playbook from the channel's analytics): only new info,
+  plain words (no "outlets"/"headlines"), a punchline every few lines, open loop → payoff, a real reason to follow.
+  The automatic draft is only a starting point: rewrite it to those rules before rendering.
 - Only facts from `research.json`. Never invent numbers, quotes or dates.
-- Hook in the first line: the most surprising fact + a number + a promise. No greeting first.
+- Hook in the first line: a surprising claim or question under 10 words. No greeting, no channel name first.
 - `**word**` marks emphasis (bold on screen, pop sound, stressed reading). One or two per line at most.
 - Short lines read better. Split anything over ~22 words.
-- Hindi (`brief.hi.json`): conversational Hinglish, not textbook Hindi — "मार्केट", "इन्वेस्टर्स", "रिव्यूज़",
-  "हेडलाइंस", not "बाज़ार", "निवेशक", "समीक्षाएँ", "सुर्खियाँ". End sentences with "।". Commas where a person would
-  breathe. Reaction lines like "उफ़्फ़, ये तो लगी।" are good; keep them short.
+- Hindi (`brief.hi.json`): spoken Hinglish, the way a young Indian YouTuber talks — Hindi grammar in Devanagari,
+  English words in **Latin script**: "Marvel की नई Avengers movie को लेकर fans काफी excited हैं।", not
+  "मार्वल की आगामी चलचित्र…" and not "मार्केट/इन्वेस्टर्स" in Devanagari. Names always in Latin script. Talk to
+  the viewer ("दोस्तों… क्या आपने देखी?"), curiosity first, short-short-long rhythm, "..." for a beat. No
+  stage-direction fillers ("अब सुनो", "ध्यान दो", "सोचो ज़रा"). End sentences with "।". The Hinglish writer
+  (`./setup-hinglish.sh` once; see the `video-audio` skill) does this automatically — the log line
+  `Hinglish writer: N lines rewritten, M fell back` tells you how many lines still need a manual polish.
 
 Validate after any edit:
 ```bash
@@ -115,5 +122,6 @@ Do not upload anything yourself unless the user asked you to and gave access.
 | `spawn … chrome ENOENT` | set `CHROME_BIN=/usr/bin/chromium` (auto-detected normally) |
 | render very slow / RAM < 1 GB | `--workers 1`, close other apps |
 | Short longer than target | it auto-drops beats; if it still fails, shorten lines in `brief.short.json` |
+| Hindi voice mispronounces a name/word (Indus voice) | add `{"Word": "देवनागरी spelling"}` to `<run>/pronounce.json`, re-render that edition |
 | Hindi line reads oddly | edit `brief.hi.json` text (Hinglish, shorter, commas), re-render that edition only |
 | news/market source down | run continues with what is available; market sections are skipped without data |

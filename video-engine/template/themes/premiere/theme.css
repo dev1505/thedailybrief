@@ -426,16 +426,16 @@ body.v .pr-grain { inset: -60px; }
 .pv-mq-t i { font-style: normal; color: var(--gold); margin: 0 14px; }
 .pv-kick { position: absolute; left: 80px; top: 330px; height: 56px; display: flex; align-items: center; gap: 14px; white-space: nowrap; z-index: 41; font: 800 26px var(--f-text); letter-spacing: 4px; text-transform: uppercase; color: var(--gold); }
 .pv-kick b { height: 56px; padding: 0 20px; border-radius: 8px; display: flex; align-items: center; background: var(--gold); color: #2a0a0e; }
-.pv-region { position: absolute; left: 80px; top: 410px; width: 920px; height: 720px; }
+.pv-region { position: absolute; left: 80px; top: 360px; width: 920px; height: 640px; }
 .pv-fr { position: absolute; }
-.pv-cap { position: absolute; left: 80px; top: 1160px; width: 860px; height: 270px; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 42;
+.pv-cap { position: absolute; left: 110px; top: 1020px; width: 860px; height: 240px; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 42;
   font: 800 80px/1.08 var(--f-display); text-transform: uppercase; color: #fff7e6; text-shadow: 0 4px 0 #3a0710, 0 0 30px rgba(0, 0, 0, 0.8); }
 .pv-cap > div { width: 860px; }
 .pv-w { display: inline-block; white-space: pre; }
 .pv-cap.title { color: var(--gold-3); text-shadow: 0 0 24px rgba(255, 190, 80, 0.8), 0 4px 0 #3a0710; }
-.pv-chair { position: absolute; left: 76px; top: 1470px; width: 250px; height: 240px; z-index: 50; pointer-events: none; }
+.pv-chair { position: absolute; left: 76px; top: 1270px; width: 250px; height: 240px; z-index: 50; pointer-events: none; }
 .pv-chair svg { width: 250px; height: 240px; }
-.pv-clap { position: absolute; left: 360px; top: 1478px; width: 560px; height: 156px; z-index: 50; }
+.pv-clap { position: absolute; left: 340px; top: 1290px; width: 560px; height: 156px; z-index: 50; }
 .pv-clap-arm { position: absolute; left: 0; top: 0; width: 560px; height: 36px; border-radius: 6px; transform-origin: 4px 34px; background: repeating-linear-gradient(-55deg, #111 0 30px, #f4ead8 30px 60px); box-shadow: 0 6px 12px rgba(0, 0, 0, 0.6); }
 .pv-clap-body { position: absolute; left: 0; top: 40px; width: 560px; height: 116px; border-radius: 8px; background: #121014; box-shadow: inset 0 0 0 3px #f4ead8, 0 14px 30px rgba(0, 0, 0, 0.7); }
 .pv-clap-tx { position: absolute; left: 0; top: 40px; width: 560px; height: 116px; }
@@ -449,7 +449,7 @@ body.v .pr-grain { inset: -60px; }
 .pv-num { position: absolute; left: 0; width: 920px; text-align: center; font: 700 260px/1 var(--f-display); color: var(--gold-3); font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(255, 190, 80, 0.9), 0 10px 0 #7a1020; }
 .pv-numlab { position: absolute; left: 0; width: 920px; text-align: center; font: 800 36px var(--f-text); letter-spacing: 8px; text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9); }
 .pv-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
-.pv-strip { position: absolute; left: 150px; top: 0; width: 620px; height: 720px; overflow: hidden; background: #0a0405; border-radius: 6px; }
+.pv-strip { position: absolute; left: 150px; top: 0; width: 620px; height: 640px; overflow: hidden; background: #0a0405; border-radius: 6px; }
 .pv-strip::before, .pv-strip::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40px; z-index: 2; background: radial-gradient(ellipse 10px 8px at 50% 50%, #3a2a20 0 8px, transparent 9px) 0 0 / 40px 34px repeat-y, #070304; }
 .pv-strip::before { left: 0; }
 .pv-strip::after { right: 0; }
@@ -464,11 +464,11 @@ body.v .pr-grain { inset: -60px; }
 .pv-black { position: absolute; inset: 0; background: #000; opacity: 0; z-index: 100; pointer-events: none; }
 .pv-cone { position: absolute; left: 540px; top: 150px; width: 1100px; height: 1100px; margin-left: -550px; z-index: 101; opacity: 0; pointer-events: none; mix-blend-mode: screen;
   background: radial-gradient(ellipse 45% 12% at 50% 88%, rgba(255, 244, 214, 0.5), transparent 70%), linear-gradient(180deg, rgba(255, 240, 210, 0.04), rgba(255, 240, 210, 0.24)); clip-path: polygon(46% 0, 54% 0, 92% 100%, 8% 100%); }
-.pv-stamp { position: absolute; left: 140px; top: 1180px; width: 740px; padding: 22px 30px; border-radius: 12px; text-align: center; rotate: -2deg; z-index: 43;
+.pv-stamp { position: absolute; left: 170px; bottom: 665px; /* ends at y 1255, above the clapboard */ width: 740px; padding: 14px 30px; border-radius: 12px; text-align: center; rotate: -2deg; z-index: 60;
   background: linear-gradient(180deg, #fff6df, #f0dcb0); color: #2a0a0e; box-shadow: 0 0 0 5px #2a0a0e, 0 0 0 9px #d9a441, 0 24px 60px rgba(0, 0, 0, 0.6); }
-.pv-stamp .s1 { font: 700 34px/1 var(--f-text); letter-spacing: 10px; color: #c8102e; }
-.pv-stamp .q { margin-top: 22px; font: italic 700 84px/1.05 var(--f-serif); }
-.pv-stamp .by { margin-top: 22px; font: 800 20px var(--f-text); letter-spacing: 4px; text-transform: uppercase; color: #7a1020; }
+.pv-stamp .s1 { font: 700 24px/1 var(--f-text); letter-spacing: 8px; color: #c8102e; }
+.pv-stamp .q { margin-top: 10px; font: italic 700 52px/1.05 var(--f-serif); }
+.pv-stamp .by { margin-top: 10px; font: 800 18px var(--f-text); letter-spacing: 4px; text-transform: uppercase; color: #7a1020; }
 .pv-end { position: absolute; left: 80px; top: 330px; width: 920px; height: 410px; }
 .t-premiere .cta-btn { background: linear-gradient(180deg, #3a0a14, #17040a); color: #fff3cf; box-shadow: inset 0 0 0 3px #d9a441, 0 0 40px rgba(255, 190, 80, calc(0.15 + 0.5 * var(--lit))), 0 18px 40px rgba(0, 0, 0, 0.6); }
 .t-premiere .cta-btn i .ico { stroke: var(--gold); }
@@ -508,8 +508,8 @@ html.bg-3 .pr-screen::before { content: ""; position: absolute; inset: 0; pointe
 .pr-frame.fr-circle-ish, .pr-frame.fr-circle-ish > .img { border-radius: 26% 34% 28% 36% / 32% 26% 36% 28%; }
 .pr-frame.fr-circle-ish > .img .credit { right: 22%; bottom: 10px; }
 /* vertical: caption strip at the top / as a side-ruled block (K.S.captions) */
-.cap-top .pv-cap { top: 392px; }
-.cap-top .pv-region { top: 690px; }
-.cap-top .pv-stamp { top: 400px; }
+.cap-top .pv-cap { top: 360px; }
+.cap-top .pv-region { top: 620px; }
+.cap-top .pv-stamp { bottom: 1330px; } /* ends at y 590, above the region */
 .cap-side .pv-cap { justify-content: flex-start; text-align: left; }
 .cap-side .pv-cap > div { border-left: 10px solid var(--gold); padding-left: 26px; }

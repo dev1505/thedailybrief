@@ -12,7 +12,8 @@ stdin : {"provider": "edge", "voice": str, "outDir": str, "maxPause": float,
         (legacy shape {"voice", "rate", "pitch", "outDir", "lines"} is still accepted: one line per group)
 stdout: {"<line id>": {"file": str, "words": [{"text", "start", "end"}], "pause": float | null}}
 
-Providers: "edge" (Microsoft neural voices via edge-tts; free, cloud, word timings, EN + HI). Add more providers
+Providers: "edge" (Microsoft neural voices via edge-tts; free, cloud, word timings, EN + HI), "veena" (local Hindi /
+Hinglish voice, see veena_group). Add more providers
 by writing a function with the signature of `edge_group` and registering it in PROVIDERS (see the audio skill).
 """
 import asyncio
@@ -155,7 +156,87 @@ async def edge_group(group, cfg, tmp_mp3):
     return decode_pcm(tmp_mp3), per
 
 
-PROVIDERS = {"edge": edge_group}
+# ---------------------------------------------------------------------------------------------------------------
+# Veena (local Hindi/Hinglish voice, maya-research/Veena 3B, Apache-2.0). Installed by setup-hindi-voice.sh into
+# VEENA_DIR with its own venv; a worker process (veena_worker.py) is started once per run and speaks one line per
+# request. The worker turns display Hinglish into what the voice reads (hinglish_front.py: numbers as English words,
+# English words in Devanagari via hinglish_lexicon.json → <run>/pronounce.json → Google transliteration, cached),
+# keeps the voice stable (anchor + per-chunk check) and returns the line with its inner pauses.
+# No word timestamps: words are spread over the line by length (line timing itself is exact).
+# ---------------------------------------------------------------------------------------------------------------
+import atexit
+
+VEENA_DIR = os.environ.get("VEENA_DIR", os.path.expanduser("~/.local/share/daily-brief/veena"))
+_veena = {"proc": None, "lock": None}
+
+
+def _veena_start():
+    if _veena["proc"] is None:
+        py = os.path.join(VEENA_DIR, "venv", "bin", "python")
+        here = os.path.dirname(os.path.abspath(__file__))
+        p = subprocess.Popen([py, os.path.join(here, "veena_worker.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True, env=os.environ.copy(), preexec_fn=lambda: os.nice(10))
+        line = p.stdout.readline()
+        if '"ready"' not in line:
+            raise RuntimeError("veena worker did not start (run ./setup-hindi-voice.sh)")
+        atexit.register(lambda: p.poll() is None and p.terminate())
+        _veena["proc"] = p
+        _veena["lock"] = asyncio.Lock()
+    return _veena["proc"]
+
+
+def _veena_say(text, out_wav, pronounce):
+    p = _veena["proc"]
+    p.stdin.write(json.dumps({"text": text, "out": out_wav, "pronounce": pronounce}, ensure_ascii=False) + "\n")
+    p.stdin.flush()
+    r = json.loads(p.stdout.readline() or '{"ok": false, "error": "worker died"}')
+    if not r.get("ok"):
+        raise RuntimeError(r.get("error"))
+
+
+def _pause_after(text):
+    t = text.rstrip()
+    if t.endswith(("...", "…")):
+        return 0.36
+    if t.endswith("?"):
+        return 0.3
+    if t.endswith("!"):
+        return 0.22
+    return 0.2
+
+
+async def veena_group(group, cfg, tmp_path):
+    await asyncio.to_thread(_veena_start)
+    run = os.path.dirname(os.path.dirname(os.path.abspath(cfg["outDir"])))  # <run>/<edition>/voice
+    pronounce = os.path.join(run, "pronounce.json")
+    # speed: VEENA_TEMPO (default 1.12, ffmpeg atempo) × the director's rate for the mood
+    rate = float(re.sub(r"[^\d.+-]", "", group.get("rate", "+0%")) or 0)
+    tempo = max(0.8, min(1.5, float(os.environ.get("VEENA_TEMPO", "1.12")) * (1 + rate / 100)))
+    pcm_all, per, t = b"", [], 0.0
+    for i, l in enumerate(group["lines"]):
+        f = f"{tmp_path}.{i}.wav"
+        async with _veena["lock"]:
+            await asyncio.to_thread(_veena_say, l["text"], f, pronounce)
+        r = subprocess.run([FFMPEG, "-v", "error", "-i", f, "-af", f"atempo={tempo:.3f}", "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
+                           capture_output=True, check=True)
+        os.remove(f)
+        pcm = r.stdout
+        dur = len(pcm) / 2 / SR
+        toks = l["text"].split()
+        wts = [len(x) + 1 for x in toks]
+        tot, acc, words = sum(wts) or 1, 0.0, []
+        for x, wt in zip(toks, wts):
+            s0 = t + 0.02 + (dur - 0.07) * acc / tot
+            acc += wt
+            words.append({"text": x, "start": round(s0, 3), "end": round(t + 0.02 + (dur - 0.07) * acc / tot, 3)})
+        per.append(words)
+        gap = _pause_after(l["text"])
+        pcm_all += pcm + b"\x00\x00" * int(SR * gap)
+        t += dur + gap
+    return pcm_all, per
+
+
+PROVIDERS = {"edge": edge_group, "veena": veena_group}
 
 
 def split(pcm, per, max_pause):

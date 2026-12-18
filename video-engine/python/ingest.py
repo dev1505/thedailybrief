@@ -256,6 +256,9 @@ def commons_files(names: list) -> list:
     return _commons_pages({"action": "query", "titles": "|".join("File:" + n for n in names[:20])})
 
 
+GROUP = re.compile(r"\s&\s|,[^,]+,|\b[A-Z][\w\u00C0-\u024F'-]+ [A-Z][\w\u00C0-\u024F'-]+ (?:and|with) [A-Z]")
+
+
 def commons_pool(depicts: list, categories: list, must: list, trust: list) -> list:
     """Pictures that depict the Wikidata items, then files in the Commons categories (one level of subcategories).
     Unless trusted (people), a picture's title must name the topic."""
@@ -280,6 +283,10 @@ def commons_pool(depicts: list, categories: list, must: list, trust: list) -> li
         if r["url"] in seen or NOT_PHOTO.search(r["title"]) or str(r.get("mime", "")) != "image/jpeg":
             continue
         if any(a in r["title"].lower() for a in AVOID):
+            continue
+        # group shots ("Josh Brolin & Robert Downey Jr", "Momoa, Heard, Kidman…", "Chalamet and Saoirse Ronan") put
+        # unrelated famous faces on screen while the voice names someone else; keep them only at the topic's own event
+        if GROUP.search(r["title"]) and not any(m in r["title"].lower() for m in (must or [])[:2]):
             continue
         seen.add(r["url"])
         hit = any(m in r["title"].lower() for m in must)

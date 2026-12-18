@@ -1,8 +1,11 @@
 import * as fs from "fs";
 import { Brief, Line } from "./brief.js";
 import { log } from "./util.js";
+import { rewriteHinglish, HItem, polish } from "./hinglish.js";
 
-/* Hindi edition: host lines are written by hand; news text is machine-translated and cached. */
+/* Hindi edition (Hinglish): host lines are written by hand; news text is rewritten as spoken Hinglish by the
+ * Hinglish writer (src/hinglish.ts, a local or cloud LLM). Lines it cannot do safely fall back to machine
+ * translation + the word list below. Both are cached. */
 
 const LABELS: Record<string, string> = {
   "Top story": "बड़ी खबर",
@@ -33,51 +36,54 @@ const PART_HI: Record<string, string> = {
 /* Reactions and beats written for a young Hindi audience (exact English line → Hinglish), instead of a literal
  * machine translation ("Ouch." → "आउच।"). Add more here; the audio skill explains the tone. */
 export const REACTIONS_HI: Record<string, string> = {
-  "Ouch.": "उफ़्फ़, ये तो लगी।",
+  "Ouch.": "उफ़्फ़... ये तो लगी।",
   "That stings.": "ये चुभेगा।",
-  "Not the headline they wanted.": "ये वो हेडलाइन नहीं थी, जो वो चाहते थे।",
-  "Big win.": "बड़ी जीत।",
-  "That's a statement.": "ये तो सीधा स्टेटमेंट है।",
-  "Momentum is real.": "मोमेंटम एकदम रियल है।",
-  "Everyone's watching.": "सबकी नज़रें यहीं हैं।",
-  "This one is moving fast.": "ये खबर बहुत तेज़ी से भाग रही है।",
-  "Let that sink in.": "एक सेकंड, ज़रा सोचिए।",
-  "Read that again.": "एक बार फिर पढ़िए।",
-  "Green on the screen.": "स्क्रीन पूरी हरी।",
-  "Red on the screen.": "स्क्रीन पूरी लाल।",
-  "But here's the twist.": "लेकिन, असली ट्विस्ट यहाँ है।",
+  "Not the headline they wanted.": "ये वो headline नहीं थी, जो वो चाहते थे।",
+  "Big win.": "बड़ी जीत है ये।",
+  "That's a statement.": "ये तो सीधा statement है।",
+  "Momentum is real.": "Momentum एकदम real है।",
+  "Everyone's watching.": "सबकी नज़र यहीं है।",
+  "This one is moving fast.": "ये news बहुत तेज़ी से फैल रही है।",
+  "Let that sink in.": "एक second... ज़रा सोचो।",
+  "Read that again.": "एक बार फिर पढ़ो।",
+  "Green on the screen.": "Screen पूरी green।",
+  "Red on the screen.": "Screen पूरी red।",
+  "But here's the twist.": "लेकिन... असली twist यहाँ है।",
   "Wait, what?": "रुको, क्या?",
-  "Think about that.": "ज़रा सोचिए।",
-  "Two giants. One weekend.": "दो दिग्गज। एक वीकेंड।",
-  "Critics shrug. Fans don't.": "क्रिटिक्स नाखुश, फैंस दीवाने।",
-  "What a lineup.": "क्या लाइनअप है, यार।",
-  "The internet has spoken.": "इंटरनेट ने फैसला सुना दिया।",
-  "Plot twist, indeed.": "सच में, प्लॉट ट्विस्ट।",
+  "Think about that.": "सोचो ज़रा।",
+  "Two giants. One weekend.": "दो giants. एक weekend।",
+  "Critics shrug. Fans don't.": "Critics को फर्क नहीं पड़ा, fans को पड़ा।",
+  "What a lineup.": "क्या lineup है, यार!",
+  "The internet has spoken.": "Internet ने फैसला सुना दिया।",
+  "Plot twist, indeed.": "सच में, plot twist।",
+  "Didn't see that coming.": "ये तो किसी ने सोचा भी नहीं था।",
+  "Stay with me. There's a twist coming.": "रुको, अभी जाना मत। Twist आने वाला है।",
 };
 
-/* Formal (machine) Hindi → the Hinglish people actually speak. Whole words only. */
+/* Fallback only (when the Hinglish writer is not available): formal machine Hindi → the words people actually say,
+ * English ones in Latin script. Whole words only. */
 const HINGLISH: Array<[string, string]> = [
-  ["प्रौद्योगिकी", "टेक्नोलॉजी"], ["बाज़ार", "मार्केट"], ["बाजार", "मार्केट"], ["निवेशकों", "इन्वेस्टर्स"], ["निवेशक", "इन्वेस्टर"],
-  ["निवेश", "इन्वेस्टमेंट"], ["राजस्व", "रेवेन्यू"], ["शुद्ध लाभ", "नेट प्रॉफ़िट"], ["लाभ", "प्रॉफ़िट"], ["घोषणा की", "अनाउंस किया"],
-  ["घोषणा", "अनाउंसमेंट"], ["मुख्य कार्यकारी अधिकारी", "सीईओ"], ["विश्लेषकों", "एनालिस्ट्स"], ["विश्लेषक", "एनालिस्ट"],
-  ["समीक्षाएँ", "रिव्यूज़"], ["समीक्षाएं", "रिव्यूज़"], ["समीक्षाओं", "रिव्यूज़"], ["समीक्षा", "रिव्यू"], ["चलचित्र", "फिल्म"],
-  ["अभिनेत्री", "एक्ट्रेस"], ["अभिनेता", "एक्टर"], ["प्रशंसकों", "फैंस"], ["प्रशंसक", "फैंस"], ["उपभोक्ताओं", "कस्टमर्स"],
-  ["उपभोक्ता", "कस्टमर"], ["उत्पादों", "प्रोडक्ट्स"], ["उत्पाद", "प्रोडक्ट"], ["मुद्रास्फीति", "महंगाई"], ["ब्याज दरों", "इंटरेस्ट रेट्स"],
-  ["ब्याज दर", "इंटरेस्ट रेट"], ["प्रतिशत", "परसेंट"], ["तिमाही", "क्वार्टर"], ["कृत्रिम बुद्धिमत्ता", "एआई"], ["आलोचकों", "क्रिटिक्स"],
-  ["आलोचक", "क्रिटिक्स"], ["अनुबंध", "डील"], ["सौदे", "डील"], ["सौदा", "डील"], ["विलय", "मर्जर"], ["अधिग्रहण", "एक्विज़िशन"],
-  ["शेयरधारकों", "शेयरहोल्डर्स"], ["मूल्यांकन", "वैल्यूएशन"], ["बिक्री", "सेल्स"], ["दर्शकों", "ऑडियंस"], ["प्रदर्शन", "परफॉर्मेंस"],
-  ["नकारात्मक", "नेगेटिव"], ["सकारात्मक", "पॉज़िटिव"], ["सुर्खियाँ", "हेडलाइंस"], ["सुर्खियां", "हेडलाइंस"], ["सुर्खियों", "हेडलाइंस"],
-  ["साहसिक कार्य", "एडवेंचर"], ["आधिकारिक तौर पर", "ऑफिशियली"], ["आधिकारिक", "ऑफिशियल"], ["दृश्य", "सीन"], ["आवश्यक", "ज़रूरी"],
-  ["सराहना", "तारीफ़"], ["सफलताएँ", "हिट्स"], ["सफलताएं", "हिट्स"], ["प्रदान की हैं", "दी हैं"], ["प्रदान की है", "दी है"], ["प्रदान किया", "दिया"],
-  ["प्रदान करता", "देता"], ["ब्रह्मांड", "यूनिवर्स"], ["खलनायक", "विलेन"], ["नायक", "हीरो"], ["पात्रों", "कैरेक्टर्स"], ["पात्र", "कैरेक्टर"],
-  ["कलाकारों", "कास्ट"], ["प्रतिक्रिया", "रिएक्शन"], ["प्रतिक्रियाएँ", "रिएक्शंस"], ["अत्यधिक", "बहुत ज़्यादा"], ["वर्तमान में", "अभी"],
-  ["उपलब्ध", "अवेलेबल"], ["अग्रिम", "एडवांस"], ["सिनेमाघरों", "थिएटर्स"], ["सिनेमाघर", "थिएटर"], ["टिप्पणियों", "कमेंट्स"], ["टिप्पणी", "कमेंट"], ["लगभग", "करीब"], ["उद्योग", "इंडस्ट्री"], ["प्रतिद्वंद्वियों", "राइवल्स"], ["प्रतिद्वंद्वी", "राइवल"], ["अद्यतन", "अपडेट"], ["संस्करण", "वर्ज़न"],
+  ["प्रौद्योगिकी", "technology"], ["बाज़ार", "market"], ["बाजार", "market"], ["निवेशकों", "investors"], ["निवेशक", "investor"],
+  ["निवेश", "investment"], ["राजस्व", "revenue"], ["शुद्ध लाभ", "net profit"], ["लाभ", "profit"], ["घोषणा की", "announce किया"],
+  ["घोषणा", "announcement"], ["मुख्य कार्यकारी अधिकारी", "CEO"], ["विश्लेषकों", "analysts"], ["विश्लेषक", "analyst"],
+  ["समीक्षाएँ", "reviews"], ["समीक्षाएं", "reviews"], ["समीक्षाओं", "reviews"], ["समीक्षा", "review"], ["चलचित्र", "film"],
+  ["अभिनेत्री", "actress"], ["अभिनेता", "actor"], ["प्रशंसकों", "fans"], ["प्रशंसक", "fans"], ["उपभोक्ताओं", "customers"],
+  ["उपभोक्ता", "customer"], ["उत्पादों", "products"], ["उत्पाद", "product"], ["मुद्रास्फीति", "महंगाई"], ["ब्याज दरों", "interest rates"],
+  ["ब्याज दर", "interest rate"], ["प्रतिशत", "percent"], ["तिमाही", "quarter"], ["कृत्रिम बुद्धिमत्ता", "AI"], ["आलोचकों", "critics"],
+  ["आलोचक", "critics"], ["अनुबंध", "deal"], ["सौदे", "deal"], ["सौदा", "deal"], ["विलय", "merger"], ["अधिग्रहण", "acquisition"],
+  ["शेयरधारकों", "shareholders"], ["मूल्यांकन", "valuation"], ["बिक्री", "sales"], ["दर्शकों", "audience"], ["प्रदर्शन", "performance"],
+  ["नकारात्मक", "negative"], ["सकारात्मक", "positive"], ["सुर्खियाँ", "headlines"], ["सुर्खियां", "headlines"], ["सुर्खियों", "headlines"],
+  ["साहसिक कार्य", "adventure"], ["आधिकारिक तौर पर", "officially"], ["आधिकारिक", "official"], ["दृश्य", "scene"], ["आवश्यक", "ज़रूरी"],
+  ["सराहना", "तारीफ़"], ["सफलताएँ", "hits"], ["सफलताएं", "hits"], ["प्रदान की हैं", "दी हैं"], ["प्रदान की है", "दी है"], ["प्रदान किया", "दिया"],
+  ["प्रदान करता", "देता"], ["ब्रह्मांड", "universe"], ["खलनायक", "villain"], ["नायक", "hero"], ["पात्रों", "characters"], ["पात्र", "character"],
+  ["कलाकारों", "cast"], ["प्रतिक्रिया", "reaction"], ["प्रतिक्रियाएँ", "reactions"], ["अत्यधिक", "बहुत ज़्यादा"], ["वर्तमान में", "अभी"],
+  ["उपलब्ध", "available"], ["अग्रिम", "advance"], ["सिनेमाघरों", "theatres"], ["सिनेमाघर", "theatre"], ["टिप्पणियों", "comments"], ["टिप्पणी", "comment"], ["लगभग", "करीब"], ["उद्योग", "industry"], ["प्रतिद्वंद्वियों", "rivals"], ["प्रतिद्वंद्वी", "rival"], ["अद्यतन", "update"], ["संस्करण", "version"],
 ];
 const DEV_EDGE_L = "(^|[\\s,।?!\"'“”‘’(:—*-])";
 const DEV_EDGE_R = "(?=$|[\\s,।?!\"'“”‘’):—*-])";
 export function hinglish(t: string): string {
   for (const [a, b] of HINGLISH) t = t.replace(new RegExp(DEV_EDGE_L + a + DEV_EDGE_R, "g"), `$1${b}`);
-  return t;
+  return polish(t);
 }
 
 async function gtx(text: string): Promise<string> {
@@ -99,56 +105,67 @@ async function gtx(text: string): Promise<string> {
 export async function toHindi(en: Brief, cacheFile: string): Promise<Brief> {
   const b: Brief = JSON.parse(JSON.stringify(en));
   const cache: Record<string, string> = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, "utf-8")) : {};
-  const queue = new Map<string, Array<(s: string) => void>>();
-  const T = (text: string, assign: (s: string) => void) => {
+  // every string to localise; `llm` = also offered to the Hinglish writer (grouped per scene)
+  const regs: Array<{ text: string; assign: (s: string) => void; llm?: { id: string; kind: "say" | "screen"; scene: string } }> = [];
+  const T = (text: string, assign: (s: string) => void, llm?: { id: string; kind: "say" | "screen"; scene: string }) => {
     if (!text || !/[A-Za-z]/.test(text)) return;
-    if (!queue.has(text)) queue.set(text, []);
-    queue.get(text)!.push(assign);
+    regs.push({ text, assign, llm });
   };
   const v = b.vars;
   const name = v.name;
 
   // hand-written host lines
   const hostLines: Record<string, string> = {
-    "intro-1": `नमस्ते, ${b.channel} में आपका स्वागत है।`,
-    "intro-2": `हर दिन मैं एक नाम चुनता हूँ और उसकी खबरें, ट्रेंड्स और पैसे का पूरा हिसाब आपके लिए समझाता हूँ।`,
-    "intro-3": `आज की पूरी कहानी है **${name}** की।`,
-    "ws-1": `पिछले तीन दिनों में जो कुछ भी छपा है, वो सब निकालते हैं।`,
-    "prep-1": `**${v.headlines} हेडलाइंस**, **${v.outlets} आउटलेट्स** से।`,
-    "prep-2": `मैं इन्हें स्टोरी के हिसाब से ग्रुप कर रहा हूँ, देख रहा हूँ कि लोग क्या सर्च कर रहे हैं${v.hasMarket ? ", और मार्केट के आंकड़े निकाल रहा हूँ" : ""}।`,
-    "board-2": `चलिए, सबसे बड़ी खबर से शुरू करते हैं।`,
-    "outro-1": `आज की ब्रीफ बस इतनी ही।`,
-    "outro-2": `अच्छी लगी हो तो सब्सक्राइब कीजिए, कल फिर मिलते हैं।`,
-    "hook-3": `**${v.storyOutlets} आउटलेट्स** इस खबर पर हैं। चलिए समझते हैं असल में क्या चल रहा है।`,
+    "intro-1": `Hello दोस्तों, ${b.channel} में आपका welcome है।`,
+    "intro-2": `हर दिन मैं एक topic उठाता हूँ, और उसकी news, trends और पैसों का पूरा हिसाब, आपको simple भाषा में समझाता हूँ।`,
+    "intro-3": `और आज की पूरी कहानी है... **${name}** की।`,
+    "ws-1": `पिछले तीन दिन में जो कुछ भी छपा है, चलो सब निकालते हैं।`,
+    "prep-1": `**${v.headlines} headlines**, **${v.outlets} outlets** से।`,
+    "prep-2": `मैं इन्हें story के हिसाब से group कर रहा हूँ, देख रहा हूँ कि लोग क्या search कर रहे हैं${v.hasMarket ? ", और market के numbers भी निकाल रहा हूँ" : ""}।`,
+    "board-2": `तो चलो, सबसे बड़ी news से शुरू करते हैं।`,
+    "outro-1": `तो आज के लिए बस इतना ही।`,
+    "outro-2": `Video अच्छा लगा हो तो subscribe कर लो, कल फिर मिलते हैं।`,
+    "hook-3": `**${v.storyOutlets} outlets** इस news के पीछे पड़े हैं। तो चलो समझते हैं, असल में चल क्या रहा है।`,
   };
   // Shorts / Reels: their own call to action (line ids mean different things there), with the words the buttons
-  // are pressed on: कमेंट, लाइक, शेयर, सब्सक्राइब, फॉलो, चैनल
+  // are pressed on: comment, like, share, subscribe, follow, channel (the templates match both scripts)
   if (b.format === "short" || b.format === "reel") {
     for (const k of Object.keys(hostLines)) if (/^(outro|hook|intro)-/.test(k)) delete hostLines[k];
     const last = b.outro.length - 1;
     b.outro.forEach((l, i) => {
-      if (b.format === "short" && i === last) hostLines[l.id] = "अच्छा लगा? तो लाइक करो, शेयर करो, और सब्सक्राइब कर लो।";
-      if (b.format === "reel" && /follow/i.test(l.text)) hostLines[l.id] = "ऐसी और खबरों के लिए फॉलो करो।";
-      if (b.format === "reel" && /subscri/i.test(l.text)) hostLines[l.id] = "और हमारे यूट्यूब चैनल पर जाकर सब्सक्राइब करो।";
+      if (b.format === "short" && i === last) hostLines[l.id] = "अच्छा लगा? तो like करो, share करो, और subscribe कर लो।";
+      if (b.format === "reel" && /follow/i.test(l.text)) hostLines[l.id] = "ऐसी और news के लिए follow करो।";
+      if (b.format === "reel" && /subscri/i.test(l.text)) hostLines[l.id] = "और हमारे YouTube channel पर जाकर subscribe करो।";
     });
   }
   const phrases = v.parts.map((k) => (k === "drivers" && !v.hasMarket ? PART_HI.drivers_nomkt : PART_HI[k] || PART_HI[b.sections.find((s) => s.id === k)?.kind || ""] || k));
   const boardText = `पूरी तस्वीर ${phrases.length} हिस्सों में: ${phrases.slice(0, -1).join(", ")}, और ${phrases[phrases.length - 1]}।`;
 
-  const lineSets: Line[][] = [b.hook, b.intro, b.workspace, b.prep, b.board, b.takeaways, b.outro, ...b.sections.map((s) => [s.title, ...s.lines])];
-  for (const set of lineSets) {
+  const lineSets: Array<[string, Line[]]> = [
+    ["cold open (hook): grab attention", b.hook],
+    ["intro", b.intro],
+    ["workspace", b.workspace],
+    ["prep", b.prep],
+    ["board", b.board],
+    ["recap", b.takeaways],
+    ["outro / call to action", b.outro],
+    ...b.sections.map((s): [string, Line[]] => [`${s.kind}: ${s.title.text.replace(/\*\*/g, "")}`, [s.title, ...s.lines]]),
+  ];
+  for (const [scene, set] of lineSets) {
     for (const l of set) {
       if (hostLines[l.id]) l.text = hostLines[l.id];
       else if (REACTIONS_HI[l.text.replace(/\*\*/g, "").trim()]) l.text = REACTIONS_HI[l.text.replace(/\*\*/g, "").trim()];
       else if (l.id === "board-1") {
         l.text = boardText;
         l.marks = v.parts.map((k, i) => ({ key: k, phrase: phrases[i] }));
-      } else T(l.text, (s) => (l.text = s));
+      } else T(l.text, (s) => (l.text = s), { id: l.id, kind: "say", scene });
     }
   }
   for (const s of b.sections) {
     s.label = LABELS[s.label] || s.label;
-    T(s.summary, (x) => (s.summary = x));
+    const scene = `${s.kind}: ${s.title.text.replace(/\*\*/g, "")}`;
+    const scr = (id: string) => ({ id: `v:${s.id}:${id}`, kind: "screen" as const, scene });
+    T(s.summary, (x) => (s.summary = x), scr("summary"));
     s.meta = s.meta
       .replace(/(\d+) outlets/g, "$1 आउटलेट्स")
       .replace(/(\d+) headlines/g, "$1 हेडलाइंस")
@@ -161,25 +178,25 @@ export async function toHindi(en: Brief, cacheFile: string): Promise<Brief> {
       .replace(/last close/g, "पिछला क्लोज़");
     const vis = s.visual as any;
     if (s.kind === "story") {
-      T(vis.lead.title, (x) => (vis.lead.title = x));
-      vis.related.forEach((r: any) => T(r.title, (x) => (r.title = x)));
+      T(vis.lead.title, (x) => (vis.lead.title = x), scr("lead"));
+      vis.related.forEach((r: any, i: number) => T(r.title, (x) => (r.title = x), scr(`rel${i}`)));
       vis.category = CATEGORY[vis.category] || vis.category;
     } else if (s.kind === "drivers") {
       vis.drivers.forEach((d: any) => {
-        T(d.title, (x) => (d.title = x));
+        T(d.title, (x) => (d.title = x), scr(`drv${vis.drivers.indexOf(d)}`));
         d.category = CATEGORY[d.category] || d.category;
       });
     } else if (s.kind === "watch") {
-      vis.items.forEach((it: any) => {
-        T(it.title, (x) => (it.title = x));
-        T(it.body, (x) => (it.body = x));
+      vis.items.forEach((it: any, i: number) => {
+        T(it.title, (x) => (it.title = x), scr(`w${i}t`));
+        T(it.body, (x) => (it.body = x), scr(`w${i}b`));
       });
     }
   }
   b.prepFeed = b.prepFeed.slice(0, 12);
   b.prepFeed.forEach((f) => T(f.title, (x) => (f.title = x)));
   T(b.facts[0].big, (x) => (b.facts[0].big = x));
-  T(b.title, (x) => (b.title = x));
+  T(b.title, (x) => (b.title = x), { id: "v:title", kind: "say", scene: "YouTube video title: short, catchy Hinglish (Hindi words + English), keep names in Latin script" });
   T(en.description, (x) => (b.description = x));
   b.prompt = `${name}: ताज़ा खबरें, ट्रेंड्स और मार्केट पर असर`;
   const d = new Date();
@@ -187,9 +204,32 @@ export async function toHindi(en: Brief, cacheFile: string): Promise<Brief> {
   b.dateShort = d.toLocaleDateString("hi-IN", { weekday: "short", day: "numeric", month: "short" });
   b.lang = "hi";
 
-  // translate everything queued, a few at a time
+  // 1. Hinglish writer (LLM) for narration and on-screen text, one batch per scene
+  const writer = process.env.BRIEF_HINGLISH !== "off";
+  const done = new Map<string, string>();
+  if (writer) {
+    const scenes = new Map<string, HItem[]>();
+    for (const r of regs) {
+      if (!r.llm) continue;
+      if (!scenes.has(r.llm.scene)) scenes.set(r.llm.scene, []);
+      scenes.get(r.llm.scene)!.push({ id: r.llm.id, en: r.text, kind: r.llm.kind });
+    }
+    const res = await rewriteHinglish(
+      [...scenes].map(([context, items]) => ({ context: `${name} — ${context}`, items })),
+      cacheFile.replace(/\.json$/, "") + ".hinglish.json"
+    );
+    res.forEach((v, k) => done.set(k, v));
+  }
+  const rest = regs.filter((r) => !(r.llm && done.has(r.llm.id)));
+
+  // 2. everything else: machine translation + word list, a few at a time
+  const queue = new Map<string, Array<(s: string) => void>>();
+  for (const r of rest) {
+    if (!queue.has(r.text)) queue.set(r.text, []);
+    queue.get(r.text)!.push(r.assign);
+  }
   const todo = [...queue.keys()].filter((k) => !cache[k]);
-  log("HINDI", `${queue.size} strings (${todo.length} new)`);
+  log("HINDI", `${regs.length} strings: ${regs.length - rest.length} Hinglish (writer), ${queue.size} by translation (${todo.length} new)`);
   for (let i = 0; i < todo.length; i += 6) {
     await Promise.all(
       todo.slice(i, i + 6).map(async (src) => {
@@ -201,5 +241,6 @@ export async function toHindi(en: Brief, cacheFile: string): Promise<Brief> {
   }
   fs.writeFileSync(cacheFile, JSON.stringify(cache, null, 1));
   for (const [src, assigns] of queue) assigns.forEach((a) => a(hinglish(cache[src] || src)));
+  for (const r of regs) if (r.llm && done.has(r.llm.id)) r.assign(done.get(r.llm.id)!);
   return b;
 }
