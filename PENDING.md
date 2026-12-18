@@ -21,6 +21,13 @@ Updated 2026-12-18. Everything not listed here is done and pushed. Each item say
 7. **The monetization rule.** The plan cites TechCrunch (July 2026) for YouTube not paying for mass-produced template
    videos. I have not checked the source; read it once and confirm before we tighten the rules more.
 
+7a. **"Know before Doomsday" video** (`~/Videos/avengers-doomsday-know-before-2026-12-18/`, new `trailer` template).
+   Listen to the Indian names (Sacnilk, Prabhas, Baahubali, Allu Arjun, Pushpa, Maoyan, Navbharat). They are
+   respelled for Ava with `[say: …]`, and Whisper still cannot judge them. Picture 10 should be the Endgame premiere
+   photo (Johansson and Rudd). If it is a train advert, the Wikimedia throttle hit again; re-run with the same command.
+   The Short uses the vertical engine with the trailer skin, not a full trailer layout.
+   Rotten Tomatoes was 41% / 84% on 18 Dec, 21:00; re-check it just before you upload.
+
 ## Needs you to do something first
 
 8. **BrowserOS MCP entry.** BrowserOS neo works on `http://127.0.0.1:9010/mcp` (the trend scout and researcher used it).
