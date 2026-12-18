@@ -37,6 +37,8 @@ export function py<T = any>(script: string, payload: unknown, timeoutMs = 10 * 6
     timeout: timeoutMs,
   });
   if (r.status !== 0) throw new Error(`${script} failed: ${(r.stderr || r.error?.message || "").slice(-1500)}`);
+  // workers report a lost exact picture on stderr ("picture 10: the requested file …"); show those, drop the rest
+  for (const ln of (r.stderr || "").split("\n")) if (/^picture \w+: /.test(ln)) log("WARN", ln);
   return JSON.parse(r.stdout) as T;
 }
 

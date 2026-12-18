@@ -463,8 +463,11 @@ def images(cfg) -> dict:
                         continue
                     try:
                         size = save_image(fetch(u), path, min_w=300 if is_logo else mw, min_h=60 if is_logo else int(mw * 0.55), max_ar=8 if is_logo else 2.6)
-                    except Exception:
+                    except Exception as e:
                         size = None
+                        if kind == "wikidata":
+                            # the script named this exact file: say why it was lost instead of quietly using a search result
+                            print(f"picture {slot['slot']}: the requested file \"{r.get('title', '')}\" could not be downloaded ({str(e)[:80]}); using a search result. Run again later to retry it.", file=sys.stderr)
                     if size:
                         break
                 if not size:
