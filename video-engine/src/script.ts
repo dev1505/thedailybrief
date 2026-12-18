@@ -343,6 +343,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
     b.board = [];
     b.takeaways = [];
     b.length = Math.max(15, Math.min(90, Number(m.short_length || m.length || 60)));
+    b.scripted = true;
   }
   const q = m.question || P.outro.find((l) => /\?/.test(l.text))?.text.replace(/\*\*/g, "") || "";
   b.engage = { question: q, impact: b.engage?.impact || "", twist: b.engage?.twist || "" };
@@ -352,10 +353,13 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
   if (m.sources) b.sources = m.sources.split(",").map((x) => x.trim()).filter(Boolean);
   if (m.tags) b.tags = m.tags.split(",").map((x) => x.trim()).filter(Boolean);
   if (m.host) b.host = m.host;
-  b.images = { ...(b.images || {}), ...sceneSlots(doc) };
-  // picture pools the theme draws from (backgrounds, hook cuts, montages) get the script's pictures too
+  // only the script's numbered pictures are searched: the draft's own slots (story, person-N, gallery-N…) would cost
+  // ~20 extra searches (and get the run rate-limited) while the cover/end card already reuse scene pictures and every
+  // other screen falls back to them (K.anySlot). A script with no # IMAGES keeps the draft's slots.
   const scenes = doc.images.map((i) => i.n);
-  b.gallery = [...new Set([...scenes, ...(b.gallery || [])])];
+  b.images = scenes.length ? sceneSlots(doc) : { ...(b.images || {}) };
+  // picture pools the theme draws from (backgrounds, hook cuts, montages) get the script's pictures
+  b.gallery = scenes.length ? scenes : [...new Set([...(b.gallery || [])])];
   return b;
 }
 

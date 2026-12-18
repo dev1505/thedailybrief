@@ -279,7 +279,10 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       // never longer than the target (+ a little air), and never over 90 s
       const limit = Math.min(MAX_SHORT, (brief.length || 45) + 4);
       const bfile = lang === "en" ? `brief.${fmt}.json` : `brief.${lang}.${fmt}.json`;
-      while (tl.duration > limit && trimShort(brief)) tl = buildTimeline(brief, clips, o.fps);
+      // a master script's sections are the author's promise (the hook sets up the last one): keep them all and only warn
+      if (brief.scripted) {
+        if (tl.duration > limit) log("WARN", `[${ed}] ${tl.duration.toFixed(0)}s, over short_length ${brief.length}s; kept every section (raise short_length or cut lines in script.md)`);
+      } else while (tl.duration > limit && trimShort(brief)) tl = buildTimeline(brief, clips, o.fps);
       if (tl.duration > MAX_SHORT) throw new Error(`${fmt} is ${tl.duration.toFixed(0)}s, over the ${MAX_SHORT}s limit; shorten the lines in ${bfile}`);
       fs.writeFileSync(path.join(root, bfile), JSON.stringify(brief, null, 2));
     }

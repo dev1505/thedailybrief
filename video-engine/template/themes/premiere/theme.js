@@ -2216,7 +2216,8 @@
       if (bt.twBig) K.fit(bt.twBig, { maxW: 920, maxH: 170, max: 150, min: 50 });
     });
     if (hk2.num && hk2.num.numEl) {
-      K.fit(hk2.num.numEl, { maxW: 920, maxH: 280, max: 260, min: 90 });
+      // one line, sized to its text, with room for the 1.2x pop-in (a wide "₹131 Cr" used to wrap and leave the frame)
+      K.fit(hk2.num.numEl, { maxW: 780, maxH: 280, max: 260, min: 90 });
       hk2.num.numEl.style.top = RH / 2 - hk2.num.numEl.offsetHeight / 2 - 50 + "px";
       hk2.num.labEl.style.top = RH / 2 + hk2.num.numEl.offsetHeight / 2 - 20 + "px";
       K.fit(hk2.num.labEl, { maxW: 920, maxH: 90, max: 36, min: 18 });
@@ -2224,7 +2225,9 @@
     const ctaRects = ctaObj ? Object.fromEntries(Object.entries(ctaObj.btns).map(([k, b]) => [k, K.rectOf(b.el)])) : {};
 
     /* ---------- schedule ---------- */
-    const HOST = { x: 200, y: 1345 }; // sits on the director's chair; never in the right rail (like/comment buttons) or the bottom caption area
+    // sits on the director's chair (which swaps sides with the clapboard when the layout is mirrored); never in the
+    // right rail (like/comment buttons, x > 940) or the bottom caption area
+    const HOST = { x: K.S.mirror ? 816 : 200, y: 1345 };
     const CAPTOP = K.S.captions === "top";
     chair.style.left = (K.S.mirror ? 695 : 76) + "px";
     clap.style.left = (K.S.mirror ? 80 : 360) + "px";
@@ -2273,8 +2276,9 @@
         anim(c.el, [{ opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1 }], a, 0.16, { fill: "forwards", ease: "out" });
         c.spans.forEach((sp, j) => {
           const tk = c.g[j];
-          // the word pop never pushes a wide word (a kept-together name like "Robert Pattinson") past the curtains
-          const pop = Math.max(1.02, Math.min(1.14, 900 / Math.max(1, sp.offsetWidth)));
+          // the word pop grows a word by at most ~16 px in total, so it never eats the space to its neighbours
+          // ("BAAHUBALI 2AND") or pushes a wide kept-together name past the curtains
+          const pop = 1 + Math.max(0.02, Math.min(0.14, 16 / Math.max(1, sp.offsetWidth)));
           anim(sp, [{ color: "rgba(255,247,230,.42)", scale: 1 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: pop, offset: 0.4 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: 1 }], tk.s, 0.26, { ease: "out" });
           K.stretchFx(sp, tk);
         });

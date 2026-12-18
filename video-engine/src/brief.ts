@@ -79,6 +79,8 @@ export interface Brief {
   /** "long" (16:9, default), "short" (YouTube Short, 9:16) or "reel" (Instagram/Facebook Reel, 9:16) */
   format?: "long" | "short" | "reel";
   length?: number; // target seconds for short/reel (30, 45, 60, 90)
+  /** sections were written by hand (master script): never drop one to fit `length`, only warn */
+  scripted?: boolean;
   /** engagement: the comment question, the "why it matters to you" line and the twist, reused by Shorts */
   engage?: { question: string; impact: string; twist: string };
   titleVariants?: string[]; // A/B test titles (first = default)

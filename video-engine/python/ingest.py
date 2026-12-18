@@ -16,6 +16,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import warnings
@@ -189,21 +191,64 @@ def save_image(data: bytes, path: str, min_w=800, min_h=450, max_ar=2.6):
     return im.size
 
 
+LAST_STATUS = {"code": 0}
+_LAST_CALL = {"t": 0.0}
+
+
 def api_get(url: str, timeout=25, tries=2) -> dict:
+    """GET JSON. Paced (>= 0.35 s between calls) and backs off on 429/503, so a burst of picture slots doesn't get
+    the run rate-limited. LAST_STATUS["code"] keeps the last HTTP error (0 = fine)."""
     for i in range(tries):
+        wait = 0.35 - (time.time() - _LAST_CALL["t"])
+        if wait > 0:
+            time.sleep(wait)
+        _LAST_CALL["t"] = time.time()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": MEDIA_UA, "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
+                LAST_STATUS["code"] = 0
                 return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            LAST_STATUS["code"] = e.code
+            if e.code == 429 and "openverse" in url:
+                return {}  # Openverse's anonymous limit lasts minutes; the caller switches to Commons
+            if e.code in (429, 503) and i + 1 < tries:
+                time.sleep(3 * (i + 1))
         except Exception:
-            continue
+            LAST_STATUS["code"] = -1
     return {}
 
 
+OPENVERSE = {"off": False}
+
+
 def openverse(q: str) -> list:
-    url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(
-        {"q": q, "license": ",".join(sorted(OPEN_LICENSES)), "page_size": 20, "mature": "false"})
-    return api_get(url).get("results", []) or commons(q)
+    """Openverse search, or Wikimedia Commons when Openverse is rate-limited (then it stays off for this run)."""
+    if not OPENVERSE["off"]:
+        url = "https://api.openverse.org/v1/images/?" + urllib.parse.urlencode(
+            {"q": q, "license": ",".join(sorted(OPEN_LICENSES)), "page_size": 20, "mature": "false"})
+        res = api_get(url).get("results", [])
+        if LAST_STATUS["code"] == 429:
+            OPENVERSE["off"] = True
+            print("openverse rate-limited: using Wikimedia Commons for the rest of this run", file=sys.stderr)
+        if res:
+            return res
+    return commons(q)
+
+
+FILLER = re.compile(r"\b(actor|actress|portrait|photo|photograph|picture|image|still|close-?up|headshot|of|the|a|an)\b", re.I)
+
+
+def relaxed_queries(q: str) -> list:
+    """q, then q without filler words ("Chris Evans actor" -> "Chris Evans"), then its first two words."""
+    out = [q]
+    r = re.sub(r"\s+", " ", FILLER.sub(" ", q)).strip()
+    if r and r.lower() != q.lower():
+        out.append(r)
+    w = r.split()
+    if len(w) > 2:
+        out.append(" ".join(w[:2]))
+    return out
 
 
 def _lic(short: str) -> str:
@@ -315,7 +360,12 @@ def _openverse_cands(slot) -> list:
     must = [m.lower() for m in slot.get("must") or [] if m]
     ctx = [c.lower() for c in slot.get("ctx") or [] if c]
     scored = []
-    for qi, q in enumerate((slot.get("queries") or [])[:3]):
+    qs = []
+    for q in (slot.get("queries") or [])[:3]:
+        qs += [x for x in relaxed_queries(q) if x not in qs]
+    for qi, q in enumerate(qs[:4]):
+        if qi and len(scored) >= 6:
+            break  # enough candidates already; don't spend requests on looser queries
         for r in openverse(q):
             if (r.get("license") or "").lower() not in OPEN_LICENSES:
                 continue
