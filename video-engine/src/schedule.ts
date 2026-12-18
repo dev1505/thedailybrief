@@ -59,9 +59,13 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
       // (title gap, the silence before a twist) is never shortened
       const natural = c.pause;
       const planned = i === 0 ? gapAfterFirst : gap;
-      t = speechEnd + (natural !== undefined ? (i === 0 ? Math.max(natural, planned) : natural) : planned);
+      // a scripted pause ("[pause 0.8]") holds the silence after the line
+      const held = (l as any).pause ? Math.max(0, (l as any).pause - (natural ?? planned)) : 0;
+      t = speechEnd + (natural !== undefined ? (i === 0 ? Math.max(natural, planned) : natural) : planned) + held;
     });
-    return { timed, end: timed.length ? timed[timed.length - 1].end : at };
+    const last = lines[lines.length - 1] as any;
+    const hold = last?.pause ? Math.max(0, last.pause - GAP) : 0;
+    return { timed, end: timed.length ? timed[timed.length - 1].end + hold : at };
   };
 
   const add = (id: string, lead: number, lines: Line[], tail: number, opts: { min?: number; gapAfterFirst?: number; gap?: number } = {}) => {

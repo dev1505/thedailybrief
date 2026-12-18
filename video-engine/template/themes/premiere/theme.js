@@ -39,7 +39,8 @@
       const bl = briefLine(x.line);
       // comparison lines ("vs": ["Dune 3", "Avatar 3"]) put both pictures side by side with a VS badge
       if (bl?.vs && sl.length >= 2) K.versusScreen(box, sl, a, Math.max(a + 1, b), { names: [].concat(bl.vs) });
-      else K.photoScreen(box, sl, a, Math.max(a + 1, b), { frame: K.GENRE?.frame });
+      // a line that points at a number board keeps the board in front, the picture dimmed behind it
+      else K.photoScreen(box, sl, a, Math.max(a + 1, b), { frame: K.GENRE?.frame, back: /^stat-/.test(x.cue || x.line.cue || "") });
     });
   }
   /** the line's own pictures first, then the generic pool */
@@ -2275,6 +2276,7 @@
           // the word pop never pushes a wide word (a kept-together name like "Robert Pattinson") past the curtains
           const pop = Math.max(1.02, Math.min(1.14, 900 / Math.max(1, sp.offsetWidth)));
           anim(sp, [{ color: "rgba(255,247,230,.42)", scale: 1 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: pop, offset: 0.4 }, { color: tk.em || c.title ? GOLD : "#fff7e6", scale: 1 }], tk.s, 0.26, { ease: "out" });
+          K.stretchFx(sp, tk);
         });
         anim(c.el, [{ opacity: 1 }, { opacity: 0 }], b, 0.1, { fill: "forwards" });
         set(c.el, { visibility: "hidden" }, b + 0.11);

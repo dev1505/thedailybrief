@@ -25,6 +25,7 @@ if (o.json === "true") process.env.BRIEF_LOG = "json";
 const USAGE = `Usage:
   video-maker --topic "NVIDIA"                           research → brief → video (English)
   video-maker --topic "NVIDIA" --brief-only              stop after research + pictures; edit, then render with --brief
+  video-maker --script <folder>/script.md                master script → long video + Short (re-run resumes; docs/master-script.md)
   video-maker --brief <run>/brief.json                   render one edition (brief.hi.json for Hindi)
   video-maker validate <run>/brief.json                  check a brief (JSON result, exit 1 if invalid)
   video-maker doctor                                     check tools and free data sources (JSON)
@@ -104,7 +105,7 @@ async function doctor() {
     console.log(JSON.stringify(v, null, 2));
     process.exit(v.ok ? 0 : 1);
   }
-  if (o.help || (!o.topic && !o.brief)) {
+  if (o.help || (!o.topic && !o.brief && !o.script)) {
     console.log(USAGE);
     process.exit(o.help ? 0 : 1);
   }
@@ -117,9 +118,10 @@ async function doctor() {
     category: o.category,
     research: o.research,
     variant: o.variant,
-    formats: (o.format || "long").toLowerCase().replace("all", "long,short,reel").split(",").map((x: string) => x.trim()).filter(Boolean),
+    formats: (o.format || (o.script ? "long,short" : "long")).toLowerCase().replace("all", "long,short,reel").split(",").map((x: string) => x.trim()).filter(Boolean),
     length: o.length ? Number(o.length) : undefined,
     brief: o.brief,
+    script: o.script,
     channel: "The Daily Brief",
     host: o.host || "Pip",
     langs: (lang === "both" ? ["en", "hi"] : lang.split(",")).filter((l) => {

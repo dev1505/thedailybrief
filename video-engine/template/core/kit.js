@@ -351,10 +351,10 @@
     drop: [{ opacity: 0, translate: "0 -115%", rotate: "-9deg" }, { opacity: 1, translate: "0 4%", rotate: "1.5deg", offset: 0.7 }, { opacity: 1, translate: "0 0", rotate: "0deg" }],
     slide: [{ opacity: 0.4, translate: "105% 0" }, { opacity: 1, translate: "0 0" }],
     slideBack: [{ opacity: 0.4, translate: "-105% 0" }, { opacity: 1, translate: "0 0" }],
-    iris: [{ clipPath: "circle(0% at 50% 45%)" }, { clipPath: "circle(80% at 50% 45%)" }],
-    shutter: [{ clipPath: "inset(0 50% 0 50%)" }, { clipPath: "inset(0 0% 0 0%)" }],
-    blinds: [{ clipPath: "inset(50% 0 50% 0)" }, { clipPath: "inset(0% 0 0% 0)" }],
-    wipe: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
+    iris: [{ opacity: 1, clipPath: "circle(0% at 50% 45%)" }, { opacity: 1, clipPath: "circle(80% at 50% 45%)" }],
+    shutter: [{ opacity: 1, clipPath: "inset(0 50% 0 50%)" }, { opacity: 1, clipPath: "inset(0 0% 0 0%)" }],
+    blinds: [{ opacity: 1, clipPath: "inset(50% 0 50% 0)" }, { opacity: 1, clipPath: "inset(0% 0 0% 0)" }],
+    wipe: [{ opacity: 1, clipPath: "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0)" }],
     flip: [{ opacity: 0, transform: "perspective(1400px) rotateY(80deg)" }, { opacity: 1, transform: "perspective(1400px) rotateY(0deg)" }],
     rise: [{ opacity: 0, translate: "0 18%", scale: 0.92 }, { opacity: 1, translate: "0 0", scale: 1 }],
   };
@@ -363,7 +363,9 @@
   function photoScreen(parent, slots, a, b, o = {}) {
     const list = [].concat(slots || []).filter((sl) => IMG[sl]);
     if (!list.length || !(b > a)) return null;
-    const layer = h("div", "ps-layer" + (o.cls ? " " + o.cls : ""), parent);
+    const layer = h("div", "ps-layer" + (o.back ? " ps-back" : "") + (o.cls ? " " + o.cls : ""), parent);
+    // o.back: the picture sits dimmed behind the section's own cards (number boards stay readable)
+    if (o.back) parent.prepend(layer);
     set(layer, { visibility: "hidden" }, 0);
     set(layer, { visibility: "visible" }, a - 0.05);
     const per = (b - a) / list.length;
@@ -377,7 +379,7 @@
       if (o.frame) im.el.classList.add("ps-" + o.frame);
       const fx = order[(off + psCount++) % order.length];
       anim(im.el, [{ opacity: 0 }, { opacity: 0 }], 0, 0.01, { fill: "forwards" });
-      anim(im.el, PS_EFFECTS[fx] || PS_EFFECTS.zoom, t0, o.enter ?? 0.5, { ease: fx === "drop" ? "out" : K_EASE_IN(), fill: "forwards" });
+      anim(im.el, (PS_EFFECTS[fx] || PS_EFFECTS.zoom).map((k) => ({ opacity: 1, ...k })), t0, o.enter ?? 0.5, { ease: fx === "drop" ? "out" : K_EASE_IN(), fill: "forwards" });
       kenBurns(im, t0, t1 - t0 + 0.6);
       // cross-fade out (the next picture is already entering on top), never a hard cut
       anim(im.el, [{ opacity: 1 }, { opacity: 0 }], t1 - (k === list.length - 1 ? 0.2 : 0.05), 0.3, { fill: "forwards" });
@@ -531,13 +533,24 @@
   }
 
   /** Spoken words light up; emphasis gets colour + an underline; a marker glides under the current word. */
+  /** A drawn-out word ("whaaaat", from "~what~" in the script) visibly stretches while it is spoken. */
+  const STRETCHED = /([a-z])\1{3,}/i;
+  function stretchFx(sp, tk) {
+    if (!tk || !STRETCHED.test(tk.w || sp.textContent || "")) return false;
+    sp.style.display = "inline-block";
+    sp.style.transformOrigin = "50% 60%";
+    const d = Math.max(0.35, (tk.e || tk.s + 0.6) - tk.s);
+    anim(sp, [{ scale: "1 1" }, { scale: "1.22 0.92", offset: 0.55 }, { scale: "1.12 0.96", offset: 0.85 }, { scale: "1 1" }], tk.s, d + 0.15, { ease: "inOut" });
+    return true;
+  }
   function karaoke(spans, boxes, mark, line, o = {}) {
     const dim = o.dim || "var(--dim)";
     const ink = o.ink || "var(--ink)";
     const color = o.color || "var(--accent-ink)";
     spans.forEach((sp, i) => {
       const tk = line.tokens[i];
-      anim(sp, [{ color: dim }, { color: tk.em ? color : ink }], tk.s, 0.14);
+      anim(sp, [{ color: dim }, { color: tk.em || STRETCHED.test(tk.w || "") ? color : ink }], tk.s, 0.14);
+      stretchFx(sp, tk);
       const ul = sp.querySelector(".ul");
       if (ul) anim(ul, [{ scale: "0 1" }, { scale: "1 1" }], tk.s + 0.05, 0.4);
     });
@@ -2170,7 +2183,7 @@
     S, vr, pick, mx, transition, ease, titleCase, layout, place, frame,
     $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, KIND_REACT, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
     tokens, streamWords, letters, image, imageAR, anySlot, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
-    photoScreen, versusScreen, PS_EFFECTS, GENRE,
+    photoScreen, versusScreen, PS_EFFECTS, GENRE, stretchFx,
     camera, cursor, mascot, mascotDirector, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
   };

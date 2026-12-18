@@ -322,3 +322,5 @@ body.v .hk-center { width: 1080px; height: 1920px; }
   display: grid; place-items: center; font-weight: 900; font-size: 46px; font-style: italic; letter-spacing: -2px; color: #fff;
   background: radial-gradient(circle at 35% 30%, #ffd34d, #ff7a1a 55%, #c8201f); box-shadow: 0 0 0 6px #111, 0 12px 40px rgba(0,0,0,.6); }
 .vs-stack .vs-half.vs-a .vs-name { top: 16px; bottom: auto; }
+.ps-layer.ps-back { z-index: 0; }
+.ps-layer.ps-back .ps-img { filter: brightness(0.42) saturate(1.1); }

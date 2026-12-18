@@ -178,58 +178,70 @@ export async function inspect(htmlFile: string, stills: Array<{ t: number; file:
   }
 }
 
-/** Render every frame by seeking the timeline, across several browsers in parallel. */
-export async function renderFrames(htmlFile: string, duration: number, fps: number, workDir: string, workers: number, size: Size = LANDSCAPE): Promise<string> {
+/**
+ * Render every frame by seeking the timeline, across several browsers in parallel. Frames are encoded in 10-second
+ * chunks kept in cacheDir: if the run stops (crash, restart), the next run renders only the missing chunks.
+ */
+export async function renderFrames(htmlFile: string, duration: number, fps: number, workDir: string, workers: number, size: Size = LANDSCAPE, cacheDir?: string): Promise<string> {
   const total = Math.round(duration * fps);
-  const per = Math.ceil(total / workers);
-  const parts: string[] = [];
+  const CH = fps * 10;
+  const nCh = Math.ceil(total / CH);
+  const dir = cacheDir || workDir;
+  fs.mkdirSync(dir, { recursive: true });
+  const chunk = (c: number) => path.join(dir, `chunk_${String(c).padStart(4, "0")}.mp4`);
+  const todo = Array.from({ length: nCh }, (_, c) => c).filter((c) => !fs.existsSync(chunk(c)));
+  const framesOf = (c: number) => Math.min(total, (c + 1) * CH) - c * CH;
+  if (todo.length < nCh) log("RENDER", `resuming: ${nCh - todo.length}/${nCh} chunks already rendered`);
   let done = 0;
+  const need = todo.reduce((a, c) => a + framesOf(c), 0);
   const started = Date.now();
   const progress = setInterval(() => {
     const el = (Date.now() - started) / 1000;
     const rate = done / Math.max(1, el);
-    log("RENDER", `${done}/${total} frames  ${rate.toFixed(1)} fps  eta ${Math.round((total - done) / Math.max(0.1, rate))}s`);
+    log("RENDER", `${done}/${need} frames  ${rate.toFixed(1)} fps  eta ${Math.round((need - done) / Math.max(0.1, rate))}s`);
   }, 15000);
-
+  const queue = [...todo];
   try {
     await Promise.all(
-      Array.from({ length: workers }, async (_, w) => {
-        const from = w * per;
-        const to = Math.min(total, from + per);
-        if (from >= to) return;
-        const out = path.join(workDir, `part_${String(w).padStart(2, "0")}.mp4`);
-        parts[w] = out;
+      Array.from({ length: Math.min(workers, queue.length) }, async () => {
         const b = new Browser();
         await b.start(size.w, size.h);
-        const ff = spawn(FFMPEG, [
-          "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-",
-          "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(fps), out,
-        ], { stdio: ["pipe", "ignore", "pipe"] });
-        let ffErr = "";
-        ff.stderr!.on("data", (d) => (ffErr += d));
-        const closed = new Promise<void>((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`encoder failed: ${ffErr}`)))));
         try {
           await b.open(htmlFile);
-          for (let f = from; f < to; f++) {
-            const img = await b.shot(f / fps);
-            if (!ff.stdin!.write(img)) await new Promise((r) => ff.stdin!.once("drain", r));
-            done++;
+          for (let c = queue.shift(); c !== undefined; c = queue.shift()) {
+            const part = chunk(c).replace(/\.mp4$/, ".part.mp4");
+            const ff = spawn(FFMPEG, [
+              "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(fps), "-i", "-",
+              "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(fps), part,
+            ], { stdio: ["pipe", "ignore", "pipe"] });
+            let ffErr = "";
+            ff.stderr!.on("data", (d) => (ffErr += d));
+            const closed = new Promise<void>((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`encoder failed: ${ffErr}`)))));
+            try {
+              for (let f = c * CH; f < c * CH + framesOf(c); f++) {
+                const img = await b.shot(f / fps);
+                if (!ff.stdin!.write(img)) await new Promise((r) => ff.stdin!.once("drain", r));
+                done++;
+              }
+            } finally {
+              ff.stdin!.end();
+            }
+            await closed;
+            fs.renameSync(part, chunk(c));
           }
         } finally {
-          ff.stdin!.end();
           await b.stop();
         }
-        await closed;
       })
     );
   } finally {
     clearInterval(progress);
   }
   const list = path.join(workDir, "parts.txt");
-  fs.writeFileSync(list, parts.filter(Boolean).map((p) => `file '${p}'`).join("\n"));
+  fs.writeFileSync(list, Array.from({ length: nCh }, (_, c) => `file '${chunk(c)}'`).join("\n"));
   const silent = path.join(workDir, "silent.mp4");
   const r = spawn(FFMPEG, ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", silent]);
   await new Promise<void>((res, rej) => r.on("close", (c) => (c === 0 ? res() : rej(new Error("concat failed")))));
-  log("RENDER", `${total} frames in ${Math.round((Date.now() - started) / 1000)}s`);
+  log("RENDER", `${need} frames in ${Math.round((Date.now() - started) / 1000)}s (${nCh} chunks)`);
   return silent;
 }

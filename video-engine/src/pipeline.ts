@@ -1,3 +1,4 @@
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -19,7 +20,8 @@ import { soundDesign } from "./sounddesign.js";
 import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
-import { FFMPEG, expandHome, log, mediaDuration, py, rmrf, sh, slugify } from "./util.js";
+import { applyScript, bareDraft, fetchSceneLinks, loadScript, ScriptDoc, writeImageSheet } from "./script.js";
+import { FFMPEG, PYTHON, expandHome, log, mediaDuration, py, rmrf, sh, slugify } from "./util.js";
 
 export interface Options {
   topic?: string;
@@ -31,6 +33,7 @@ export interface Options {
   bed?: boolean; // synthesised background score (default on)
   length?: number; // short/reel target seconds
   brief?: string; // re-render an existing (possibly hand-edited) brief.json / brief.hi.json
+  script?: string; // master script (script.md): the words, numbers and scene pictures of the long video and the Short
   channel: string;
   host: string;
   langs: string[]; // en, hi
@@ -59,8 +62,64 @@ export async function run(o: Options) {
   const editions: Array<{ brief: Brief; file: string }> = [];
   let st: RunState | null = null;
 
+  let script: ScriptDoc | null = null;
   try {
-    if (o.brief) {
+    if (o.script) {
+      // master script: script.md → brief.json + brief.short.json (research only adds headlines/feed metadata, once)
+      const sf = path.resolve(expandHome(o.script));
+      script = loadScript(sf).doc;
+      const m = script.meta;
+      if (!m.topic) throw new Error(`${sf}: the front matter needs "topic: …"`);
+      root = path.resolve(expandHome(o.out || path.dirname(sf)));
+      fs.mkdirSync(root, { recursive: true });
+      st = new RunState(root, m.topic);
+      const draftFile = path.join(root, "brief.draft.json");
+      let draft: Brief;
+      if (fs.existsSync(draftFile)) {
+        draft = JSON.parse(fs.readFileSync(draftFile, "utf-8"));
+        st.stage("research", "skipped", { reason: "brief.draft.json exists (delete it to research again)" });
+      } else if (/^(off|no|false)$/i.test(m.research || "")) {
+        draft = bareDraft(script, o.channel, o.host);
+        st.stage("research", "skipped", { reason: "research: off" });
+      } else {
+        st.stage("research", "running");
+        log("RESEARCH", `Collecting coverage for "${m.topic}" (headlines, feed, extra pictures)`);
+        try {
+          const r: Research = fs.existsSync(path.join(root, "research.json")) ? JSON.parse(fs.readFileSync(path.join(root, "research.json"), "utf-8")) : await research(m.topic, m.symbol, m.category || "movie");
+          fs.writeFileSync(path.join(root, "research.json"), JSON.stringify(r, null, 2));
+          draft = writeBrief(r, { channel: o.channel, host: o.host, template: undefined, variant: o.variant });
+          st.stage("research", "done", { articles: r.articles.length });
+        } catch (e) {
+          log("RESEARCH", `research failed (${e instanceof Error ? e.message.slice(0, 80) : e}); going on with the script alone`);
+          draft = bareDraft(script, o.channel, o.host);
+          st.stage("research", "failed", { error: String(e).slice(0, 200), fallback: "script only" });
+        }
+      }
+      fs.writeFileSync(draftFile, JSON.stringify(draft, null, 2));
+      st.stage("brief", "running");
+      const formats = o.formats && o.formats.length ? o.formats : ["long", "short"];
+      const keepStyle = (f: string, b: Brief) => {
+        // the look stays the same across re-runs (so finished render chunks are reused) unless --variant is given
+        const old = fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf-8")) as Brief) : null;
+        b.style = !o.variant && old?.style ? old.style : makeStyle(`${b.topic}|${b.format}|${o.variant ?? ""}`, b.theme.accent);
+        if (o.template) b.theme.template = o.template;
+      };
+      const long = applyScript(script, draft, "long");
+      const lf = path.join(root, "brief.json");
+      keepStyle(lf, long);
+      fs.writeFileSync(lf, JSON.stringify(long, null, 2));
+      if (formats.includes("long")) editions.push({ brief: long, file: lf });
+      if (formats.includes("short")) {
+        const sb = script.short ? applyScript(script, draft, "short") : makeShort(long, "short", Number(m.short_length) || 60);
+        const sf2 = path.join(root, "brief.short.json");
+        keepStyle(sf2, sb);
+        fs.writeFileSync(sf2, JSON.stringify(sb, null, 2));
+        editions.push({ brief: sb, file: sf2 });
+      }
+      st.stage("brief", "done", { template: long.theme.template, sections: long.sections.length, short: !!script.short });
+      log("BRIEF", `script → brief.json (${long.sections.length} sections)${formats.includes("short") ? " + brief.short.json" : ""}, template "${long.theme.template}"`);
+      fetchSceneLinks(script, root, PYTHON);
+    } else if (o.brief) {
       const bf = path.resolve(expandHome(o.brief));
       const b: Brief = JSON.parse(fs.readFileSync(bf, "utf-8"));
       if (o.template) b.theme.template = o.template;
@@ -138,6 +197,16 @@ export async function run(o: Options) {
     img.needs.forEach((n) =>
       st!.need({ id: `image:${n.slot}`, kind: "image", severity: n.status === "review" ? "required" : "optional", file: n.file, message: n.message, suggestion: n.suggestion })
     );
+    if (script) {
+      // generic picture slots of the theme (cover, end card) fall back to the script's pictures
+      const sc = script.images.map((i) => i.n).filter((n) => img.images[n]);
+      const alias: Record<string, string | undefined> = { story: script.meta.cover || sc[0], topic: script.meta.end_image || sc[1] || sc[0], logo: script.meta.logo };
+      for (const [k, n] of Object.entries(alias)) if (n && img.images[n] && !img.images[k]) img.images[k] = img.images[n];
+      const md = writeImageSheet(script, root, editions.map((e) => e.brief), img.images);
+      const missing = (md.match(/❌/g) || []).length;
+      log("IMAGES", `scene pictures: ${script.images.length - missing}/${script.images.length} ready → images/IMAGES.md`);
+      if (missing) st.need({ id: "images:scenes", kind: "image", severity: "optional", file: "images/IMAGES.md", message: `${missing} scene picture(s) missing; drop them in images/ as <number>.jpg and re-run` });
+    }
     st.stage("images", "done", { filled: Object.keys(img.images).length });
 
     for (const e of editions) {
@@ -215,10 +284,20 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     writeProject(dir, brief, tl, "audio.m4a", images, root);
     const html = path.join(dir, "index.html");
 
-    st.stage(`check:${ed}`, "running");
+    // resume: every stage below is keyed by what it was made from; unchanged work is reused on a re-run
+    const resume = path.join(dir, ".resume");
+    fs.mkdirSync(resume, { recursive: true });
+    const saved = (name: string) => (fs.existsSync(path.join(resume, name)) ? JSON.parse(fs.readFileSync(path.join(resume, name), "utf-8")) : null);
+    const save = (name: string, v: unknown) => fs.writeFileSync(path.join(resume, name), JSON.stringify(v));
     const stillsDir = path.join(dir, "stills");
-    rmrf(stillsDir);
-    fs.mkdirSync(stillsDir, { recursive: true });
+    const prevCheck = saved("check.json");
+    let pageKey = projectKey(dir, size);
+    const checkDone = !!(prevCheck && prevCheck.key === pageKey && fs.existsSync(path.join(stillsDir, "00-hook-a.png")));
+    st.stage(`check:${ed}`, checkDone ? "skipped" : "running", checkDone ? { reason: "page unchanged since the last check" } : undefined);
+    if (!checkDone) {
+      rmrf(stillsDir);
+      fs.mkdirSync(stillsDir, { recursive: true });
+    }
     const B = tl.blocks;
     const mid = (id: string, f = 0.5) => B[id].start + (B[id].end - B[id].start) * f;
     const hook2 = B.hook.lines[1];
@@ -242,7 +321,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       ["90-recap", B.recap.end - 0.8],
       ["99-end", tl.duration - 1.5],
     ];
-    log("CHECK", `[${ed}] Loading page, collecting cues and stills`);
+    if (!checkDone) log("CHECK", `[${ed}] Loading page, collecting cues and stills`);
     const probes: number[] = [];
     // sample the settled parts of every scene (camera moves and page turns at scene edges are skipped)
     const inTransition = (t: number) => Object.values(B).some((b) => (t > b.start - 0.3 && t < b.start + 1.8) || (t > b.end - 1.7 && t < b.end + 0.3));
@@ -250,12 +329,12 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     // the moment the prompt is fully typed and the button gets pressed (long prompts used to run under the button)
     const typed = (B.workspace?.typing || []).slice(-1)[0];
     if (typed) probes.push(+(typed + 0.05).toFixed(2), +(typed + 0.6).toFixed(2));
-    let { cues, qa } = await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
-    let nIssues = qa.reduce((a, x) => a + x.issues.length, 0);
+    let { cues, qa } = checkDone ? { cues: prevCheck.cues, qa: prevCheck.qa } : await inspect(html, stills.map(([n, t]) => ({ t, file: path.join(stillsDir, `${n}.png`) })), probes, size);
+    let nIssues = qa.reduce((a: number, x: { issues: unknown[] }) => a + x.issues.length, 0);
     // No overlaps, no clipped text: when the layout check finds problems, re-roll the visual style of this video
     // (positions, grid, frames, density, type scale; never the words, order or voice) and keep the cleanest look.
     const retries = Number(process.env.BRIEF_QA_RETRIES ?? 2);
-    if (nIssues && brief.style && retries > 0) {
+    if (!checkDone && nIssues && brief.style && retries > 0) {
       const original = brief.style;
       let best = { style: original, n: nIssues, cues, qa };
       for (let k = 1; k <= retries && best.n > 0; k++) {
@@ -284,23 +363,38 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     fs.writeFileSync(path.join(dir, "qa.json"), JSON.stringify(qa, null, 2));
     if (nIssues)
       st.need({ id: `layout:${ed}`, kind: "review", severity: "optional", lang, file: `${ed}/qa.json`, message: `LAYOUT CHECK: ${nIssues} possible text overlap/clipping spots; see ${ed}/qa.json and the matching stills` });
-    st.stage(`check:${ed}`, "done", { stills: stills.length, layoutIssues: nIssues });
-    log("CHECK", `[${ed}] layout check: ${nIssues} issue(s)`);
+    pageKey = projectKey(dir, size);
+    if (!checkDone) {
+      save("check.json", { key: pageKey, cues, qa });
+      st.stage(`check:${ed}`, "done", { stills: stills.length, layoutIssues: nIssues });
+    }
+    log("CHECK", `[${ed}] layout check: ${nIssues} issue(s)${checkDone ? " (unchanged, reused)" : ""}`);
 
-    st.stage(`audio:${ed}`, "running");
     const audio = path.join(dir, "audio.m4a");
+    const audioKey = hashOf([pageKey, JSON.stringify(cues), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice"))]);
+    const audioDone = fs.existsSync(audio) && saved("audio.json")?.key === audioKey;
+    st.stage(`audio:${ed}`, audioDone ? "skipped" : "running");
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
     const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
     const reactions = soundDesign(brief, tl, cues, { level: o.sfx ? "full" : "off", music: !!o.music });
     fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions }, null, 1));
-    mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt });
-    st.stage(`audio:${ed}`, "done");
+    if (!audioDone) {
+      mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt });
+      save("audio.json", { key: audioKey });
+      st.stage(`audio:${ed}`, "done");
+    } else log("AUDIO", `[${ed}] mix unchanged, reused`);
 
     // publishing kit: thumbnail + title/description/tags
     // click-first thumbnails (A/B/C); fall back to a still if the browser step fails
     let thumbs: string[] = [];
+    const thumbKey = hashOf([pageKey, JSON.stringify(brief.thumbText || []), JSON.stringify(brief.titleVariants || [])]);
+    const prevThumb = saved("thumbs.json");
     try {
-      thumbs = await makeThumbnails(brief, dir, images, root, vertical);
+      if (prevThumb?.key === thumbKey && prevThumb.files.every((f: string) => fs.existsSync(path.join(dir, f)))) thumbs = prevThumb.files;
+      else {
+        thumbs = await makeThumbnails(brief, dir, images, root, vertical);
+        save("thumbs.json", { key: thumbKey, files: thumbs });
+      }
     } catch (e) {
       log("THUMB", `designed thumbnail failed (${e instanceof Error ? e.message.slice(0, 80) : e}); using a still`);
       sh(FFMPEG, ["-y", "-v", "error", "-i", path.join(stillsDir, "00-hook-b.png"), "-vf", vertical ? "scale=720:1280" : "scale=1280:720", "-q:v", "3", path.join(dir, "thumbnail.jpg")]);
@@ -321,14 +415,27 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       ok = true;
       return "";
     }
+    const video = path.join(dir, "video.mp4");
+    const videoKey = hashOf([pageKey, audioKey, String(o.fps)]);
+    if (fs.existsSync(video) && saved("video.json")?.key === videoKey) {
+      st.stage(`render:${ed}`, "skipped", { reason: "video.mp4 is up to date" });
+      st.output(ed, { video: `${ed}/video.mp4` });
+      log("VIDEO", `[${ed}] ${video} is up to date (nothing changed); delete ${ed}/.resume to force a render`);
+      ok = true;
+      return video;
+    }
     st.stage(`render:${ed}`, "running", { frames: Math.round(tl.duration * o.fps) });
     log("RENDER", `[${ed}] ${Math.round(tl.duration * o.fps)} frames on ${o.workers} workers`);
-    const silent = await renderFrames(html, tl.duration, o.fps, work, o.workers, size);
-    const video = path.join(dir, "video.mp4");
+    // finished 10 s chunks survive a crash/restart in .resume/frames-<page>; older pages' chunks are dropped
+    const frameDir = path.join(resume, `frames-${hashOf([pageKey, String(o.fps)]).slice(0, 12)}`);
+    for (const f of fs.readdirSync(resume)) if (f.startsWith("frames-") && path.join(resume, f) !== frameDir) rmrf(path.join(resume, f));
+    const silent = await renderFrames(html, tl.duration, o.fps, work, o.workers, size, frameDir);
     sh(FFMPEG, ["-y", "-v", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", video]);
     const dur = mediaDuration(video);
     if (dur < tl.duration - 1) throw new Error(`video shorter than expected (${dur}s)`);
     st.stage(`render:${ed}`, "done", { seconds: +dur.toFixed(1) });
+    save("video.json", { key: videoKey });
+    rmrf(frameDir);
     st.output(ed, { video: `${ed}/video.mp4` });
     log("VIDEO", `[${ed}] ${video}  ${dur.toFixed(1)}s  ${(fs.statSync(video).size / 1e6).toFixed(1)} MB`);
     ok = true;
@@ -340,4 +447,22 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     if (ok) rmrf(work);
     else log("FAILED", `work files kept at ${work}`);
   }
+}
+
+/** Fingerprint of a built page: everything the browser loads (markup, data, scripts, styles) + the frame size. */
+function projectKey(dir: string, size: { w: number; h: number }): string {
+  const h = crypto.createHash("sha1");
+  for (const f of ["index.html", "data.js", "engine.js", "kit.js", "theme.js", "base.css", "theme.css", "fonts.css"]) {
+    const p = path.join(dir, f);
+    if (fs.existsSync(p)) h.update(f).update(fs.readFileSync(p));
+  }
+  return h.update(`${size.w}x${size.h}`).digest("hex");
+}
+function hashOf(parts: string[]): string {
+  return crypto.createHash("sha1").update(parts.join("\u0000")).digest("hex");
+}
+/** the narration as recorded (voice/cache.json), so a re-voiced line re-mixes the audio */
+function voiceSig(dir: string): string {
+  const f = path.join(dir, "cache.json");
+  return fs.existsSync(f) ? crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex") : "";
 }

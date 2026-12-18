@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { mediaDuration, py } from "./util.js";
+import { FFMPEG, log, mediaDuration, py, sh } from "./util.js";
 import { Brief, Line } from "./brief.js";
 import { directVoice, VoiceGroup } from "./director.js";
 
@@ -168,17 +168,47 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
     const c = cache[l.id];
     return !(c && c.sig === sig(g) && fs.existsSync(c.file));
   }));
-  if (todo.length) {
-    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.6, concurrency: 3, groups: todo };
+  // a few groups per call, cache saved after each: a crash or restart only loses the batch in flight
+  const BATCH = 6;
+  for (let i = 0; i < todo.length; i += BATCH) {
+    const part = todo.slice(i, i + BATCH);
+    if (todo.length > BATCH) log("VOICE", `groups ${i + 1}–${i + part.length} of ${todo.length}`);
+    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.6, concurrency: 3, groups: part };
     const out = py<Record<string, { file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null }>>("tts.py", payload, 20 * 60 * 1000);
-    for (const g of todo) for (const l of g.lines) cache[l.id] = { sig: sig(g), ...out[l.id] };
+    for (const g of part) for (const l of g.lines) cache[l.id] = { sig: sig(g), ...out[l.id] };
     fs.writeFileSync(cacheFile, JSON.stringify(cache, null, 1));
   }
   const clips = new Map<string, Clip>();
   for (const l of lines) {
-    const c = cache[l.id];
+    let c = cache[l.id];
+    // "~what~" in the script: draw the word out ("whaaaat") by slowing just that word
+    const st = (l as any).stretch as string[] | undefined;
+    if (st?.length) c = stretchWords(c, st);
     const duration = mediaDuration(c.file);
-    clips.set(l.id, { id: l.id, file: c.file, duration, tokens: align(toks.get(l.id)!, c.words, duration), pause: c.pause ?? undefined });
+    const extra = (l as any).pause as number | undefined;
+    const pause = extra ? Math.max(c.pause ?? 0, extra) : c.pause ?? undefined;
+    clips.set(l.id, { id: l.id, file: c.file, duration, tokens: align(toks.get(l.id)!, c.words, duration), pause });
   }
   return clips;
+}
+
+/** Slow the named words of a clip down (atempo ≈ 0.45 → "whaaaat") and shift the word timings after them. */
+function stretchWords<T extends { file: string; words: Array<{ text: string; start: number; end: number }> }>(c: T, targets: string[], factor = 0.45): T {
+  const norm = (w: string) => w.toLowerCase().replace(/[^a-z0-9\u0900-\u097f']/g, "");
+  const want = new Set(targets.map(norm));
+  const hits = c.words.map((w, i) => (want.has(norm(w.text)) ? i : -1)).filter((i) => i >= 0);
+  if (!hits.length) return c;
+  const i = hits[0];
+  const w = c.words[i];
+  const a = Math.max(0, w.start - 0.01);
+  const b = w.end + 0.03;
+  const out = c.file.replace(/\.wav$/, `.stretch-${norm(w.text)}.wav`);
+  if (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(c.file).mtimeMs) {
+    const tempo = factor >= 0.5 ? `atempo=${factor}` : `atempo=0.5,atempo=${(factor / 0.5).toFixed(3)}`;
+    const fc = `[0]atrim=0:${a.toFixed(3)},asetpts=N/SR/TB[x];[0]atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=N/SR/TB,${tempo},volume=1.12[y];[0]atrim=${b.toFixed(3)},asetpts=N/SR/TB[z];[x][y][z]concat=n=3:v=0:a=1`;
+    sh(FFMPEG, ["-y", "-v", "error", "-i", c.file, "-filter_complex", fc, "-ar", "24000", "-ac", "1", out]);
+  }
+  const grow = (b - a) * (1 / factor - 1);
+  const words = c.words.map((x, k) => (k < i ? x : k === i ? { ...x, end: +(x.end + grow).toFixed(3) } : { ...x, start: +(x.start + grow).toFixed(3), end: +(x.end + grow).toFixed(3) }));
+  return { ...c, file: out, words };
 }
