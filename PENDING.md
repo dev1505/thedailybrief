@@ -21,12 +21,15 @@ Updated 2026-12-18. Everything not listed here is done and pushed. Each item say
 7. **The monetization rule.** The plan cites TechCrunch (July 2026) for YouTube not paying for mass-produced template
    videos. I have not checked the source; read it once and confirm before we tighten the rules more.
 
-7a. **"Know before Doomsday" video** (`~/Videos/avengers-doomsday-know-before-2026-12-18/`, new `trailer` template).
-   Listen to the Indian names (Sacnilk, Prabhas, Baahubali, Allu Arjun, Pushpa, Maoyan, Navbharat). They are
-   respelled for Ava with `[say: …]`, and Whisper still cannot judge them. Picture 10 should be the Endgame premiere
-   photo (Johansson and Rudd). If it is a train advert, the Wikimedia throttle hit again; re-run with the same command.
-   The Short uses the vertical engine with the trailer skin, not a full trailer layout.
-   Rotten Tomatoes was 41% / 84% on 18 Dec, 21:00; re-check it just before you upload.
+7a. **"Know before Doomsday" video: ready to watch** (`~/Videos/avengers-doomsday-know-before-2026-12-18/`):
+   `en/video.mp4` (7:20, new `trailer` template) and `en-short/video.mp4` (57.5 s); the upload kit is in `en/upload.json`; the QA report is `qa/report.md`.
+   - Listen to the Indian names (Sacnilk, Prabhas, Baahubali, Allu Arjun, Pushpa, Maoyan, Navbharat). They are respelled
+     for Ava with `[say: …]`, and Whisper cannot judge them.
+   - The chapter cards say "CHAPTER 03" above a countdown title "4. A big day in China". Keep both numbers, or drop one?
+   - Picture 12 is "Yash promoting KGF 2" (search result; the file named in the script was throttled). It is a good fit.
+   - The Short uses the vertical engine with the trailer skin, not a full trailer layout.
+   - Rotten Tomatoes was 41% / 84% on 18 Dec at 21:00. Re-check before upload, and edit the description if it moved.
+   - Load peaked at 9.6 during this render with 2 workers. Should the default be `--workers 1`?
 
 ## Needs you to do something first
 
