@@ -169,9 +169,16 @@ title: 3. The catch?
 | `[pause 0.8]` | Holds 0.8 s of silence after the line (a beat before a reveal). |
 | `[say: …]` | Exactly what the voice says, when it should differ from the text. |
 | `[cue 2]` | Highlights the 2nd card of the section (`[cue -]` = none). By default cards follow the lines in order. |
-| `🎯` at the start, or `[punch]` | A joke or reaction line: faster, punchier delivery. |
+| `🎯` at the start, or `[punch]` | A joke or reaction line: a beat before the last part (the tag), which is said a little faster. |
 
-**Drawn-out words.** Put a word between tildes: `~what~`. The caption shows "whaaaat", the word visibly stretches on screen, and the voice draws it out. Use it once or twice per video.
+**Pauses and beats.** The voice breathes after every `.` `?` `!` (about half a second), and a `…` is a longer beat (about 0.7 s). Write the pause into the line:
+
+- `₹131 crore on day one… and it's still not number one.` gives a beat before the turn.
+- In a 🎯 line, put the setup, a `…` or "hmm," and then the tag: `🎯 Doom has the armour… hmm, Pushpa has the swag.` The setup is said normally, then comes a beat, then the tag a little quicker ("it's fresh… hmm, just a little less fresh").
+
+**Drawn-out words.** Put a word between tildes: `~what~` or `~No~`. The caption shows "whaaaat" or "Nooooo", the word visibly stretches on screen, and the voice draws it out. Use it once or twice per video, on a reaction ("So is it a flop? ~No~.").
+
+**Write full sentences.** Each line is one thought of 8–15 words, which is about 3–5 seconds. Lines of 2–4 words make the pictures and captions change too fast and are hard to follow. Each line names the one picture that matches what is said (the person, the place, the poster); the picture stays up for the whole line.
 
 **Sections.** The heading is `# SECTION <id> | <kind> | <label>`. A section has:
 
@@ -206,7 +213,7 @@ The kinds and their `>` rows:
 
 1. **Hook.** Show the face people know and the biggest number in the first 2 seconds, with a reason to stay ("the number everyone's quoting is wrong").
 2. **Payoff.** Every promise is paid off later, and the last section is the one teased in the hook.
-3. **Pace.** A picture change at least every 2–3 seconds: give every line a picture.
+3. **Pace.** A new picture with every line (about every 3–5 seconds), and the picture must match the line: the person named, the place, the number's subject. Never a generic crowd photo for a line about a person.
 4. **Jokes.** A 🎯 punch line every 3–4 lines, and one `~stretched~` word.
 5. **Popular faces.** Even when the news is about someone new, show the big famous face too (the star, the classic character). People search for the faces they already know.
 6. **Only new facts.** Skip what everyone already knows.

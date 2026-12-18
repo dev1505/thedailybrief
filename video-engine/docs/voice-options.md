@@ -1,6 +1,12 @@
 # English voice: options and switch plan (18 Dec 2026)
 
-**Current voice.** It is edge-tts `en-US-AndrewMultilingualNeural` (Microsoft's free cloud voice), not Kokoro.
+**Decision (18 Dec 2026, owner's listening round).** The channel voice is **Kyutai Pocket TTS `jean`**: "most
+natural with proper breaks, continuity and pauses". It runs locally (`./setup-english-voice.sh`), and edge Andrew is the
+automatic fallback. Also kept as options: `ryan` (edge en-GB, "good British accent"), `andrew`, `ava`, `christopher`
+(edge) and `af_heart` (Kokoro, "more on the AI side"). Pick one per video with `--voice-en <name>`. How it works:
+`.claude/skills/video-audio/SKILL.md`. Chatterbox was not chosen; its test model is deleted by the setup script.
+
+**Voice before the switch.** It was edge-tts `en-US-AndrewMultilingualNeural` (Microsoft's free cloud voice).
 
 **Samples.** Every voice reads the same passage (hook, number, joke, twist, question). They are in `~/Videos/_voicesamples/`; open `index.html` there to listen.
 

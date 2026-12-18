@@ -16,7 +16,9 @@ cover: 1
 <!--
 Full format: docs/master-script.md.
 Pictures: images/1.jpg, 2.jpg … by number, or links/search terms under # IMAGES.
-Every spoken line gets a picture number [n].
+Every spoken line gets a picture number [n], and that picture matches what the line says (the person named, not a crowd).
+Full sentences, 8–15 words each (3–5 s); a picture holds for its whole line.
+"…" makes a beat; a 🎯 line is setup… hmm, tag ("It's fresh… hmm, just a little less fresh").
 The famous face goes on screen in the first 3 seconds.
 -->
 
@@ -35,7 +37,7 @@ The famous face goes on screen in the first 3 seconds.
 title: <Headline for this part>
 > <$big> | <what it is> | up
 - <The new fact.> [4]
-- 🎯 <A light joke or reaction.> [5]
+- 🎯 <A light joke: setup… hmm, the tag.> [5]
 
 # SECTION faces | people | <Label>
 title: <The faces you know>

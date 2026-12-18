@@ -83,6 +83,14 @@ function align(tokens: Array<{ w: string; em: boolean }>, words: Array<{ text: s
     for (const part of parts) {
       const np = norm(part);
       if (!np) continue;
+      // the rest of a multi-word token ("₹131 crore", "Robert Downey Jr."): its later words extend it, so the
+      // highlight lasts until the last one is said (it used to end with the first word)
+      const pv = ti - 1;
+      const nextExact = ti < res.length && norm(res[ti].w) === np;
+      if (!nextExact && pv >= 0 && res[pv].hit && /\s/.test(res[pv].w) && norm(res[pv].w) !== np && norm(res[pv].w).includes(np)) {
+        if (!matched.includes(pv)) matched.push(pv);
+        continue;
+      }
       for (let j = ti; j < Math.min(res.length, ti + 5); j++) {
         const nt = norm(res[j].w);
         if (!nt) continue;
@@ -194,7 +202,7 @@ export function providerFor(lang: string): string {
   return localVoiceReady() ? "pocket" : "edge";
 }
 
-const ENGINE_VERSION = 4; // bump when synthesis changes so cached clips are redone (3: phrase-by-phrase + breaths, 4: tighter trims)
+const ENGINE_VERSION = 7; // bump when synthesis changes so cached clips are redone (3: phrase-by-phrase + breaths, 4: tighter trims, 5: dead air over a pause's target taken out, 6: pauses measured from the real silence, 7: "No." ends a sentence, pause = longest silence near the gap)
 
 /**
  * Speak the edition. Lines are grouped and prosody-directed by director.ts, spoken per group, and cut back into

@@ -173,12 +173,17 @@ def trim(a):
     on = np.where(rms > thr)[0]
     if not len(on):
         return a
-    # ignore a lone blip far after the speech (a click or a breath), keep the natural decay of the last word
-    last = on[-1]
-    while len(on) > 1 and last - on[-2] > 25:
-        on = on[:-1]
-        last = on[-1]
-    return a[max(0, (on[0] - 4) * win): min(len(a), (last + 6) * win)]
+    # sound separated from the speech by over 0.25 s of quiet and much weaker than it is a breath or a click
+    # (one after "No." left 1.4 s of dead air): drop such bits at both ends, keep the last word's natural decay
+    peak = float(np.percentile(rms, 95))
+    groups = np.split(on, np.where(np.diff(on) > 25)[0] + 1)
+    weak = lambda g: float(rms[g].max()) < 0.2 * peak
+    while len(groups) > 1 and weak(groups[-1]):
+        groups.pop()
+    while len(groups) > 1 and weak(groups[0]):
+        groups.pop(0)
+    first, last = int(groups[0][0]), int(groups[-1][-1])
+    return a[max(0, (first - 4) * win): min(len(a), (last + 6) * win)]
 
 
 def heard_words(a):

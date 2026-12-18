@@ -35,6 +35,7 @@ FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 SR = 24000
 LEAD = 0.06  # seconds of room kept before the first word of a clip
 TAIL_MAX = 0.30  # most of the trailing room kept after the last word
+SLACK = 0.15  # a pause may run this much over its target before the dead air is taken out
 
 # ---------------------------------------------------------------------------------------------------------------
 # edge-tts at 96 kbps. The library hard-codes 48 kbps MP3 (audible "phone" artifacts); the service also accepts the
@@ -244,7 +245,13 @@ async def veena_group(group, cfg, tmp_path):
 # ---------------------------------------------------------------------------------------------------------------
 VOICE_DIR = os.environ.get("BRIEF_VOICE_DIR", os.path.expanduser("~/.local/share/daily-brief/english-voice"))
 _local = {"proc": None, "lock": None}
-ABBR = re.compile(r"^(?:jr|sr|dr|mr|mrs|ms|st|vs|etc|no|inc|ltd|co|[a-z]|(?:[a-z]\.)+[a-z])\.$", re.I)
+ABBR = re.compile(r"^(?:jr|sr|dr|mr|mrs|ms|st|vs|etc|inc|ltd|co|[a-z]|(?:[a-z]\.)+[a-z])\.$", re.I)
+
+
+def _abbr(core, nxt=""):
+    """A dot that doesn't end the sentence: "Jr.", "U.S.", and "No." only before a number ("No. 1"; "So is it a
+    flop? No. America…" is a full stop: it used to run straight into the next sentence with a 1 s gap later)."""
+    return bool(ABBR.match(core)) or (core.lower() == "no." and bool(re.match(r"[#\d]", nxt or "")))
 
 
 def local_python():
@@ -281,10 +288,11 @@ def _local_say(text, out_wav):
 def phrases(text):
     """Split a line where the narrator takes a breath: after . ? ! and … (never after "Jr." or "U.S.")."""
     out, cur = [], []
-    for t in text.split():
+    ts = text.split()
+    for n, t in enumerate(ts):
         cur.append(t)
         core = re.sub(r"[\"”’')\]]+$", "", t)
-        if re.search(r"(\.\.\.|…|[.?!])$", core) and not ABBR.match(core):
+        if re.search(r"(\.\.\.|…|[.?!])$", core) and not _abbr(core, ts[n + 1] if n + 1 < len(ts) else ""):
             out.append(" ".join(cur))
             cur = []
     if cur:
@@ -339,11 +347,12 @@ TAG_TEMPO = 1.1  # how much quicker a punch line's tag is said
 def _marks(words, text):
     """The punctuation that closes each heard word in `text` (None inside a sentence)."""
     toks = []
-    for t in text.split():
+    ts = text.split()
+    for x, t in enumerate(ts):
         n = norm(t)
         core = re.sub(r"[\"”’')\]]+$", "", t)
         m = re.search(r"(\.\.\.|…|[.?!:;])$", core)
-        p = ("…" if m.group(1) in ("...", "…") else m.group(1)) if m and not ABBR.match(core) else None
+        p = ("…" if m.group(1) in ("...", "…") else m.group(1)) if m and not _abbr(core, ts[x + 1] if x + 1 < len(ts) else "") else None
         if n:
             toks.append([n, p])
         elif p and toks:
@@ -379,10 +388,70 @@ def quiet_point(pcm, a, b):
     return (at + win / 2) / SR
 
 
+def _levels(pcm):
+    """Mean loudness of every 10 ms of 16-bit PCM (every 4th sample: fast enough without numpy)."""
+    import array
+
+    x = array.array("h", pcm)
+    win = int(SR * 0.01)
+    return [sum(abs(v) for v in x[i:i + win:4]) * 4.0 / win for i in range(0, len(x) - win + 1, win)]
+
+
+def _silence(lv, thr, at):
+    """(start, end) in seconds of the quiet stretch around `at` (empty when `at` is inside sound)."""
+    i = min(max(0, int(at / 0.01)), len(lv) - 1) if lv else 0
+    if not lv or lv[i] > thr:
+        return at, at
+    j, k = i, i
+    while j > 0 and lv[j - 1] <= thr:
+        j -= 1
+    while k < len(lv) - 1 and lv[k + 1] <= thr:
+        k += 1
+    return j * 0.01, (k + 1) * 0.01
+
+
 def perform(pcm, per, lines, mood, scale=1.0):
     dur = len(pcm) / 2 / SR
     cuts = {}  # cut time → seconds of silence to add there
     fast = []  # (from, to) said TAG_TEMPO× quicker
+    drops = []  # (from, to) of dead air taken out: a pause is at least its target and at most target + SLACK, so
+    # every voice breathes the same way (edge leaves up to 1.4 s at a full stop; Ryan read at 137 wpm because of it)
+
+    lv = _levels(pcm)
+    thr = max(160.0, sorted(lv)[int(len(lv) * 0.95)] * 0.06) if lv else 160.0
+
+    def gap_point(a, b):
+        """Where the pause between two words really is: the longest silence in the audio near their gap (word
+        timings are only a hint: Whisper stretches a last word to its phrase end or starts the next one late, and a
+        cut point picked from them alone could land inside a word, so a 0.6 s silence next to it was never seen).
+        Returns (cut point, silence start, silence end)."""
+        if not lv:
+            return (a + b) / 2, (a + b) / 2, (a + b) / 2
+        lo, hi = max(0, int((a - 0.15) / 0.01)), min(len(lv), int((b + 0.15) / 0.01) + 1)
+        best, i = None, lo
+        while i < hi:
+            if lv[i] <= thr:
+                sa, sb = _silence(lv, thr, i * 0.01 + 0.005)
+                if best is None or sb - sa > best[1] - best[0]:
+                    best = (sa, sb)
+                i = max(i + 1, int(round(sb / 0.01)))
+            else:
+                i += 1
+        if best is None:
+            at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
+            return at, at, at
+        return round((best[0] + best[1]) / 2, 4), best[0], best[1]
+
+    def settle(at, want, sa, sb):
+        g = sb - sa
+        if g < want:
+            cuts[round(at, 4)] = want - g
+        elif g > want + SLACK:
+            ex = g - want - SLACK
+            lo, hi = sa + 0.05, sb - 0.05
+            x0 = min(max(lo, at - ex / 2), hi - ex)
+            if x0 >= lo - 1e-6 and ex > 0.02:
+                drops.append((round(x0, 4), round(x0 + ex, 4)))
     for i, ws in enumerate(per):
         if not ws:
             continue
@@ -391,30 +460,33 @@ def perform(pcm, per, lines, mood, scale=1.0):
         for k in range(len(ws) - 1):
             m = marks[k]
             if m in PAUSES:
-                a, b = ws[k]["end"], ws[k + 1]["start"]
-                at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
-                inner.append((at, PAUSES[m] * scale, b - a, m))
+                at, sa, sb = gap_point(ws[k]["end"], ws[k + 1]["start"])
+                inner.append((at, PAUSES[m] * scale, (sa, sb), m))
         if mood == "punch" and inner:
             # the tag after the last breath: a beat before it, then a little quicker
             at, _, g, m = inner[-1]
             inner[-1] = (at, max(PAUSES["…"] * scale, PAUSES.get(m, 0)), g, m)
             fast.append((at, min(dur, ws[-1]["end"] + 0.05)))
-        for at, want, g, _ in inner:
-            cuts[round(at, 4)] = max(0.0, want - max(0.0, g))
+        for at, want, (sa, sb), _ in inner:
+            settle(at, want, sa, sb)
         if i < len(per) - 1 and per[i + 1]:
-            a, b = ws[-1]["end"], per[i + 1][0]["start"]
             want = PAUSES.get(marks[-1] or ".", PAUSES["."]) * scale
-            at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
-            cuts[round(at, 4)] = max(0.0, want - max(0.0, b - a))
-    if not any(cuts.values()) and not fast:
+            at, sa, sb = gap_point(ws[-1]["end"], per[i + 1][0]["start"])
+            settle(at, want, sa, sb)
+    if not any(cuts.values()) and not fast and not drops:
         return pcm, per
-    pts = sorted({0.0, dur, *cuts.keys(), *(x for r in fast for x in r)})
+    pts = sorted({0.0, dur, *cuts.keys(), *(x for r in fast for x in r), *(x for r in drops for x in r)})
     segs, out, t_new = [], b"", 0.0
     for a, b in zip(pts, pts[1:]):
         if b <= a:
             continue
+        if any(r[0] - 1e-6 <= a and b <= r[1] + 1e-6 for r in drops):
+            segs.append((a, b, t_new, 0.0))
+            continue
         f = TAG_TEMPO if any(r[0] <= a and b <= r[1] + 1e-6 for r in fast) else 1.0
         chunk = tempo_pcm(fade(pcm[int(a * SR) * 2:int(b * SR) * 2], 4), f) if f != 1.0 else pcm[int(a * SR) * 2:int(b * SR) * 2]
+        if f == 1.0 and any(abs(b - r[0]) < 1e-6 or abs(a - r[1]) < 1e-6 for r in drops):
+            chunk = fade(chunk, 4)  # a join inside a silence: no click
         segs.append((a, b, t_new, f))
         out += chunk
         t_new += len(chunk) / 2 / SR
@@ -426,9 +498,9 @@ def perform(pcm, per, lines, mood, scale=1.0):
     def remap(t):
         for a, b, n0, f in segs:
             if t <= b + 1e-6:
-                return round(n0 + max(0.0, t - a) / f, 3)
+                return round(n0 + (max(0.0, t - a) / f if f else 0.0), 3)
         a, b, n0, f = segs[-1]
-        return round(n0 + (t - a) / f, 3)
+        return round(n0 + ((t - a) / f if f else 0.0), 3)
 
     per = [[{**w, "start": remap(w["start"]), "end": remap(w["end"])} for w in ws] for ws in per]
     return out, per
