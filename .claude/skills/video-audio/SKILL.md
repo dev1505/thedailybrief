@@ -144,7 +144,7 @@ What was evaluated (Dec 2026) for this machine (i5-11300H, no GPU, ~3 GB free):
   Swara was "mediocre", Madhur and everything else "worst". Kokoro Hindi is grade C; Indic Parler-TTS (0.9B),
   Veena/Maya (3B), svara need far more RAM/GPU. Gated on Hugging Face (need the owner's login, untested):
   Jugnu, Indic Parler-TTS, ai4bharat IndicF5.
-- **English**: Kokoro-82M via `kokoro-onnx` (Apache-2.0, CPU real-time, Py 3.13) is the best local fallback if
+- **English (Dec 2026 round, measured on the i7-12700T)**: see `video-engine/docs/voice-options.md` for samples, speed, word-error results and the switch plan (edge vs Kokoro vs Kyutai Pocket TTS vs Chatterbox Turbo). Earlier note: Kokoro-82M via `kokoro-onnx` (Apache-2.0, CPU real-time, Py 3.13) is the best local fallback if
   the free cloud voice is ever blocked; needs alignment for word times.
 - Free cloud tiers for premium Hindi: Google Chirp 3 HD (1M chars/month free, billing account needed), Sarvam
   Bulbul v3 (small free credit). ElevenLabs free tier is non-commercial — not for a monetised channel.
