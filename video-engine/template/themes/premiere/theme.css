@@ -443,7 +443,7 @@ body.v .pr-grain { inset: -60px; }
 .pv-clap-tx { position: absolute; left: 0; top: 40px; width: 560px; height: 116px; }
 .pv-clap-a { position: absolute; left: 24px; top: 14px; width: 512px; overflow: hidden; font: 800 18px var(--f-text); letter-spacing: 3px; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
 .pv-clap-b { position: absolute; left: 24px; top: 44px; width: 512px; font: 700 44px/1.1 var(--f-display); text-transform: uppercase; color: #f4ead8; white-space: nowrap; }
-.pv-plate { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; padding: 12px 26px 14px; border-radius: 10px; text-align: center; background: linear-gradient(180deg, #fbe3a0, #c08c33); color: #2a0a0e; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7); white-space: nowrap; }
+.pv-plate { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; width: max-content; padding: 12px 26px 14px; border-radius: 10px; text-align: center; background: linear-gradient(180deg, #fbe3a0, #c08c33); color: #2a0a0e; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7); white-space: nowrap; }
 .pv-plate { font-size: 44px; }
 .pv-plate b { display: block; font: 700 1em/1.05 var(--f-display); text-transform: uppercase; }
 .pv-plate span { display: block; margin-top: 4px; font: italic 600 0.72em/1.1 var(--f-serif); color: #5a0f1a; }
@@ -513,5 +513,6 @@ html.bg-3 .pr-screen::before { content: ""; position: absolute; inset: 0; pointe
 .cap-top .pv-cap { top: 360px; }
 .cap-top .pv-region { top: 620px; }
 .cap-top .pv-stamp { bottom: 1330px; } /* ends at y 590, above the region */
-.cap-side .pv-cap { justify-content: flex-start; text-align: left; }
-.cap-side .pv-cap > div { border-left: 10px solid var(--gold); padding-left: 26px; }
+/* "side" on 9:16 keeps its gold rule, but centred above the words: left-aligned captions left the right half of
+   the Short empty ("the Short is left-sided") */
+.cap-side .pv-cap > div::before { content: ""; display: block; width: 110px; height: 8px; margin: 0 auto 16px; border-radius: 4px; background: var(--gold); }

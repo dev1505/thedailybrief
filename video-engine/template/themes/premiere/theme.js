@@ -149,15 +149,18 @@
   const lineText = (l) => l.tokens.map((t) => t.w).join(" ");
   /** the 8 variant transitions as projector-style entrances (m = -1 when the layout is mirrored) */
   function enterKF(name, m = 1) {
+    const O = "-240px";
     const A = {
       slide: [{ opacity: 0, translate: `${160 * m}px 0`, filter: "blur(14px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }],
       zoom: [{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }],
       flip: [{ opacity: 0, rotate: "y 70deg" }, { opacity: 1, rotate: "y 0deg" }],
-      wipe: [{ opacity: 1, clipPath: m > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)" }, { opacity: 1, clipPath: "inset(0 0% 0 0%)" }],
+      // clip entrances end with room around the box (O): an end state of inset(0) kept clipping the frame's gold
+      // border and the name plate that hangs past a narrow portrait ("ROBERT DOWNEY JR." lost its edges)
+      wipe: [{ opacity: 1, clipPath: m > 0 ? `inset(${O} ${O} ${O} 100%)` : `inset(${O} 100% ${O} ${O})` }, { opacity: 1, clipPath: `inset(${O} ${O} ${O} ${O})` }],
       whip: [{ opacity: 0, translate: `${-420 * m}px 0`, filter: "blur(26px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }],
       drop: [{ opacity: 0, translate: "0 -180px" }, { opacity: 1, translate: "0 0" }],
-      iris: [{ opacity: 0, clipPath: "circle(0% at 50% 50%)" }, { opacity: 1, clipPath: "circle(80% at 50% 50%)" }],
-      split: [{ opacity: 0, clipPath: "inset(50% 0 50% 0)" }, { opacity: 1, clipPath: "inset(0% 0 0% 0)" }],
+      iris: [{ opacity: 0, clipPath: "circle(0% at 50% 50%)" }, { opacity: 1, clipPath: "circle(150% at 50% 50%)" }],
+      split: [{ opacity: 0, clipPath: `inset(50% ${O} 50% ${O})` }, { opacity: 1, clipPath: `inset(${O} ${O} ${O} ${O})` }],
     };
     return A[name] || A.slide;
   }
@@ -2028,7 +2031,9 @@
     function shot(slot, o = {}) {
       const wrap = h("div", "pv-fr", region);
       const f = frame(wrap, slot, o.w || RW, o.h || RH, { credit: true, label: o.label || B.topic });
-      const x = K.S.layout === "a" ? (RW - f.w) / 2 : (K.S.layout === "b") !== K.S.mirror ? 0 : RW - f.w;
+      // always centred: on a 9:16 stage the captions sit below the picture, so a portrait pushed to one side
+      // only left an empty half beside it (the owner saw it as "the Short is left-sided")
+      const x = (RW - f.w) / 2;
       const y = o.top !== undefined ? o.top : (RH - f.h) / 2;
       wrap.style.cssText = `left:${x}px;top:${y}px;width:${f.w}px;height:${f.h}px`;
       f.el.style.left = "0px";
@@ -2297,7 +2302,8 @@
     });
     beats.forEach((bt) => {
       bt.lineItems.forEach((li) => li.stamp && K.fit(li.stamp.q, { maxW: 680, maxH: 112, max: 52, min: 30 }));
-      bt.parts.forEach((p) => p.plate && K.fit(p.plate, { maxW: 860, maxH: 130, max: 44, min: 20 }));
+      // the name plate may hang a little past a narrow portrait, never cut ("ROBERT DOWNEY JR." lost its end)
+      bt.parts.forEach((p) => p.plate && K.fit(p.plate, { maxW: Math.min(860, p.shot.f.w + 160), maxH: 130, max: 44, min: 22 }));
       (bt.boards || []).forEach((b) => K.fit(b.lab, { maxW: b.bw - 40, maxH: 64, max: 26, min: 14 }));
       if (bt.twBig) {
         K.fit(bt.twBig, { maxW: 920, maxH: 170, max: 150, min: 50 });
