@@ -425,6 +425,8 @@ body.v .pr-grain { inset: -60px; }
 .pv-mq-t { position: absolute; left: 24px; right: 24px; top: 0; height: 80px; display: flex; align-items: center; justify-content: center; white-space: nowrap; font: 700 34px/1 var(--f-display); letter-spacing: 3px; text-transform: uppercase; color: var(--gold-3); text-shadow: 0 0 14px rgba(255, 200, 90, 0.9); }
 .pv-mq-t i { font-style: normal; color: var(--gold); margin: 0 14px; }
 .pv-kick { position: absolute; left: 80px; top: 330px; height: 56px; display: flex; align-items: center; gap: 14px; white-space: nowrap; z-index: 41; font: 800 26px var(--f-text); letter-spacing: 4px; text-transform: uppercase; color: var(--gold); }
+/* the label sits on the stage's top edge: its own dark tab, so a picture frame's border never strikes through it */
+.pv-kick span { height: 56px; padding: 0 16px; border-radius: 8px; display: flex; align-items: center; background: rgba(22, 5, 9, 0.88); }
 .pv-kick b { height: 56px; padding: 0 20px; border-radius: 8px; display: flex; align-items: center; background: var(--gold); color: #2a0a0e; }
 .pv-region { position: absolute; left: 80px; top: 360px; width: 920px; height: 640px; }
 .pv-fr { position: absolute; }

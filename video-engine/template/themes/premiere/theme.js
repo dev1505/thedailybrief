@@ -40,7 +40,7 @@
     const OPEN = 1.2;
     const wins = [];
     lines.forEach((x, k) => {
-      const sl = lineSlots(x.line);
+      const sl = x.shown ? [] : lineSlots(x.line); // already the section's own picture for this line
       if (!sl.length) return;
       const nx = lines[k + 1];
       // a line that points at a number board keeps the board in front, the picture dimmed behind it
@@ -94,23 +94,41 @@
     return { el, img, w, h: hh, glint };
   }
   /** split a narration line into short caption chunks (trailer cards / vertical captions) */
+  /* Caption cards. A card never holds the end of one sentence and the start of the next ("AHEAD? PUSHPA 2." read as
+     one thought), and a sentence is cut into even pieces (breaks after commas preferred), not 4 words + a stray 1. */
   function chunks(tokens, maxChars = 24, maxWords = 5) {
-    const out = [];
+    const toks = tokens.map((tk, i) => ({ ...tk, i }));
+    const sents = [];
     let cur = [];
-    let len = 0;
-    tokens.forEach((tk, i) => {
-      const wl = tk.w.length;
-      if (cur.length && (len + 1 + wl > maxChars || cur.length >= maxWords)) ((out.push(cur), (cur = [])), (len = 0));
-      cur.push({ ...tk, i });
-      len += (len ? 1 : 0) + wl;
-      if (/[.!?;:,]$/.test(tk.w) && len > maxChars * 0.45) ((out.push(cur), (cur = [])), (len = 0));
+    toks.forEach((tk) => {
+      cur.push(tk);
+      // "Jr." and a list number ("4. One film…") don't end a sentence
+      if (/[.!?…]["”’')]*$/.test(tk.w) && !/(^|\s)(jr|sr|dr|mr|mrs|ms|st|vs|[a-z])\.$/i.test(tk.w) && !/^\d{1,2}\.$/.test(tk.w)) ((sents.push(cur), (cur = [])));
     });
-    if (cur.length) out.push(cur);
-    if (out.length > 1 && out[out.length - 1].length === 1) {
-      const a = out[out.length - 2];
-      const al = a.reduce((s, t) => s + t.w.length + 1, 0);
-      if (al + out[out.length - 1][0].w.length <= maxChars + 6) a.push(out.pop()[0]);
-    }
+    if (cur.length) sents.push(cur);
+    const width = (g) => g.reduce((s, t) => s + t.w.length, 0) + g.length - 1;
+    const out = [];
+    sents.forEach((sn) => {
+      let rest = sn;
+      // a short sentence of maxWords + 1 words stays whole ("So is it a flop?"); width decides the rest
+      let k = Math.max(Math.ceil(rest.length / (maxWords + 1)), Math.ceil(width(rest) / maxChars));
+      while (k > 1 && rest.length > 1) {
+        const target = width(rest) / k;
+        let best = 1;
+        let bestScore = Infinity;
+        for (let j = 1; j < rest.length; j++) {
+          const w = width(rest.slice(0, j));
+          let score = Math.abs(w - target) - (/[,;:]$/.test(rest[j - 1].w) ? maxChars * 0.3 : 0);
+          if (j > maxWords + 1 || w > maxChars + 4) score += 1000;
+          if (rest.length - j > (maxWords + 1) * (k - 1)) score += 500;
+          if (score < bestScore) ((bestScore = score), (best = j));
+        }
+        out.push(rest.slice(0, best));
+        rest = rest.slice(best);
+        k--;
+      }
+      out.push(rest);
+    });
     return out;
   }
   function sentenceSplit(line) {
@@ -2170,21 +2188,40 @@
           return { r, ct, n: t.count, max };
         });
       } else {
-        // a picture per line (cast member, rapid-fire photo, driver…), cut like a trailer
-        const used = [];
-        const first = shot(fallbackPic, s.kind === "twist" ? { label: s.label, h: RH - 170, top: 160 } /* below the big number, inside the region */ : { label: s.label });
-        bt.parts.push({ cue: s.kind === "twist" && lines.some((x) => x.cue === "twist") ? "twist" : "*", shot: first, slot: fallbackPic });
-        used.push(fallbackPic);
-        lines.forEach((x) => {
+        // ONE picture system per section, cut like a trailer: each line shows its own picture (the one the script
+        // names for it) for the whole line, with the person's name plate when the picture is someone on the board.
+        // These lines are not laid over again by linePhotos (that double layer flipped shot → photo → shot and hid
+        // the plates). Only a VS line or a line with several pictures still gets a picture screen on top.
+        const twist = s.kind === "twist";
+        const dims = (person) => (twist ? { h: RH - 170, top: 160 } /* below the big number, inside the region */ : { h: person ? RH - 20 : RH });
+        const personOf = (x, sl) => {
           const sf = slotFor(x.cue);
-          if (!sf) return;
-          const sl = has(sf.slot) ? sf.slot : null;
-          if (!sl && !sf.person) return;
-          if (sl && sl === bt.parts[bt.parts.length - 1].slot && !sf.person) return;
-          const sh = shot(sl, { label: sf.person ? sf.person.name : s.label, h: sf.person ? RH - 20 : RH });
-          let plate = null;
-          if (sf.person) plate = h("div", "pv-plate", sh.wrap, `<b>${esc(sf.person.name)}</b><span>${esc(sf.person.role || "")}</span>`);
-          bt.parts.push({ cue: x.cue, shot: sh, slot: sl, plate, line: x.line });
+          if (sf?.person && (!sl || sf.slot === sl)) return sf.person;
+          return (v.people || []).find((p) => p.slot && p.slot === sl) || null;
+        };
+        const ownOf = (x) => {
+          const own = lineSlots(x.line);
+          return own.length === 1 && !briefLine(x.line)?.vs ? own[0] : null;
+        };
+        const plateOn = (sh, person) => (person ? h("div", "pv-plate", sh.wrap, `<b>${esc(person.name)}</b><span>${esc(person.role || "")}</span>`) : null);
+        // the title already shows the first line's picture, so line 1 doesn't cut away from it
+        const x0 = lines[0];
+        // (a VS first line: its first face, so the title isn't an empty stage before the split comes in)
+        const firstSlot = (x0 && ownOf(x0)) || (x0 && lineSlots(x0.line)[0]) || fallbackPic;
+        const p0 = x0 && ownOf(x0) ? personOf(x0, firstSlot) : null;
+        const first = shot(firstSlot, { label: p0 ? p0.name : s.label, ...dims(p0) });
+        bt.parts.push({ cue: twist && lines.some((x) => x.cue === "twist") && !(x0 && ownOf(x0)) ? "twist" : "*", shot: first, slot: firstSlot, plate: plateOn(first, p0) });
+        if (x0 && ownOf(x0)) x0.shown = true;
+        lines.forEach((x, k) => {
+          const own = ownOf(x);
+          const sf = slotFor(x.cue);
+          const sl = own || (sf && has(sf.slot) ? sf.slot : null);
+          if (own) x.shown = true;
+          if (!sl || (k === 0 && own)) return;
+          const person = personOf(x, sl);
+          if (sl === bt.parts[bt.parts.length - 1].slot) return; // the same picture just stays up
+          const sh = shot(sl, { label: person ? person.name : s.label, ...dims(person) });
+          bt.parts.push({ cue: x.cue, shot: sh, slot: sl, plate: plateOn(sh, person), line: x.line });
         });
         if (s.kind === "people") {
           bt.paps = Array.from({ length: 6 }, (_, k) => {
@@ -2219,11 +2256,24 @@
     let ctaObj = null;
     if (OB) {
       const endWrap = h("div", "pv-end", vw);
-      const es = pick("topic", "story", "gallery-0");
+      // the end card shows what the question is about (its own picture: "Can Doom catch Pushpa?" → Pushpa),
+      // not the generic topic photo
+      const es = OB.lines.map((l) => lineSlots(l)[0]).find(Boolean) || pick("topic", "story", "gallery-0");
       const f = frame(endWrap, es, 920, 400, { credit: true, label: B.topic });
       f.el.style.left = (920 - f.w) / 2 + "px";
       f.el.style.top = (400 - f.h) / 2 + "px";
-      endShot = { endWrap, f };
+      endShot = { endWrap, f, next: [] };
+      // a later outro line with its own, different picture crossfades to it on the card ("Subscribe…" → Doom)
+      let lastSlot = es;
+      OB.lines.forEach((l, i) => {
+        const sl = lineSlots(l)[0];
+        if (!i || !sl || sl === lastSlot) return;
+        lastSlot = sl;
+        const g = frame(endWrap, sl, 920, 400, { credit: true, label: B.topic });
+        g.el.style.left = (920 - g.w) / 2 + "px";
+        g.el.style.top = (400 - g.h) / 2 + "px";
+        endShot.next.push({ f: g, line: l });
+      });
       OB.lines.forEach((l) => outCaps.push(...capChunks(l, { max: 22, words: 5 }).map((c) => ((c.outro = true), c))));
       ctaObj = K.cta(vw, { x: 110, y: 1290, w: 860 }); // clapboard band (hidden in the outro): below the captions, above the platform UI
       Object.values(ctaObj.btns).forEach((b) => {
@@ -2299,13 +2349,14 @@
       if (bt.twBig) set(bt.twBig, { opacity: 0, visibility: "hidden" }, 0);
     });
     const ENTER = K.S.transitions.map((n) => enterKF(n, K.S.mirror ? -1 : 1));
-    function showShot(s, a, b, k = 0) {
+    function showShot(s, a, b, k = 0, hold = 0) {
       set(s.wrap, { visibility: "visible" }, a);
       anim(s.wrap, ENTER[k % ENTER.length], a, 0.45, { ease: K.ease("in"), fill: "forwards" });
-      if (s.f.img) K.kenBurns(s.f.img, a, b - a + 0.5);
+      if (s.f.img) K.kenBurns(s.f.img, a, b - a + 0.5 + hold);
       if (b !== null) {
-        anim(s.wrap, [{ opacity: 1 }, { opacity: 0 }], b, 0.15, { fill: "forwards" });
-        set(s.wrap, { visibility: "hidden" }, b + 0.16);
+        // hold: the next shot is entering on top, so this one stays until it's in (no empty stage between two)
+        anim(s.wrap, [{ opacity: 1 }, { opacity: 0 }], b + hold, 0.15, { fill: "forwards" });
+        set(s.wrap, { visibility: "hidden" }, b + hold + 0.16);
       }
     }
     function showCaps(list, endT) {
@@ -2445,12 +2496,12 @@
       });
       // pictures
       if (bt.parts.length) {
-        const pts = bt.parts.map((p) => ({ ...p, t: p.cue === "*" ? S : (lines.find((x) => x.cue === p.cue) || {}).line?.start ?? S }));
+        const pts = bt.parts.map((p) => ({ ...p, t: p.line ? p.line.start : p.cue === "*" ? S : (lines.find((x) => x.cue === p.cue) || {}).line?.start ?? S }));
         pts.sort((a, b) => a.t - b.t);
         pts.forEach((p, k) => {
           const a = p.cue === "*" ? S : p.t - 0.12;
           const b = pts[k + 1] ? pts[k + 1].t - 0.12 : nextT - 0.15;
-          showShot(p.shot, a, b, bi + k);
+          showShot(p.shot, a, b, bi + k, pts[k + 1] ? 0.45 : 0);
           if (k > 0) (vFlash(a, 0.6, 0.18), cue(a, "whoosh", 0.4));
           if (p.plate) {
             anim(p.plate, [{ opacity: 0, translate: "-50% 40px", scale: 0.8 }, { opacity: 1, translate: "-50% 0", scale: 1 }], a + 0.25, 0.4, { ease: "spring" });
@@ -2565,6 +2616,12 @@
       set(endShot.endWrap, { visibility: "visible" }, o0);
       anim(endShot.endWrap, [{ opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }], o0, 0.5, { ease: "spring", fill: "forwards" });
       if (endShot.f.img) K.kenBurns(endShot.f.img, o0, total - o0);
+      endShot.next.forEach(({ f: g, line: l }) => {
+        const t = Math.max(o0 + 0.6, l.start - 0.1);
+        set(g.el, { opacity: 0 }, 0);
+        anim(g.el, [{ opacity: 0 }, { opacity: 1 }], t, 0.4, { fill: "forwards" });
+        if (g.img) K.kenBurns(g.img, t, total - t);
+      });
       loop(endShot.f.glint, [{ translate: "-120% 0" }, { translate: "520% 0" }], o0 + 0.5, 2.6);
       vFlash(o0, 0.6, 0.3);
       cue(o0, "whoosh", 0.8);

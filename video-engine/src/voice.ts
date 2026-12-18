@@ -124,18 +124,63 @@ function align(tokens: Array<{ w: string; em: boolean }>, words: Array<{ text: s
 }
 
 export interface VoiceOpts {
-  voice: string;
+  voice: string; // a short name (jean, ryan, andrew, ava, christopher, af_heart) or an engine voice id
   rate: string; // base rate for the edition, e.g. "+0%"
   lang: string;
-  provider?: string; // "edge" (default); see python/tts.py PROVIDERS
+  provider?: string; // "pocket" | "kokoro" | "edge" | "veena"; see python/tts.py PROVIDERS
   maxPause?: number;
+  pauseScale?: number; // 1 = long video breaths; Shorts a little tighter
+}
+
+/**
+ * English voices the owner shortlisted (Dec 2026, by ear). `--voice-en <name>` picks engine + voice in one go.
+ * jean (Kyutai Pocket TTS, local, CC BY 4.0) is the channel voice: "most natural, proper breaks and pauses".
+ */
+export const EN_VOICES: Record<string, { provider: string; voice: string; note: string }> = {
+  jean: { provider: "pocket", voice: "jean", note: "Pocket TTS, local: the channel voice" },
+  marius: { provider: "pocket", voice: "marius", note: "Pocket TTS, local" },
+  af_heart: { provider: "kokoro", voice: "af_heart", note: "Kokoro, local, female" },
+  heart: { provider: "kokoro", voice: "af_heart", note: "Kokoro, local, female" },
+  ryan: { provider: "edge", voice: "en-GB-RyanNeural", note: "edge, British" },
+  andrew: { provider: "edge", voice: "en-US-AndrewMultilingualNeural", note: "edge (the old default)" },
+  ava: { provider: "edge", voice: "en-US-AvaMultilingualNeural", note: "edge, female" },
+  christopher: { provider: "edge", voice: "en-US-ChristopherNeural", note: "edge" },
+};
+const LOCAL_VOICE_DIR = process.env.BRIEF_VOICE_DIR || path.join(process.env.HOME || "", ".local", "share", "daily-brief", "english-voice");
+/** Is a local English voice installed (./setup-english-voice.sh, or BRIEF_TTS_PYTHON)? */
+export function localVoiceReady(): boolean {
+  return [process.env.BRIEF_TTS_PYTHON, path.join(LOCAL_VOICE_DIR, "venv", "bin", "python"), path.join(process.env.HOME || "", ".cache", "tts-eval", "venv", "bin", "python")].some((p) => !!p && fs.existsSync(p));
+}
+
+/** Engine + voice for a language. TTS_PROVIDER / TTS_PROVIDER_HI force an engine. */
+export function resolveVoice(lang: string, asked?: string): { provider: string; voice: string } {
+  if (lang === "hi") return { provider: providerFor("hi"), voice: asked || "hi-IN-MadhurNeural" };
+  const name = (asked || "jean").trim();
+  const known = EN_VOICES[name.toLowerCase()];
+  let r = known ? { provider: known.provider, voice: known.voice } : { provider: /Neural$/.test(name) ? "edge" : "pocket", voice: name };
+  if (process.env.TTS_PROVIDER) r = { provider: process.env.TTS_PROVIDER, voice: process.env.TTS_PROVIDER === r.provider ? r.voice : process.env.TTS_PROVIDER === "edge" ? EN_VOICES.andrew.voice : process.env.TTS_PROVIDER === "kokoro" ? "af_heart" : "jean" };
+  if ((r.provider === "pocket" || r.provider === "kokoro") && !localVoiceReady()) {
+    log("WARN", `local English voice not installed (./setup-english-voice.sh): using edge Andrew instead of ${name}`);
+    r = { provider: "edge", voice: EN_VOICES.andrew.voice };
+  }
+  return r;
+}
+
+/** The line for the description credits, when the voice licence asks for one. */
+export function voiceCredit(dir: string): string | null {
+  try {
+    const v = JSON.parse(fs.readFileSync(path.join(dir, "provider.json"), "utf-8"));
+    if (v.provider === "pocket") return "Voice: Kyutai Pocket TTS (CC BY 4.0)";
+    if (v.provider === "kokoro") return "Voice: Kokoro-82M (Apache-2.0)";
+  } catch {}
+  return null;
 }
 
 /**
  * Speech engine per language: TTS_PROVIDER (all) / TTS_PROVIDER_HI, else Hindi uses the local Veena voice
- * (./setup-hindi-voice.sh; owner's pick in listening tests, Dec 2026) and English uses edge-tts.
- * Hindi does not silently fall back to another voice: without Veena the run stops with the setup hint
- * (TTS_PROVIDER_HI=edge forces the old cloud voice explicitly).
+ * (./setup-hindi-voice.sh; owner's pick in listening tests, Dec 2026) and English uses the local Pocket TTS voice
+ * (edge when it isn't installed). Hindi does not silently fall back to another voice: without Veena the run stops
+ * with the setup hint (TTS_PROVIDER_HI=edge forces the old cloud voice explicitly).
  */
 export function providerFor(lang: string): string {
   if (process.env.TTS_PROVIDER) return process.env.TTS_PROVIDER;
@@ -146,10 +191,10 @@ export function providerFor(lang: string): string {
     if (!ok) throw new Error(`Hindi voice (Veena) is not installed in ${dir}: run ./setup-hindi-voice.sh (or set TTS_PROVIDER_HI=edge)`);
     return "veena";
   }
-  return "edge";
+  return localVoiceReady() ? "pocket" : "edge";
 }
 
-const ENGINE_VERSION = 2; // bump when synthesis changes so cached clips are redone
+const ENGINE_VERSION = 4; // bump when synthesis changes so cached clips are redone (3: phrase-by-phrase + breaths, 4: tighter trims)
 
 /**
  * Speak the edition. Lines are grouped and prosody-directed by director.ts, spoken per group, and cut back into
@@ -157,10 +202,14 @@ const ENGINE_VERSION = 2; // bump when synthesis changes so cached clips are red
  */
 export function synthesize(brief: Brief, lines: Line[], outDir: string, o: VoiceOpts): Map<string, Clip> {
   fs.mkdirSync(outDir, { recursive: true });
-  const provider = o.provider || providerFor(o.lang);
+  const picked = o.provider ? { provider: o.provider, voice: o.voice } : resolveVoice(o.lang, o.voice);
+  const provider = picked.provider;
+  o = { ...o, voice: picked.voice };
   const toks = new Map(lines.map((l) => [l.id, tokenize(l.text)]));
-  const groups = directVoice(brief, lines, o.lang, o.rate);
-  const sig = (g: VoiceGroup) => JSON.stringify([ENGINE_VERSION, provider, provider === "veena" ? `${process.env.VEENA_VOICE || "kavya"}@${process.env.VEENA_TEMPO || "1.12"}` : o.voice, g.rate, g.pitch, g.volume, g.lines]);
+  // jean reads at ~195 wpm on her own (edge Andrew ~180): local voices get a slightly slower base on every format
+  const local = provider === "pocket" || provider === "kokoro";
+  const groups = directVoice(brief, lines, o.lang, local ? process.env.BRIEF_TTS_RATE || "-3%" : o.rate);
+  const sig = (g: VoiceGroup) => JSON.stringify([ENGINE_VERSION, provider, provider === "veena" ? `${process.env.VEENA_VOICE || "kavya"}@${process.env.VEENA_TEMPO || "1.12"}` : o.voice, g.rate, g.pitch, g.volume, o.pauseScale ?? 1, g.lines]);
   const cacheFile = path.join(outDir, "cache.json");
   type Entry = { sig: string; file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null };
   let cache: Record<string, Entry> = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, "utf-8")) : {};
@@ -173,11 +222,20 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
   for (let i = 0; i < todo.length; i += BATCH) {
     const part = todo.slice(i, i + BATCH);
     if (todo.length > BATCH) log("VOICE", `groups ${i + 1}–${i + part.length} of ${todo.length}`);
-    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.6, concurrency: 3, groups: part };
-    const out = py<Record<string, { file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null }>>("tts.py", payload, 20 * 60 * 1000);
+    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.8, pauseScale: o.pauseScale ?? 1, concurrency: 3, groups: part };
+    let out: Record<string, { file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null }>;
+    try {
+      out = py("tts.py", payload, 30 * 60 * 1000);
+    } catch (e) {
+      // a local voice that fails redoes the WHOLE edition with edge (never two voices in one video)
+      if (provider !== "pocket" && provider !== "kokoro") throw e;
+      log("WARN", `${provider} voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with edge Andrew instead`);
+      return synthesize(brief, lines, outDir, { ...o, provider: "edge", voice: EN_VOICES.andrew.voice });
+    }
     for (const g of part) for (const l of g.lines) cache[l.id] = { sig: sig(g), ...out[l.id] };
     fs.writeFileSync(cacheFile, JSON.stringify(cache, null, 1));
   }
+  fs.writeFileSync(path.join(outDir, "provider.json"), JSON.stringify({ provider, voice: o.voice }));
   const clips = new Map<string, Clip>();
   for (const l of lines) {
     let c = cache[l.id];

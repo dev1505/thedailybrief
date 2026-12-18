@@ -236,7 +236,205 @@ async def veena_group(group, cfg, tmp_path):
     return pcm_all, per
 
 
-PROVIDERS = {"edge": edge_group, "veena": veena_group}
+# ---------------------------------------------------------------------------------------------------------------
+# Local English voices (Pocket TTS "jean", Kokoro "af_heart" …) through voice_worker.py, which runs in the English
+# voice venv (./setup-english-voice.sh; BRIEF_TTS_PYTHON overrides the python). Each line is spoken phrase by phrase
+# (a phrase ends at . ? ! or …) so no sentence is ever cut by the next one; perform() then puts in the pauses.
+# The worker times every word with faster-whisper, so captions, reaction sounds and ~stretched~ words keep working.
+# ---------------------------------------------------------------------------------------------------------------
+VOICE_DIR = os.environ.get("BRIEF_VOICE_DIR", os.path.expanduser("~/.local/share/daily-brief/english-voice"))
+_local = {"proc": None, "lock": None}
+ABBR = re.compile(r"^(?:jr|sr|dr|mr|mrs|ms|st|vs|etc|no|inc|ltd|co|[a-z]|(?:[a-z]\.)+[a-z])\.$", re.I)
+
+
+def local_python():
+    for p in (os.environ.get("BRIEF_TTS_PYTHON"), os.path.join(VOICE_DIR, "venv", "bin", "python"), os.path.expanduser("~/.cache/tts-eval/venv/bin/python")):
+        if p and os.path.exists(p):
+            return p
+    raise RuntimeError("English voice is not installed: run ./setup-english-voice.sh (or TTS_PROVIDER=edge)")
+
+
+def _local_start(engine, voice):
+    if _local["proc"] is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        p = subprocess.Popen([local_python(), "-I", os.path.join(here, "voice_worker.py"), engine, voice], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, "BRIEF_VOICE_DIR": VOICE_DIR})
+        line = p.stdout.readline()
+        if '"ready"' not in line:
+            raise RuntimeError(f"{engine} voice did not start (run ./setup-english-voice.sh)")
+        atexit.register(lambda: p.poll() is None and p.terminate())
+        _local["proc"] = p
+        _local["lock"] = asyncio.Lock()
+    return _local["proc"]
+
+
+def _local_say(text, out_wav):
+    p = _local["proc"]
+    p.stdin.write(json.dumps({"text": text, "out": out_wav}, ensure_ascii=False) + "\n")
+    p.stdin.flush()
+    r = json.loads(p.stdout.readline() or '{"ok": false, "error": "voice worker died"}')
+    if not r.get("ok"):
+        raise RuntimeError(r.get("error"))
+    return r
+
+
+def phrases(text):
+    """Split a line where the narrator takes a breath: after . ? ! and … (never after "Jr." or "U.S.")."""
+    out, cur = [], []
+    for t in text.split():
+        cur.append(t)
+        core = re.sub(r"[\"”’')\]]+$", "", t)
+        if re.search(r"(\.\.\.|…|[.?!])$", core) and not ABBR.match(core):
+            out.append(" ".join(cur))
+            cur = []
+    if cur:
+        out.append(" ".join(cur))
+    return out
+
+
+def tempo_pcm(pcm, f):
+    if abs(f - 1) < 0.005 or not pcm:
+        return pcm
+    r = subprocess.run([FFMPEG, "-v", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={f:.4f}", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-"],
+                       input=pcm, capture_output=True, check=True)
+    return r.stdout
+
+
+async def local_group(group, cfg, tmp_path):
+    engine = cfg.get("provider", "pocket")
+    voice = cfg.get("voice") or ("jean" if engine == "pocket" else "af_heart")
+    await asyncio.to_thread(_local_start, engine, voice)
+    pcm_all, per, t = b"", [], 0.0
+    gap = int(SR * 0.08)  # the real pauses come from perform()
+    for i, l in enumerate(group["lines"]):
+        words = []
+        for k, ph in enumerate(phrases(l["text"])):
+            f = f"{tmp_path}.{i}.{k}.wav"
+            async with _local["lock"]:
+                r = await asyncio.to_thread(_local_say, ph, f)
+            pcm = decode_pcm(f)
+            os.remove(f)
+            words += [{"text": w["text"], "start": round(t + w["start"], 3), "end": round(t + w["end"], 3)} for w in r["words"]]
+            pcm_all += pcm + b"\x00\x00" * gap
+            t += len(pcm) / 2 / SR + gap / SR
+        per.append(words)
+    # the director's mood speed (twist slower, tease brighter …), kept gentle: these voices already act
+    rate = float(re.sub(r"[^\d.+-]", "", group.get("rate", "+0%")) or 0)
+    f = max(0.9, min(1.08, 1 + rate / 100))
+    if abs(f - 1) >= 0.005:
+        pcm_all = tempo_pcm(pcm_all, f)
+        per = [[{**w, "start": round(w["start"] / f, 3), "end": round(w["end"] / f, 3)} for w in ws] for ws in per]
+    return pcm_all, per
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Delivery for every voice: a real breath after each sentence (inside a line and between lines), a beat on "…",
+# and a punch line's tag said a little quicker ("Still fresh. (beat) Just a little less fresh." → setup, pause, quick
+# tag). Edge reads a paragraph in one go with ~0.1 s between sentences; this stretches those gaps to PAUSES.
+# ---------------------------------------------------------------------------------------------------------------
+PAUSES = {".": 0.46, "!": 0.42, "?": 0.52, "…": 0.66, ":": 0.3, ";": 0.32}
+TAG_TEMPO = 1.1  # how much quicker a punch line's tag is said
+
+
+def _marks(words, text):
+    """The punctuation that closes each heard word in `text` (None inside a sentence)."""
+    toks = []
+    for t in text.split():
+        n = norm(t)
+        core = re.sub(r"[\"”’')\]]+$", "", t)
+        m = re.search(r"(\.\.\.|…|[.?!:;])$", core)
+        p = ("…" if m.group(1) in ("...", "…") else m.group(1)) if m and not ABBR.match(core) else None
+        if n:
+            toks.append([n, p])
+        elif p and toks:
+            toks[-1][1] = p
+    out, ti, pos = [], 0, 0
+    for w in words:
+        need, mark = len(norm(w["text"])), None
+        while need > 0 and ti < len(toks):
+            left = len(toks[ti][0]) - pos
+            if need >= left:
+                need, mark, ti, pos = need - left, toks[ti][1], ti + 1, 0
+            else:
+                pos, need = pos + need, 0
+        out.append(mark if pos == 0 else None)
+    return out
+
+
+def quiet_point(pcm, a, b):
+    """The quietest 10 ms between a and b (seconds): where a cut or a pause can't clip a word's tail."""
+    import array
+
+    x = array.array("h", pcm)
+    n = len(x)
+    i0, i1 = max(0, int(a * SR)), min(n, int(b * SR))
+    win = int(SR * 0.01)
+    if i1 - i0 <= win:
+        return (a + b) / 2
+    best, at = None, i0
+    for i in range(i0, i1 - win, win // 2):
+        e = sum(abs(v) for v in x[i:i + win:4])
+        if best is None or e < best:
+            best, at = e, i
+    return (at + win / 2) / SR
+
+
+def perform(pcm, per, lines, mood, scale=1.0):
+    dur = len(pcm) / 2 / SR
+    cuts = {}  # cut time → seconds of silence to add there
+    fast = []  # (from, to) said TAG_TEMPO× quicker
+    for i, ws in enumerate(per):
+        if not ws:
+            continue
+        marks = _marks(ws, lines[i]["text"])
+        inner = []
+        for k in range(len(ws) - 1):
+            m = marks[k]
+            if m in PAUSES:
+                a, b = ws[k]["end"], ws[k + 1]["start"]
+                at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
+                inner.append((at, PAUSES[m] * scale, b - a, m))
+        if mood == "punch" and inner:
+            # the tag after the last breath: a beat before it, then a little quicker
+            at, _, g, m = inner[-1]
+            inner[-1] = (at, max(PAUSES["…"] * scale, PAUSES.get(m, 0)), g, m)
+            fast.append((at, min(dur, ws[-1]["end"] + 0.05)))
+        for at, want, g, _ in inner:
+            cuts[round(at, 4)] = max(0.0, want - max(0.0, g))
+        if i < len(per) - 1 and per[i + 1]:
+            a, b = ws[-1]["end"], per[i + 1][0]["start"]
+            want = PAUSES.get(marks[-1] or ".", PAUSES["."]) * scale
+            at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
+            cuts[round(at, 4)] = max(0.0, want - max(0.0, b - a))
+    if not any(cuts.values()) and not fast:
+        return pcm, per
+    pts = sorted({0.0, dur, *cuts.keys(), *(x for r in fast for x in r)})
+    segs, out, t_new = [], b"", 0.0
+    for a, b in zip(pts, pts[1:]):
+        if b <= a:
+            continue
+        f = TAG_TEMPO if any(r[0] <= a and b <= r[1] + 1e-6 for r in fast) else 1.0
+        chunk = tempo_pcm(fade(pcm[int(a * SR) * 2:int(b * SR) * 2], 4), f) if f != 1.0 else pcm[int(a * SR) * 2:int(b * SR) * 2]
+        segs.append((a, b, t_new, f))
+        out += chunk
+        t_new += len(chunk) / 2 / SR
+        pad = cuts.get(round(b, 4), 0.0)
+        if pad > 0:
+            out += b"\x00\x00" * int(SR * pad)
+            t_new += int(SR * pad) / SR
+
+    def remap(t):
+        for a, b, n0, f in segs:
+            if t <= b + 1e-6:
+                return round(n0 + max(0.0, t - a) / f, 3)
+        a, b, n0, f = segs[-1]
+        return round(n0 + (t - a) / f, 3)
+
+    per = [[{**w, "start": remap(w["start"]), "end": remap(w["end"])} for w in ws] for ws in per]
+    return out, per
+
+
+PROVIDERS = {"edge": edge_group, "veena": veena_group, "pocket": local_group, "kokoro": local_group}
 
 
 def split(pcm, per, max_pause):
@@ -245,12 +443,15 @@ def split(pcm, per, max_pause):
     cuts = []
     for i in range(len(per) - 1):
         a, b = per[i][-1]["end"], per[i + 1][0]["start"]
-        cuts.append(a + max(0.0, b - a) * 0.5)
+        # the quietest point of the gap: a word's tail (which runs past its timing) is never cut off
+        cuts.append(quiet_point(pcm, a, b) if b - a > 0.03 else a + max(0.0, b - a) * 0.5)
     res = []
     for i, ws in enumerate(per):
         first, last = ws[0]["start"], ws[-1]["end"]
         start = max(cuts[i - 1] if i else 0.0, first - LEAD)
         end = min(cuts[i] if i < len(cuts) else dur, last + TAIL_MAX)
+        if i == len(per) - 1:
+            end = min(dur, max(end, last + TAIL_MAX))
         a, b = int(start * SR) * 2, int(end * SR) * 2
         clip = fade(pcm[a:b])
         rel = [{"text": w["text"], "start": round(w["start"] - start, 3), "end": round(w["end"] - start, 3)} for w in ws]
@@ -267,11 +468,15 @@ async def run_group(group, cfg, sem):
     out_dir = cfg["outDir"]
     tmp = os.path.join(out_dir, f"_{group['id']}.mp3")
     provider = PROVIDERS[cfg.get("provider", "edge")]
+    if cfg.get("provider") in ("pocket", "kokoro"):
+        tmp = tmp[:-4]
     last_err = None
     for attempt in range(5):
         async with sem:
             try:
                 pcm, per = await provider(group, cfg, tmp)
+                if cfg.get("perform", True) and cfg.get("provider") != "veena":
+                    pcm, per = await asyncio.to_thread(perform, pcm, per, group["lines"], group.get("mood", "body"), float(cfg.get("pauseScale", 1.0)))
                 break
             except ValueError:
                 # words could not be matched to lines: speak the lines one by one instead

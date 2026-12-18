@@ -5,7 +5,7 @@ import * as path from "path";
 import { research, Research } from "./research.js";
 import { Brief, writeBrief, allLines, TEMPLATES } from "./brief.js";
 import { toHindi } from "./translate.js";
-import { synthesize } from "./voice.js";
+import { synthesize, voiceCredit } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline } from "./schedule.js";
 import { themeFiles, writeProject } from "./project.js";
@@ -271,7 +271,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     log("VOICE", `[${ed}] ${lines.length} lines with ${voice}`);
     const prof = VOICE_PROFILES[lang] || VOICE_PROFILES.en;
     const base = vertical ? o.rates[`${lang}-short`] || `+${prof.short}%` : o.rates[lang] || `${prof.long >= 0 ? "+" : ""}${prof.long}%`;
-    const clips = synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause });
+    const clips = synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause, pauseScale: vertical ? 0.9 : 1 });
     st.stage(`voice:${ed}`, "done", { lines: lines.length });
 
     let tl = buildTimeline(brief, clips, o.fps);
@@ -410,7 +410,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       sh(FFMPEG, ["-y", "-v", "error", "-i", path.join(stillsDir, "00-hook-b.png"), "-vf", vertical ? "scale=720:1280" : "scale=1280:720", "-q:v", "3", path.join(dir, "thumbnail.jpg")]);
       thumbs = ["thumbnail.jpg"];
     }
-    const yt = youtubeMeta(brief, tl, credits);
+    const yt = youtubeMeta(brief, tl, credits, voiceCredit(path.join(dir, "voice")));
     fs.writeFileSync(path.join(dir, "youtube.json"), JSON.stringify(yt, null, 2));
     fs.writeFileSync(path.join(dir, "title.txt"), yt.title + "\n");
     if (yt.titleVariants?.length) fs.writeFileSync(path.join(dir, "titles.txt"), yt.titleVariants.map((t, k) => `${"ABC"[k]}: ${t}`).join("\n") + `\n\nThumbnails: ${thumbs.join(", ")}\n`);

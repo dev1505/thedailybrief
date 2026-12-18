@@ -27,13 +27,13 @@ const ts = (s: number) => {
 };
 
 /** Upload-ready title, description (with chapters, sources and licence credits) and tags. */
-export function youtubeMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeMeta {
+export function youtubeMeta(b: Brief, tl: Timeline, credits: string[], voice?: string | null): YouTubeMeta {
   const lang = (b.lang === "hi" ? "hi" : "en") as "en" | "hi";
   const t = L[lang];
   const needs: string[] = [];
   const B = tl.blocks;
 
-  if (b.format === "short" || b.format === "reel") return shortMeta(b, tl, credits);
+  if (b.format === "short" || b.format === "reel") return shortMeta(b, tl, credits, voice);
   const chapters = [
     { t: ts(0), label: t.intro },
     { t: ts(B.board.start), label: t.overview },
@@ -81,6 +81,7 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeM
     `${t.sources}:`,
     ...(b.refs || []).map((r) => `• ${r.source}: ${r.title}\n  ${r.url}`),
     ...(credits.length ? ["", `${t.images}:`, ...credits.map((c) => `• ${c.replace(/^[\w-]+: /, "")}`)] : []),
+    ...(voice ? [voice] : []),
     "",
     t.more,
     "",
@@ -93,7 +94,7 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeM
 }
 
 /** Shorts / Reels: short title (#Shorts for YouTube), hook-first caption with hashtags, credits, no chapters. */
-function shortMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeMeta {
+function shortMeta(b: Brief, tl: Timeline, credits: string[], voice?: string | null): YouTubeMeta {
   const needs: string[] = [];
   let title = b.title.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
   if (!title) {
@@ -107,6 +108,7 @@ function shortMeta(b: Brief, tl: Timeline, credits: string[]): YouTubeMeta {
     "",
     ...(b.refs || []).slice(0, 3).map((r) => `• ${r.source}: ${r.title}`),
     ...(credits.length ? ["", "Image credits:", ...credits.map((c) => `• ${c.replace(/^[\w-]+: /, "")}`)] : []),
+    ...(voice ? [voice] : []),
   ]
     .join("\n")
     .slice(0, b.format === "reel" ? 2150 : 4900);

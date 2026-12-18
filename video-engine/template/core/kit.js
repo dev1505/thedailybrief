@@ -309,6 +309,7 @@
     inner.style.backgroundImage = url;
     el.dataset.fit = opts.fit || "contain";
     el.dataset.ar = imageAR(slot);
+    el.dataset.slot = slot; // for checks: which picture is on screen when
     if (opts.position) inner.style.backgroundPosition = opts.position;
     if (im.credit && opts.credit !== false) h("div", "credit", el, esc(im.credit));
     return { el, inner, bg, ar: imageAR(slot) };

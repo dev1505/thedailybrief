@@ -34,7 +34,8 @@ export const MOODS: Record<Mood, Prosody> = {
 
 /** Voices and base rates per language and format. Hindi reads best slightly slower than the engine default. */
 export const VOICE_PROFILES: Record<string, { voice: string; long: number; short: number; maxPause: number }> = {
-  en: { voice: "en-US-AndrewMultilingualNeural", long: 0, short: 6, maxPause: 0.6 },
+  // Shorts were +6% and the owner found them rushed ("no pause between two sentences"): +3%, and real breaths (tts.py)
+  en: { voice: "jean", long: 0, short: 3, maxPause: 0.8 },
   hi: { voice: "hi-IN-MadhurNeural", long: 2, short: 8, maxPause: 0.45 },
 };
 

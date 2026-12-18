@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""Local English voice worker. Runs in the English voice venv (../../setup-english-voice.sh), never in the engine venv.
+
+argv : <engine> <voice>          pocket jean | pocket marius | kokoro af_heart …
+stdin: one JSON request per line  {"text": "Still fresh.", "out": "/path/phrase.wav"}
+stdout: {"ready": true} once loaded, then one line per request
+        {"ok": true, "dur": 1.23, "words": [{"text": "Still", "start": 0.03, "end": 0.31}, …], "wer": 0.0}
+
+One request = one phrase (tts.py splits lines at sentence ends and "…", and puts the pauses in itself). The phrase is
+spoken, trimmed, written as 24 kHz mono 16-bit, then timed word by word with faster-whisper base.en. The words
+returned are the words of `text` (so "131" stays "131" for the captions) with the heard timings; a phrase whose
+heard words differ too much from the text (dropped or garbled words) is spoken again, up to two more times.
+
+Engines
+  pocket  Kyutai Pocket TTS (100M, CPU, CC BY 4.0: credit "Voice: Kyutai Pocket TTS (CC BY 4.0)"). Voices: alba,
+          marius, javert, jean, fantine, cosette, eponine, azelma … (jean is the channel voice, Dec 2026).
+  kokoro  Kokoro-82M ONNX (Apache-2.0). Voices af_heart, am_michael, bm_george … Needs models/kokoro-v1.0.onnx and
+          models/voices-v1.0.bin in the voice dir.
+"""
+import difflib
+import json
+import os
+import re
+import sys
+
+ENGINE = sys.argv[1] if len(sys.argv) > 1 else "pocket"
+VOICE = sys.argv[2] if len(sys.argv) > 2 else "jean"
+DIR = os.environ.get("BRIEF_VOICE_DIR", os.path.expanduser("~/.local/share/daily-brief/english-voice"))
+THREADS = int(os.environ.get("BRIEF_TTS_THREADS", "4"))
+SR = 24000
+
+os.environ.setdefault("OMP_NUM_THREADS", str(THREADS))
+import numpy as np  # noqa: E402
+import soundfile as sf  # noqa: E402
+
+# ------------------------------------------------------------------ numbers → words (what the voice must read)
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def _w99(n):
+    return ONES[n] if n < 20 else TENS[n // 10] + ("-" + ONES[n % 10] if n % 10 else "")
+
+
+def _w999(n):
+    h, r = divmod(n, 100)
+    return " ".join(x for x in [(ONES[h] + " hundred") if h else "", _w99(r) if r or not h else ""] if x)
+
+
+def int_words(n):
+    if n == 0:
+        return "zero"
+    out = []
+    for div, name in ((10**9, "billion"), (10**6, "million"), (1000, "thousand")):
+        if n >= div:
+            out.append(_w999(n // div) + " " + name)
+            n %= div
+    if n:
+        out.append(_w999(n))
+    return " ".join(out)
+
+
+ABBR = {"jr.": "Junior", "sr.": "Senior", "dr.": "Doctor", "mr.": "Mister", "mrs.": "Missus", "vs": "versus", "vs.": "versus", "st.": "Saint"}
+
+
+def spell(tok):
+    if tok.lower() in ABBR:
+        return ABBR[tok.lower()]
+    if tok.lower().rstrip(",") in ABBR:
+        return ABBR[tok.lower().rstrip(",")] + ","
+    """'131' → 'one hundred thirty-one', '2026' → 'twenty twenty-six', '17.5' → 'seventeen point five', '3rd' → 'third'.
+    Punctuation around the number is kept so the voice still pauses."""
+    m = re.match(r"^([^\d]*?)(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(st|nd|rd|th|s)?([^\w]*)$", tok)
+    if not m:
+        return tok
+    pre, num, suf, post = m.groups()
+    pre = pre.replace("#", "number ").replace("≈", "about ").replace("~", "about ")
+    raw = num.replace(",", "")
+    if "." in raw:
+        a, b = raw.split(".", 1)
+        words = int_words(int(a)) + " point " + " ".join(ONES[int(d)] for d in b)
+    else:
+        n = int(raw)
+        if suf == "s" and 1900 <= n <= 2099 and "," not in num:  # "1990s"
+            words = _year(n)[:-1] + "ies" if _year(n).endswith("y") else _year(n) + "s"
+            suf = ""
+        elif 1900 <= n <= 2099 and "," not in num and not suf:
+            words = _year(n)
+        else:
+            words = int_words(n)
+        if suf in ("st", "nd", "rd", "th"):
+            words = _ordinal(words)
+    return pre + words + post
+
+
+def _year(n):
+    a, b = divmod(n, 100)
+    if 2000 <= n <= 2009:
+        return "two thousand" + (" " + ONES[b] if b else "")
+    if b == 0:
+        return _w99(a) + " hundred"
+    return _w99(a) + (" oh " + ONES[b] if b < 10 else " " + _w99(b))
+
+
+def _ordinal(words):
+    last = re.split(r"[ -]", words)[-1]
+    irr = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+    new = irr.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")
+    return words[: len(words) - len(last)] + new
+
+
+def norm(s):
+    return re.sub(r"[^\w]", "", s.lower())
+
+
+# ------------------------------------------------------------------ engines
+def load_engine():
+    if ENGINE == "pocket":
+        import torch
+
+        torch.set_num_threads(THREADS)
+        from pocket_tts import TTSModel
+
+        m = TTSModel.load_model()
+        state = m.get_state_for_audio_prompt(VOICE)
+
+        def say(text):
+            a = m.generate_audio(state, text).numpy().astype(np.float32).reshape(-1)
+            return a, m.sample_rate
+
+        return say
+    if ENGINE == "kokoro":
+        from kokoro_onnx import Kokoro
+
+        k = Kokoro(os.path.join(DIR, "models", "kokoro-v1.0.onnx"), os.path.join(DIR, "models", "voices-v1.0.bin"))
+
+        def say(text):
+            a, sr = k.create(text, voice=VOICE, speed=1.0, lang="en-gb" if VOICE.startswith("b") else "en-us")
+            return np.asarray(a, dtype=np.float32).reshape(-1), sr
+
+        return say
+    raise SystemExit(f"unknown engine {ENGINE}")
+
+
+_whisper = None
+
+
+def whisper():
+    global _whisper
+    if _whisper is None:
+        from faster_whisper import WhisperModel
+
+        _whisper = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=THREADS)
+    return _whisper
+
+
+def resample(a, sr):
+    if sr == SR:
+        return a
+    x = np.linspace(0, len(a) - 1, int(len(a) * SR / sr))
+    return np.interp(x, np.arange(len(a)), a).astype(np.float32)
+
+
+def trim(a):
+    """Cut the silence and stray breath the model leaves at both ends: loudness in 10 ms windows against the
+    phrase's own speech level (a quiet breath after "No." used to stay in as almost a second of dead air)."""
+    win = int(SR * 0.01)
+    n = len(a) // win
+    if n < 3:
+        return a
+    rms = np.sqrt(np.mean(a[: n * win].reshape(n, win) ** 2, axis=1))
+    thr = max(0.006, float(np.percentile(rms, 95)) * 0.1)
+    on = np.where(rms > thr)[0]
+    if not len(on):
+        return a
+    # ignore a lone blip far after the speech (a click or a breath), keep the natural decay of the last word
+    last = on[-1]
+    while len(on) > 1 and last - on[-2] > 25:
+        on = on[:-1]
+        last = on[-1]
+    return a[max(0, (on[0] - 4) * win): min(len(a), (last + 6) * win)]
+
+
+def heard_words(a):
+    # a numpy array at 16 kHz (the file path route needs a PyAV build that matches faster-whisper)
+    x = np.interp(np.linspace(0, len(a) - 1, int(len(a) * 16000 / SR)), np.arange(len(a)), a).astype(np.float32)
+    segs, _ = whisper().transcribe(x, language="en", word_timestamps=True, beam_size=1, vad_filter=False, condition_on_previous_text=False)
+    out = []
+    for s in segs:
+        for w in s.words or []:
+            out.append({"text": w.word.strip(), "start": float(w.start), "end": float(w.end)})
+    return out
+
+
+def time_words(tokens, heard, dur):
+    """Give each script token the timing of the heard word(s) it matches; tokens the ear wrote differently
+    ("131" vs "one hundred thirty-one", "Doomsday" vs "Dooms day") share the time between their matched neighbours."""
+    a = [norm(spell(t)) for t in tokens]
+    b = [norm(spell(w["text"])) for w in heard]
+    res = [None] * len(tokens)
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal" or (tag == "replace" and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1):
+                res[i1 + k] = (heard[j1 + k]["start"], heard[j1 + k]["end"])
+        elif tag == "replace" and j2 > j1:
+            # n script tokens ↔ m heard words: spread the heard span over the tokens by spoken length
+            s0, e0 = heard[j1]["start"], heard[j2 - 1]["end"]
+            ln = [max(1, len(a[i])) for i in range(i1, i2)]
+            tot, acc = sum(ln), 0
+            for k, i in enumerate(range(i1, i2)):
+                res[i] = (s0 + (e0 - s0) * acc / tot, s0 + (e0 - s0) * (acc + ln[k]) / tot)
+                acc += ln[k]
+    # anything left (not heard at all) sits between its neighbours
+    for i in range(len(res)):
+        if res[i] is None:
+            prev = next((res[k][1] for k in range(i - 1, -1, -1) if res[k]), 0.02)
+            j = next((k for k in range(i + 1, len(res)) if res[k]), None)
+            nxt = res[j][0] if j is not None else dur - 0.02
+            n = (j if j is not None else len(res)) - i
+            step = max(0.05, (nxt - prev) / (n + 0))
+            res[i] = (prev, min(dur, prev + step))
+    # the phrase is trimmed to its sound: the first word starts where the sound starts, the last ends with it
+    # (Whisper often puts the first word ~0.2 s late, which made captions lag and pauses look longer)
+    if res:
+        res[0] = (min(res[0][0], 0.04), res[0][1])
+        res[-1] = (res[-1][0], max(res[-1][1], dur - 0.06))
+    return [{"text": t, "start": round(max(0.0, s), 3), "end": round(min(dur, max(s + 0.04, e)), 3)} for t, (s, e) in zip(tokens, res)]
+
+
+def wer(tokens, heard):
+    a = [norm(x) for x in " ".join(spell(t) for t in tokens).replace("-", " ").split() if norm(x)]
+    b = [norm(x) for x in " ".join(spell(w["text"]) for w in heard).replace("-", " ").split() if norm(x)]
+    if not a:
+        return 0.0
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    same = sum(i2 - i1 for tag, i1, i2, _, _ in sm.get_opcodes() if tag == "equal")
+    return round(1 - same / max(len(a), 1), 3)
+
+
+def main():
+    try:
+        os.nice(10)
+    except OSError:
+        pass
+    say = load_engine()
+    print(json.dumps({"ready": True}), flush=True)
+    for line in sys.stdin:
+        if not line.strip():
+            continue
+        try:
+            req = json.loads(line)
+            text = re.sub(r"\s+", " ", req["text"]).strip()
+            tokens = text.split()
+            speak = " ".join(spell(t) for t in tokens)
+            best = None
+            for attempt in range(3):
+                a, sr = say(speak)
+                a = trim(resample(a, sr))
+                peak = float(np.abs(a).max()) or 1.0
+                a = a * min(1.0, 0.89 / peak)
+                heard = heard_words(a)
+                e = wer(tokens, heard)
+                if best is None or e < best[0]:
+                    best = (e, a, heard)
+                if e <= 0.15:
+                    break
+            e, a, heard = best
+            sf.write(req["out"], a, SR, subtype="PCM_16")
+            dur = len(a) / SR
+            print(json.dumps({"ok": True, "dur": round(dur, 3), "wer": e, "words": time_words(tokens, heard, dur)}), flush=True)
+        except Exception as ex:  # keep serving; tts.py decides what to do
+            print(json.dumps({"ok": False, "error": f"{type(ex).__name__}: {ex}"}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

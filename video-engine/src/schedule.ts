@@ -39,6 +39,13 @@ function seeded(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
+/** The breath after a sentence, by how it ends (same table as python/tts.py PAUSES): a question or a "…" waits longer. */
+function breath(text: string, vertical: boolean): number {
+  const t = text.replace(/\*\*/g, "").trim().replace(/["”’')\]]+$/, "");
+  const p = /(\.\.\.|…)$/.test(t) ? 0.66 : /\?$/.test(t) ? 0.52 : /!$/.test(t) ? 0.42 : 0.46;
+  return p * (vertical ? 0.9 : 1);
+}
+
 export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Timeline {
   const blocks: Record<string, Block> = {};
   let cursor = 0;
@@ -58,7 +65,8 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
       // inside one speech group the narrator's own pause is kept (continuous read); a scene beat
       // (title gap, the silence before a twist) is never shortened
       const natural = c.pause;
-      const planned = i === 0 ? gapAfterFirst : gap;
+      // never less than a real breath: lines no longer run into each other ("no pause between two sentences")
+      const planned = Math.max(i === 0 ? gapAfterFirst : gap, breath((l as any).say || l.text, vertical));
       // a scripted pause ("[pause 0.8]") holds the silence after the line
       const held = (l as any).pause ? Math.max(0, (l as any).pause - (natural ?? planned)) : 0;
       t = speechEnd + (natural !== undefined ? (i === 0 ? Math.max(natural, planned) : natural) : planned) + held;

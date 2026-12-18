@@ -44,7 +44,7 @@ Options:
   --preview-only               skip frame rendering (open <lang>/index.html to review)
   --no-images  --refresh-images  --allow-web-images (licence unknown, flagged for review)
   --no-sfx  --no-music (built-in score off)  --music file.mp3  --workers 5  --fps 30  --json (JSON log lines)
-  --voice-en en-US-AndrewMultilingualNeural  --voice-hi hi-IN-MadhurNeural`;
+  --voice-en jean (default; local Pocket TTS) | ryan | andrew | ava | christopher | af_heart   --voice-hi hi-IN-MadhurNeural`;
 
 async function doctor() {
   const checks: Record<string, { ok: boolean; detail: string }> = {};
@@ -151,7 +151,7 @@ async function doctor() {
       return true;
     }),
     template: o.template,
-    voices: { en: o["voice-en"] || "en-US-AndrewMultilingualNeural", hi: o["voice-hi"] || "hi-IN-MadhurNeural" },
+    voices: { en: o["voice-en"] || process.env.BRIEF_VOICE_EN || "jean", hi: o["voice-hi"] || "hi-IN-MadhurNeural" },
     // base rates come from director.ts VOICE_PROFILES unless given here
     rates: Object.fromEntries(Object.entries({ en: o["rate-en"], hi: o["rate-hi"], "en-short": o["rate-en-short"], "hi-short": o["rate-hi-short"] }).filter(([, v]) => v)) as Record<string, string>,
     out: o.out,
