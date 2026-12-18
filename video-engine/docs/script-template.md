@@ -7,6 +7,8 @@ short_title: <Short title with a face and a surprise> #Shorts
 short_thumb: <BIG | small>
 short_length: 55
 question: <A choice people want to answer: A or B?>
+original: <What this video adds that the top videos don't: your take, a new comparison, a viewer question answered>
+anchors: <The 1–3 famous faces viewers search for>, <…>
 sources: <where the facts come from>
 tags: <tag>, <tag>, <tag>
 research: on                       # off = use only this file

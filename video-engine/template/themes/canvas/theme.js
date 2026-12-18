@@ -246,7 +246,7 @@
       pol = h("div", "polaroid", ov);
       pol.style.cssText = `left:960px;top:110px;width:580px;height:470px;rotate:${i % 2 ? 3 : -3}deg`;
       pol._img = image(slot, pol, "", { credit: false });
-      h("div", "cap", pol, esc(IMG[slot].credit || B.topic));
+      h("div", "cap", pol, esc(B.topic));
       h("div", "tape", pol);
     }
     const det = h("div", "det", f);

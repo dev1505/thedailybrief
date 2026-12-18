@@ -382,8 +382,7 @@
   credit(tr("Starring"), B.topic);
   const srcs = B.sources || [];
   for (let k = 0; k < srcs.length; k += 3) credit(k ? "" : tr("Reporting"), srcs.slice(k, k + 3).join(" · "));
-  const credits = [...new Set(Object.values(IMG).map((im) => im.credit).filter(Boolean).map((c) => c.split("·")[0].trim()))].slice(0, 9);
-  for (let k = 0; k < credits.length; k += 3) credit(k ? "" : tr("Pictures"), credits.slice(k, k + 3).join(" · "));
+  credit(tr("Pictures"), tr("see the description"));
   credit(tr("Music & sound"), B.channel);
   h("h4", "", roll, "★");
   const ou = T("outro");

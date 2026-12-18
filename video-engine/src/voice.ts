@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
-import { FFMPEG, log, mediaDuration, py, sh } from "./util.js";
+import { spawnSync } from "child_process";
+import { FFMPEG, PYTHON_DIR, log, mediaDuration, py, sh } from "./util.js";
 import { Brief, Line } from "./brief.js";
 import { directVoice, VoiceGroup } from "./director.js";
 
@@ -285,4 +286,33 @@ function stretchWords<T extends { file: string; words: Array<{ text: string; sta
   const grow = (b - a) * (1 / factor - 1);
   const words = c.words.map((x, k) => (k < i ? x : k === i ? { ...x, end: +(x.end + grow).toFixed(3) } : { ...x, start: +(x.start + grow).toFixed(3), end: +(x.end + grow).toFixed(3) }));
   return { ...c, file: out, words };
+}
+
+/**
+ * Listen back (python/voice_check.py): transcribe every line's clip with faster-whisper and compare it with the
+ * script; dropped, garbled or doubled words are written to <edition>/voice/report.json and logged as WARN. Report
+ * only, never fails the run. Reused while the clips and words are unchanged. Skipped (WARN) without the local voice
+ * venv, which has faster-whisper. BRIEF_VOICE_CHECK=0 turns it off.
+ */
+export function checkVoice(lines: Line[], clips: Map<string, Clip>, outDir: string): { ok: boolean; flagged: Array<{ id: string; wer: number; missing: string[]; extra: string[]; repeated: string[] }>; wpm: number } | null {
+  if (process.env.BRIEF_VOICE_CHECK === "0") return null;
+  const pyBin = [process.env.BRIEF_TTS_PYTHON, path.join(LOCAL_VOICE_DIR, "venv", "bin", "python"), path.join(process.env.HOME || "", ".cache", "tts-eval", "venv", "bin", "python")].find((p) => !!p && fs.existsSync(p));
+  if (!pyBin) {
+    log("WARN", "voice check skipped: no local voice venv with faster-whisper (./setup-english-voice.sh)");
+    return null;
+  }
+  const items = lines
+    .filter((l) => clips.has(l.id))
+    .map((l) => ({ id: l.id, text: String((l as any).say || l.text).replace(/\*\*/g, "").replace(/~([^~\s]+)~/g, "$1"), file: clips.get(l.id)!.file }));
+  const sig = JSON.stringify(items.map((i) => [i.id, i.text, fs.existsSync(i.file) ? fs.statSync(i.file).mtimeMs : 0]));
+  const out = path.join(outDir, "report.json");
+  const sigFile = path.join(outDir, "report.sig");
+  if (fs.existsSync(out) && fs.existsSync(sigFile) && fs.readFileSync(sigFile, "utf-8") === sig) return JSON.parse(fs.readFileSync(out, "utf-8"));
+  const r = spawnSync(pyBin, ["-I", path.join(PYTHON_DIR, "voice_check.py")], { input: JSON.stringify({ lines: items, out }), encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: 20 * 60 * 1000 });
+  if (r.status !== 0) {
+    log("WARN", `voice check failed: ${(r.stderr || r.error?.message || "").trim().split("\n").pop()?.slice(0, 200)}`);
+    return null;
+  }
+  fs.writeFileSync(sigFile, sig);
+  return JSON.parse(r.stdout);
 }

@@ -35,11 +35,9 @@
 .pr-mq-text { letter-spacing: 1px; text-transform: none; font-weight: 600; color: #fff; text-shadow: none; }
 .pr-mq-text i { color: #40e0d0; }
 .pr-mq-text em { color: #ff9cf0; }
-/* a "continue watching" row instead of cinema seats */
+/* no seats and no empty placeholder tiles (owner: an empty "video" row is noise): a soft floor glow only */
 .pr-seats svg { display: none; }
-.pr-seats { left: 335px; width: 1250px; }
-.pr-seats { background:
-  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='250' height='150'><rect x='5' y='14' width='236' height='132' rx='14' fill='%231d0d30' stroke='%23ff4fd8' stroke-opacity='.35' stroke-width='2'/><circle cx='123' cy='72' r='20' fill='%23ffffff' fill-opacity='.12'/><path d='M116 61 L134 72 L116 83 Z' fill='%23ffffff' fill-opacity='.5'/><rect x='19' y='128' width='208' height='6' rx='3' fill='%23ffffff' fill-opacity='.18'/><rect x='19' y='128' width='90' height='6' rx='3' fill='%23ff4fd8'/></svg>") 290px 10px / 250px 150px repeat-x; }
+.pr-seats { background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255, 79, 216, 0.14), transparent 70%); }
 .pr-lamp { background: #40e0d0; box-shadow: 0 0 18px 6px rgba(64, 224, 208, 0.6); }
 .pr-frame { border-radius: 18px; box-shadow: 0 0 0 3px #40e0d0, 0 0 36px rgba(255, 79, 216, 0.4), 0 24px 60px rgba(0, 0, 0, 0.7); background: #150c20; }
 .pr-frame > .img { border-radius: 16px; }

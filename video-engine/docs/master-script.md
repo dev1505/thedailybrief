@@ -44,6 +44,8 @@ short_title: Doctor Doom Broke Marvel's Record?! #Shorts
 short_thumb: DOOM IS HERE | AVENGERS: DOOMSDAY
 short_length: 60                   # seconds, 15–90
 question: Doomsday or Dune, which one first?   # the comment question
+original: Box office vs reviews: the first Avengers that broke records AND went Rotten   # what this video adds
+anchors: Robert Downey Jr., Chris Evans        # the famous faces viewers search for (thumbnail + first 5 s)
 sources: Box Office Mojo, Variety, Deadline
 tags: Avengers Doomsday, Doomsday box office, Doctor Doom, Marvel
 research: on                       # off = don't fetch headlines (works offline)
@@ -145,6 +147,18 @@ title: 3. The catch?
 
 **Front matter.** It has `key: value` lines between `---` lines. `topic` is required. Everything else is optional.
 
+**`original:` and `anchors:` (checked on every run).** YouTube does not pay for repetitive, mass-produced template
+videos, so every script says in one line what it adds that the top videos on the topic don't: your take, a
+comparison nobody made, a viewer question answered. `anchors:` names the 1–3 famous people, characters or products
+viewers already search for. The run prints `WARN originality: …` / `WARN anchors: …` when:
+
+- `original:` or `anchors:` is missing;
+- the cover picture (thumbnail) or the pictures of the first two hook lines show none of the anchors (the picture's
+  description, `query:`, `must:` or `file:` must name one);
+- the video repeats the section order or the template of one of your last 3 videos.
+
+`BRIEF_STRICT_ORIGINAL=1` stops the run on these instead of warning. The result is in `status.json` ("originality").
+
 **Blocks.** Each block starts with a heading: `# HOOK`, `# INTRO`, `# BOARD`, `# SECTION …`, `# RECAP`, `# OUTRO`, `# FACTS` and `# IMAGES`.
 
 - Put `SHORT` in front of a heading for the Short's own words, e.g. `# SHORT HOOK` or `# SHORT SECTION …`.
@@ -215,6 +229,8 @@ The kinds and their `>` rows:
 2. **Payoff.** Every promise is paid off later, and the last section is the one teased in the hook.
 3. **Pace.** A new picture with every line (about every 3–5 seconds), and the picture must match the line: the person named, the place, the number's subject. Never a generic crowd photo for a line about a person.
 4. **Jokes.** A 🎯 punch line every 3–4 lines, and one `~stretched~` word.
-5. **Popular faces.** Even when the news is about someone new, show the big famous face too (the star, the classic character). People search for the faces they already know.
+5. **Popular faces.** Even when the news is about someone new, show the big famous face too (the star, the classic character). People search for the faces they already know. A new face never appears alone: put the anchor with it, `[6, 12]` (anchor first) or `[vs: Downey | Newcomer]`, and name the link in the words ("Downey's new rival").
 6. **Only new facts.** Skip what everyone already knows.
 7. **Ending.** End on a question and a reason to subscribe (what comes next).
+8. **The Short leads to the long video.** The Short's last section leaves one question open that the long video answers ("the catch is in the full video"). The Short's upload kit lists the long video as its Related video (`youtube.json` → needs).
+9. **One original thing.** The `original:` line is in the video, said out loud, not only in the front matter.

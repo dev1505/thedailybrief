@@ -153,7 +153,8 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
       "",
     ].join("\n")
   );
-  log("IMAGES", `${Object.keys(out).length}/${Object.keys(slots).length} slots filled, ${needs.length} need attention`);
+  const nMiss = needs.filter((n) => n.status === "missing").length, nAuto = needs.filter((n) => n.status === "check").length, nRev = needs.length - nMiss - nAuto;
+  log("IMAGES", `${Object.keys(out).length}/${Object.keys(slots).length} pictures ready${nAuto ? `, ${nAuto} auto-picked (look them over: images/README.txt)` : ""}${nRev ? `, ${nRev} with an unknown licence` : ""}${nMiss ? `, ${nMiss} MISSING` : ""}`);
   return { images: out, needs, credits };
 }
 

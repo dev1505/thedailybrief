@@ -5,7 +5,7 @@ import * as path from "path";
 import { research, Research } from "./research.js";
 import { Brief, writeBrief, allLines, TEMPLATES } from "./brief.js";
 import { toHindi } from "./translate.js";
-import { synthesize, voiceCredit } from "./voice.js";
+import { checkVoice, synthesize, voiceCredit } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline } from "./schedule.js";
 import { themeFiles, writeProject } from "./project.js";
@@ -14,6 +14,7 @@ import { makeShort, trimShort, MAX_SHORT } from "./short.js";
 import { makeThumbnails } from "./thumbs.js";
 import { restyle } from "./category.js";
 import { makeStyle } from "./style.js";
+import { checkAnchors, checkOriginality } from "./script-checks.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { soundDesign } from "./sounddesign.js";
@@ -142,7 +143,7 @@ export async function run(o: Options) {
           editions.push({ brief: sb, file: sf });
         }
       } else editions.push({ brief: b, file: bf });
-      log("BRIEF", `Using ${bf} (${b.lang || "en"}, ${b.theme?.template})`);
+      log("BRIEF", `Using ${bf} (${b.lang || "en"}, template "${o.template || b.theme?.template}"${o.template && o.template !== b.theme?.template ? `, not the brief's "${b.theme?.template}"` : ""})`);
     } else {
       if (!o.topic) throw new Error("--topic or --brief is required");
       const stamp = new Date().toISOString().slice(0, 10);
@@ -200,6 +201,11 @@ export async function run(o: Options) {
       if (!o.variant) e.brief.style = makeStyle(`${e.brief.topic}|${e.brief.format || "long"}|${o.template}`, e.brief.theme.accent);
     }
     if (!editions.length) throw new Error("No edition to render (Hindi is paused; use --lang en or add --hindi)");
+    if (script) {
+      const lb = (editions.find((e) => (e.brief.format || "long") === "long") || editions[0]).brief;
+      const issues = [...checkOriginality(lb, script.meta, root), ...checkAnchors(script)];
+      st.stage("originality", "done", { ok: !issues.length, issues });
+    }
     st.stage("images", "running");
     const img = resolveImages(root, editions[0].brief, { auto: o.images, refresh: o.refreshImages, allowWeb: o.allowWebImages });
     img.needs.forEach((n) =>
@@ -279,7 +285,13 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const prof = VOICE_PROFILES[lang] || VOICE_PROFILES.en;
     const base = vertical ? o.rates[`${lang}-short`] || `+${prof.short}%` : o.rates[lang] || `${prof.long >= 0 ? "+" : ""}${prof.long}%`;
     const clips = synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause, pauseScale: vertical ? 0.9 : 1 });
-    st.stage(`voice:${ed}`, "done", { lines: lines.length });
+    // listen back: every line transcribed and compared with the script (report only)
+    const heard = checkVoice(lines, clips, path.join(dir, "voice"));
+    if (heard) {
+      if (heard.ok) log("VOICE", `[${ed}] check: every line heard as written, ${heard.wpm} words/min`);
+      else for (const f of heard.flagged) log("WARN", `[${ed}] voice check: ${f.id} ${Math.round(f.wer * 100)}% off${f.missing.length ? `, not heard: "${f.missing.join(" ")}"` : ""}${f.repeated.length ? `, said twice: "${f.repeated.join(" ")}"` : ""} (see ${ed}/voice/report.json; delete that line's entry in voice/cache.json to re-voice it)`);
+    }
+    st.stage(`voice:${ed}`, "done", { lines: lines.length, ...(heard ? { check: heard.ok ? "ok" : `${heard.flagged.length} flagged`, wpm: heard.wpm } : {}) });
 
     let tl = buildTimeline(brief, clips, o.fps);
     if (vertical) {
@@ -417,7 +429,8 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       sh(FFMPEG, ["-y", "-v", "error", "-i", path.join(stillsDir, "00-hook-b.png"), "-vf", vertical ? "scale=720:1280" : "scale=1280:720", "-q:v", "3", path.join(dir, "thumbnail.jpg")]);
       thumbs = ["thumbnail.jpg"];
     }
-    const yt = youtubeMeta(brief, tl, credits, voiceCredit(path.join(dir, "voice")));
+    const longBrief = vertical && fs.existsSync(path.join(root, lang === "en" ? "brief.json" : `brief.${lang}.json`)) ? (JSON.parse(fs.readFileSync(path.join(root, lang === "en" ? "brief.json" : `brief.${lang}.json`), "utf-8")) as Brief) : null;
+    const yt = youtubeMeta(brief, tl, credits, voiceCredit(path.join(dir, "voice")), longBrief && (longBrief.format || "long") === "long" ? longBrief.title : null);
     fs.writeFileSync(path.join(dir, "youtube.json"), JSON.stringify(yt, null, 2));
     fs.writeFileSync(path.join(dir, "title.txt"), yt.title + "\n");
     if (yt.titleVariants?.length) fs.writeFileSync(path.join(dir, "titles.txt"), yt.titleVariants.map((t, k) => `${"ABC"[k]}: ${t}`).join("\n") + `\n\nThumbnails: ${thumbs.join(", ")}\n`);

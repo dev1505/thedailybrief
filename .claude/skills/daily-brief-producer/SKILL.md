@@ -174,6 +174,8 @@ Do not upload anything yourself unless the user asked you to and gave access.
 | `tts failed … 1006/1007` | the free voice service rate-limited: wait 1–2 min, re-run (finished paragraphs are cached) |
 | `WARN local English voice not installed` | only matters for `--voice-en jean` / `af_heart` (and for the jean fallback when edge fails): run `./setup-english-voice.sh` once. The channel voice is `ava` (edge). Others: `--voice-en andrew\|jean\|ryan\|christopher\|af_heart`. |
 | `WARN edge voice failed … voiced with local jean` | Microsoft's edge service failed; the video is in jean. Re-run later with `--voice-en ava` if you want Ava back (only that edition re-voices). Owner's guide: `video-engine/docs/voice-guide.md` |
+| `WARN [en] voice check: <line> …% off, not heard: "…"` | the narration was transcribed and a line doesn't match the script (dropped, garbled or doubled words). Listen to `<edition>/voice/<line>.wav`; to re-voice it, delete that line's entry in `<edition>/voice/cache.json` and re-run. Details: `<edition>/voice/report.json`. Report only, the run goes on. |
+| `WARN originality: …` / `WARN anchors: …` | the script has no `original:` / `anchors:` line, the thumbnail or first 5 s show no famous face, or it repeats the template / section order of a recent video. Tell the owner; don't edit the script yourself. Rules: `video-engine/docs/master-script.md` ("original: and anchors:"). |
 | a sentence runs into the next / a dead gap | check `<edition>/voice/provider.json` and the gaps in `timeline.json`; fix the script's punctuation (`.` / `…`) or `[pause 0.6]`, re-run |
 | `spawn … chrome ENOENT` | set `CHROME_BIN=/usr/bin/chromium` (auto-detected normally) |
 | render very slow / RAM < 1 GB | `--workers 1`, close other apps |

@@ -41,6 +41,9 @@ svg { display: block; }
 .ico { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tok { display: inline-block; white-space: pre; }
 .tok.em { font-weight: 650; }
+/* headings and titles: display fonts ship a narrow space, so words ran together ("India went all in").
+   Zero specificity, so a theme that sets its own word-spacing still wins. */
+:where(h1, h2, h3, [class*="title"], [class*="head"], [class*="hook"], [class*="name"], [class*="big"], [class*="kick"], [class*="-hl"], [class*="-t "], .tw, .flap, [class*="board"]) { word-spacing: 0.14em; }
 
 /* narration words */
 .w { position: relative; display: inline; color: var(--dim); white-space: nowrap; }
@@ -71,7 +74,7 @@ svg { display: block; }
 .img-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(26px) saturate(1.15) brightness(0.78); }
 .img[data-fit="cover"] .img-in, .img.img-fill .img-in { background-size: cover; }
 .img.img-fill .img-bg { display: none; }
-.credit { position: absolute; right: 10px; bottom: 8px; padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.85); font: 500 11px var(--f-text); }
+.credit { display: none !important; position: absolute; right: 10px; bottom: 8px; padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.85); font: 500 11px var(--f-text); }
 
 /* ---------- cold open ---------- */
 .hook { position: absolute; inset: 0; z-index: 180; background: var(--hook-bg); color: var(--hook-ink); overflow: hidden; }

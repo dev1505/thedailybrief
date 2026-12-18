@@ -311,7 +311,7 @@
     el.dataset.ar = imageAR(slot);
     el.dataset.slot = slot; // for checks: which picture is on screen when
     if (opts.position) inner.style.backgroundPosition = opts.position;
-    if (im.credit && opts.credit !== false) h("div", "credit", el, esc(im.credit));
+    // no credit text on screen (owner: "these mistakes cannot be afforded"): picture credits go in the description
     return { el, inner, bg, ar: imageAR(slot) };
   }
   /** width / height of a slot's picture (1.6 when unknown). */
@@ -1046,6 +1046,7 @@
       );
     }
     const timeline = [{ t: -1, shape: "owl", until: -1 }];
+    let bornAt = null; // assemble() time: until the pixels have flown in, nothing of the owl (accessory included) shows
     const events = []; // every scheduled reaction / morph / hop, so the director never stacks on the template's own
     const pos = (p) => `${(p.c * c2 + c2 * 0.07).toFixed(2)}px ${(p.r * c2 + c2 * 0.07).toFixed(2)}px`;
     const center = `${(7.5 * c2).toFixed(2)}px ${(7.5 * c2).toFixed(2)}px`;
@@ -1076,7 +1077,7 @@
       const settled = cur.shape === "owl" && t > cur.t + 0.7;
       const blink = (t % 3.9 > 3.74 || (t % 11.3 > 11.05 && t % 11.3 < 11.17)) && settled;
       lids.style.opacity = blink ? 1 : 0;
-      if (acc) acc.style.opacity = cur.shape === "owl" && t > cur.t + 0.45 ? 1 : 0;
+      if (acc) acc.style.opacity = cur.shape === "owl" && t > cur.t + 0.45 && (bornAt === null || t > bornAt + 0.9) ? 1 : 0;
       const speaking = talking(t);
       mouth.style.opacity = settled && speaking && Math.sin(t * Math.PI * 2 * 5.2) > -0.15 ? 1 : 0;
       rings.forEach((rg, k) => {
@@ -1093,6 +1094,7 @@
       size,
       /** pixels fly in from random spots and form the owl */
       assemble(t) {
+        bornAt = t;
         const r = rand(11);
         dots.forEach((d, i) => {
           if (!owl[i]) return;

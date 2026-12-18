@@ -1,0 +1,45 @@
+# Pending: needs your review or a decision
+
+Updated 2026-12-18. Everything not listed here is done and pushed. Each item says what is waiting on you.
+
+## Your review (look / listen, then tell me)
+
+1. **Theme looks.** marquee, binge and faceoff now have their own sets (art-deco cinema, streaming app, boxing ring)
+   and their own style. Watch the new renders and say if each one feels different enough. comic has not been tried
+   on Doomsday yet. Re-render one: `node bin/video-maker --brief ~/Videos/avengers-doomsday-2026-12-18/brief.json --template faceoff --format video`
+   (it writes `en/video.mp4`; rename it before the next one). The theme previews were checked; the Shorts versions of the new looks were not.
+2. **Doomsday long video intro (0:18–0:43).** 3–7 s of music-only animation between lines (host, workspace,
+   rundown board). Cut it shorter? It's a template change.
+3. **Doomsday Short is 66.5 s** (short_length 60). Keep it, or `--rate-en-short +10%` / cut a line?
+4. **Picture 2 in Doomsday** (the "$72 million" hook line) is an auto-picked Flickr photo of Star Wars fans in a
+   cinema queue, only 600 px wide. Replace it with `images/2.jpg` (your own) or a `file:` / `query:` in script.md?
+5. **Write `original:` and `anchors:` in your scripts.** New front-matter lines (rules in
+   `video-engine/docs/master-script.md`). What's original about a video is your take, so it has to come from you.
+   Without these lines the run prints a WARN.
+6. **Stop or warn?** The originality / famous-face checks only WARN. Set `BRIEF_STRICT_ORIGINAL=1` if you want them
+   to stop the run instead (make it the default? tell me).
+7. **The monetization rule.** The plan cites TechCrunch (July 2026) for YouTube not paying for mass-produced template
+   videos. I have not checked the source; read it once and confirm before we tighten the rules more.
+
+## Needs you to do something first
+
+8. **BrowserOS neo** still refuses connections (ECONNREFUSED). Start it on your PC; then I test whether it runs in
+   the background (headless) and build the trend scout on it.
+9. **Learning from your channel** (weekly click rate and retention → lessons for the next script). Needs a Google
+   Cloud project and your YouTube login (OAuth). Say go and I'll write the setup steps; I won't touch your account
+   without you.
+10. **Your own brand voice (optional).** Record 30 s of yourself (or someone who agrees) reading naturally; the local
+    voice can clone it so the channel sounds like no one else. Never a real person's voice without consent.
+
+## Waiting for your go-ahead (not started)
+
+11. **"duo" layout**: famous face large, the new person inset with their name. Until then use `[6, 12]` (anchor
+    first) or `[vs: A | B]` in the script.
+12. **2–3 helper agents** (research, script draft, picture picking). The plan's 8 agents would be too heavy for this PC.
+13. **Hindi** (on hold).
+
+## Cleanup waiting on you
+
+14. `~/Videos/avengers-doomsday-2026-12-18/voices/` (190 MB, the six-voice comparison) and `~/Videos/_voicesamples/`
+    (18 MB): delete once you no longer need to re-listen?
+15. The extra `en/video_*.mp4` copies (about 130 MB each) once you've picked a theme.
