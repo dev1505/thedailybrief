@@ -2213,7 +2213,12 @@
       bt.lineItems.forEach((li) => li.stamp && K.fit(li.stamp.q, { maxW: 680, maxH: 112, max: 52, min: 30 }));
       bt.parts.forEach((p) => p.plate && K.fit(p.plate, { maxW: 860, maxH: 130, max: 44, min: 20 }));
       (bt.boards || []).forEach((b) => K.fit(b.lab, { maxW: b.bw - 40, maxH: 64, max: 26, min: 14 }));
-      if (bt.twBig) K.fit(bt.twBig, { maxW: 920, maxH: 170, max: 150, min: 50 });
+      if (bt.twBig) {
+        K.fit(bt.twBig, { maxW: 920, maxH: 170, max: 150, min: 50 });
+        // below the "Scene N · label" tag (both live on the 9:16 stage); it used to sit 16 px into it
+        const kickBottom = bt.kick ? bt.kick.offsetTop + bt.kick.offsetHeight : 0;
+        bt.twBig.style.top = Math.max(10, kickBottom - region.offsetTop + 14) + "px";
+      }
     });
     if (hk2.num && hk2.num.numEl) {
       // one line, sized to its text, with room for the 1.2x pop-in (a wide "₹131 Cr" used to wrap and leave the frame)

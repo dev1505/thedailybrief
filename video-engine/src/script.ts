@@ -46,6 +46,8 @@ export interface SceneImage {
   link?: string;
   query?: string;
   must?: string[];
+  /** exact Wikimedia Commons file names (credit and licence are read from Commons) */
+  files?: string[];
   prefer?: "wide" | "tall";
 }
 export interface ScriptDoc {
@@ -145,6 +147,7 @@ export function parseScript(src: string): ScriptDoc {
         if (/^https?:\/\//i.test(p)) im.link = p;
         else if ((mm = p.match(/^(?:q|query|search)\s*:\s*(.+)$/i))) im.query = mm[1];
         else if ((mm = p.match(/^must\s*:\s*(.+)$/i))) im.must = mm[1].split(",").map((x) => x.trim()).filter(Boolean);
+        else if ((mm = p.match(/^(?:file|commons)\s*:\s*(?:File:)?(.+)$/i))) (im.files ||= []).push(decodeURIComponent(mm[1].trim()).replace(/_/g, " "));
         else if (/^(wide|tall)$/i.test(p)) im.prefer = p.toLowerCase() as "wide" | "tall";
         else im.query = im.query || p;
       }
@@ -367,7 +370,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
 export function sceneSlots(doc: ScriptDoc): Record<string, ImageSlot> {
   const out: Record<string, ImageSlot> = {};
   for (const im of doc.images) {
-    out[im.n] = { label: `Scene ${im.n}: ${im.desc}`, queries: [im.query || im.desc], ...(im.must ? { must: im.must } : {}), ...(im.prefer ? { prefer: im.prefer } : {}) };
+    out[im.n] = { label: `Scene ${im.n}: ${im.desc}`, queries: [im.query || im.desc], ...(im.must ? { must: im.must } : {}), ...(im.files ? { files: im.files } : {}), ...(im.prefer ? { prefer: im.prefer } : {}) };
   }
   return out;
 }

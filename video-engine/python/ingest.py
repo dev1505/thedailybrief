@@ -152,21 +152,30 @@ def fetch(url: str, timeout=7) -> bytes:
     if host in DEAD_HOSTS:
         raise OSError("host unreachable earlier")
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read(15 * 1024 * 1024)
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-        if not isinstance(e, urllib.error.HTTPError):
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read(15 * 1024 * 1024)
+        except urllib.error.HTTPError as e:
+            # Wikimedia's image servers throttle bursts (429): wait and try again instead of losing the picture
+            if e.code in (429, 503) and i < 2:
+                time.sleep(4 * (i + 1))
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
             DEAD_HOSTS.add(host)
-        raise
+            raise
 
 
 def wiki_thumb(url: str, width: int) -> str:
-    m = re.match(r"https://upload\.wikimedia\.org/wikipedia/commons/(\w)/(\w\w)/([^/]+)$", url)
-    if not m or width <= 1280:
+    """A standard thumbnail size (1280 or 960 px) instead of the original: Wikimedia throttles original-file
+    downloads (HTTP 429) far sooner than its cached standard thumbnails."""
+    m = re.match(r"https://upload\.wikimedia\.org/wikipedia/commons/(\w)/(\w\w)/([^/?]+)(?:\?.*)?$", url)
+    if not m or width < 960:
         return url
     name = m.group(3)
-    return f"https://upload.wikimedia.org/wikipedia/commons/thumb/{m.group(1)}/{m.group(2)}/{name}/1280px-{name}" + (".jpg" if name.lower().endswith((".tif", ".tiff")) else "")
+    px = 1280 if width > 1280 else 960
+    return f"https://upload.wikimedia.org/wikipedia/commons/thumb/{m.group(1)}/{m.group(2)}/{name}/{px}px-{name}" + (".jpg" if name.lower().endswith((".tif", ".tiff")) else "")
 
 
 def save_image(data: bytes, path: str, min_w=800, min_h=450, max_ar=2.6):
@@ -291,7 +300,9 @@ def commons(q: str) -> list:
 
 
 POOL_CACHE: dict = {}
-NOT_PHOTO = re.compile(r"logo|map\b|education cent|fan collection|activity|museum|exhibit|statue|wax figure|mural|street sign|signature|diagram|chart|icon|flag of|coat of arms|seal of|wordmark|graph|plot|screenshot|poster|cover art|album cover|\.pdf|\.djvu", re.I)
+# search results that are clearly not a scene picture (logos, screenshots of web pages); kept narrow on purpose
+NOT_SCENE = re.compile(r"\blogo|wordmark|screenshot|wikidata|wikipedia|\bicon\b|signature|coat of arms|flag of", re.I)
+NOT_PHOTO = re.compile(r"logo|map\b|education cent|fan collection|activity|museum|exhibit|statue|wax figure|mural|street sign|signature|diagram|chart|icon|flag of|coat of arms|seal of|wordmark|graph|plot|screenshot|on wikidata|on wikipedia|wikidata|poster|cover art|album cover|\.pdf|\.djvu", re.I)
 
 
 def commons_files(names: list) -> list:
@@ -370,7 +381,7 @@ def _openverse_cands(slot) -> list:
             if (r.get("license") or "").lower() not in OPEN_LICENSES:
                 continue
             text = " ".join([r.get("title") or "", " ".join(t.get("name", "") for t in r.get("tags") or [])]).lower()
-            if any(a in text for a in AVOID):
+            if any(a in text for a in AVOID) or NOT_SCENE.search(r.get("title") or ""):
                 continue
             if must and not any(m in text for m in must):
                 continue

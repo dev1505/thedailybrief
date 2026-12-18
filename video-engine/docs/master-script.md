@@ -193,11 +193,13 @@ The kinds and their `>` rows:
 
 **Shorts.** Number the Short's section titles (`1. The money`). The voice says "One. The money".
 
-**Pictures (`# IMAGES`).** Each entry is `n. description | wide/tall | link | query: … | must: word, word`.
+**Pictures (`# IMAGES`).** Each entry is `n. description | wide/tall | link | file: … | query: … | must: word, word`.
 
 - **Your own file.** `images/<n>.jpg`, `.png` or `.webp` always wins.
-- **A link.** It is downloaded once to `images/<n>.jpg`.
+- **A link.** It is downloaded once to `images/<n>.jpg` (no licence is recorded: only links to pictures you may use).
+- **`file: <Commons file name>`.** That exact Wikimedia Commons picture is used, and its licence and credit are recorded for the description. Best for people: pick a solo portrait on Commons and paste its name (`file: Patrick Stewart Photo Call Logan Berlinale 2017 (cropped).jpg`).
 - **Neither.** An openly licensed picture is searched for using `query:` (or the description). `must:` words must appear in the found picture's title (use it for people).
+- **Changing a line re-picks it.** Edit a picture's `query:`, `must:` or `file:` and re-run: only that picture is searched again.
 - **`images/IMAGES.md`.** It shows every number, where it appears and whether it is ready.
 
 ## Retention checklist (read before writing)

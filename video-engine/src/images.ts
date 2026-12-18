@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { Brief } from "./brief.js";
+import { Brief, ImageSlot } from "./brief.js";
 import { log, py } from "./util.js";
 
 export interface ResolvedImage {
@@ -60,6 +60,15 @@ const EXT = [".jpg", ".jpeg", ".png", ".webp"];
  *   3. web / article pictures — only with --allow-web-images, flagged for review (licence unknown)
  * Anything still missing is reported as "IMAGE REQUIRED" in needs.json; the video renders fine without it.
  */
+/** what a slot asks for; when the script's picture line changes, the saved pick is redone */
+const wish = (s: ImageSlot) => JSON.stringify([s.files || [], s.queries || [], s.must || []]);
+const plain = (s: string) => decodeURIComponent(s || "").replace(/^File:/i, "").replace(/\.\w+$/, "").replace(/_/g, " ").trim().toLowerCase();
+function staleWish(s: ImageSlot, m: any): boolean {
+  // an exact file was asked for but a search result was saved (e.g. the download was throttled): try the file again
+  if (s.files?.length && !s.files.some((f) => plain(f) === plain(m.title))) return true;
+  return !!m.want && m.want !== wish(s);
+}
+
 export function resolveImages(root: string, brief: Brief, opts: { auto: boolean; refresh: boolean; allowWeb: boolean }) {
   const imgDir = path.join(root, "images");
   const autoDir = path.join(imgDir, "auto");
@@ -78,7 +87,7 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
     }
     const auto = path.join(autoDir, `${slot}.jpg`);
     const m = meta[slot];
-    if (fs.existsSync(auto) && m && !opts.refresh && (m.safe || opts.allowWeb)) out[slot] = fromMeta(root, auto, m);
+    if (fs.existsSync(auto) && m && !opts.refresh && (m.safe || opts.allowWeb) && !staleWish(slots[slot], m)) out[slot] = fromMeta(root, auto, m);
     else missing.push(slot);
   }
 
@@ -107,7 +116,7 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
         12 * 60 * 1000
       );
       for (const [slot, r] of Object.entries(res)) {
-        meta[slot] = r;
+        meta[slot] = { ...r, want: wish(slots[slot]) };
         out[slot] = fromMeta(root, r.file, r);
       }
       fs.writeFileSync(metaFile, JSON.stringify(meta, null, 1));
