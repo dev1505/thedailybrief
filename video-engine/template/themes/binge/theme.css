@@ -15,3 +15,38 @@
 /* a progress bar under each picture screen, like a player scrubbing */
 .ps-layer::after { content: ""; position: absolute; left: 3%; right: 3%; bottom: 14px; height: 6px; border-radius: 3px; z-index: 6;
   background: linear-gradient(90deg, #ff4fd8 0 38%, rgba(255, 255, 255, 0.28) 38% 100%); }
+
+/* ---------- the set: a streaming app on a TV, not a theatre ---------- */
+.pr-bg { background: radial-gradient(ellipse 80% 60% at 50% 30%, #2a0b45 0%, #12051f 55%, #050208 100%); }
+/* no velvet: the "curtains" are the app's dark loading panels that slide aside */
+.pr-curtain { background: linear-gradient(90deg, #0c0614, #160a24 70%, #1d0d30); box-shadow: inset 0 0 0 1px rgba(255, 79, 216, 0.18); }
+.pr-curtain::after { display: none; }
+.pr-tie, .pr-fringe, .pr-beams, .pr-scratch { display: none; }
+/* TV bezel instead of a gilded proscenium */
+.pr-proscenium { border-radius: 30px; background: linear-gradient(180deg, #1a1124, #07040b); box-shadow: 0 0 0 2px rgba(255, 79, 216, 0.45), 0 0 80px rgba(255, 79, 216, 0.25), 0 30px 80px rgba(0, 0, 0, 0.7); }
+.pr-screen { border-radius: 20px; background: radial-gradient(ellipse 80% 80% at 50% 30%, #1d0d30 0%, #0a0510 75%); }
+/* the app bar along the top */
+.pr-valance { height: 92px; background: linear-gradient(180deg, rgba(10, 5, 18, 0.98), rgba(18, 8, 30, 0.95)); box-shadow: 0 1px 0 rgba(64, 224, 208, 0.25), 0 10px 30px rgba(0, 0, 0, 0.5); }
+.pr-valance::after { left: 40px; right: auto; bottom: 30px; width: 300px; height: 30px; border-radius: 15px;
+  background: radial-gradient(circle at 15px 15px, #ff4fd8 9px, transparent 10px), linear-gradient(90deg, transparent 34px, rgba(255, 255, 255, 0.16) 34px 120px, transparent 120px 140px, rgba(255, 255, 255, 0.1) 140px 220px, transparent 220px 240px, rgba(255, 255, 255, 0.1) 240px 300px); }
+/* "now streaming" pill instead of a bulb marquee */
+.pr-bulbs { display: none; }
+.pr-marquee { border-radius: 40px; background: linear-gradient(90deg, #2a0b45, #3d1166 50%, #2a0b45); box-shadow: 0 0 0 2px #ff4fd8, 0 0 40px rgba(255, 79, 216, 0.45), 0 14px 40px rgba(0, 0, 0, 0.6); }
+.pr-mq-text { letter-spacing: 1px; text-transform: none; font-weight: 600; color: #fff; text-shadow: none; }
+.pr-mq-text i { color: #40e0d0; }
+.pr-mq-text em { color: #ff9cf0; }
+/* a "continue watching" row instead of cinema seats */
+.pr-seats svg { display: none; }
+.pr-seats { left: 335px; width: 1250px; }
+.pr-seats { background:
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='250' height='150'><rect x='5' y='14' width='236' height='132' rx='14' fill='%231d0d30' stroke='%23ff4fd8' stroke-opacity='.35' stroke-width='2'/><circle cx='123' cy='72' r='20' fill='%23ffffff' fill-opacity='.12'/><path d='M116 61 L134 72 L116 83 Z' fill='%23ffffff' fill-opacity='.5'/><rect x='19' y='128' width='208' height='6' rx='3' fill='%23ffffff' fill-opacity='.18'/><rect x='19' y='128' width='90' height='6' rx='3' fill='%23ff4fd8'/></svg>") 290px 10px / 250px 150px repeat-x; }
+.pr-lamp { background: #40e0d0; box-shadow: 0 0 18px 6px rgba(64, 224, 208, 0.6); }
+.pr-frame { border-radius: 18px; box-shadow: 0 0 0 3px #40e0d0, 0 0 36px rgba(255, 79, 216, 0.4), 0 24px 60px rgba(0, 0, 0, 0.7); background: #150c20; }
+.pr-frame > .img { border-radius: 16px; }
+.pr-grain { opacity: 0.05; }
+/* cold open: a violet "autoplay" glow with magenta / teal rays, app panels instead of velvet */
+.pr-hook { background: radial-gradient(ellipse 70% 60% at 50% 45%, #3d1166 0%, #12051f 60%, #050208 100%); }
+.pr-hk-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 79, 216, 0.16) 0deg 6deg, transparent 6deg 12deg, rgba(64, 224, 208, 0.12) 12deg 18deg, transparent 18deg 24deg); }
+.pr-hk-cur { background: linear-gradient(90deg, #0c0614, #1d0d30); }
+.pr-hk-gap { background: radial-gradient(ellipse 50% 50% at 50% 50%, #ffd6f7, rgba(255, 79, 216, 0.4) 40%, transparent 80%); }
+.pr-hk-num { text-shadow: 0 0 40px rgba(255, 79, 216, 0.9), 0 0 120px rgba(64, 224, 208, 0.5), 0 10px 0 #3d1166; }

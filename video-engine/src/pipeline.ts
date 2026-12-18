@@ -106,7 +106,6 @@ export async function run(o: Options) {
         // the look stays the same across re-runs (so finished render chunks are reused) unless --variant is given
         const old = fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, "utf-8")) as Brief) : null;
         b.style = !o.variant && old?.style ? old.style : makeStyle(`${b.topic}|${b.format}|${o.variant ?? ""}`, b.theme.accent);
-        if (o.template) b.theme.template = o.template;
       };
       const long = applyScript(script, draft, "long");
       const lf = path.join(root, "brief.json");
@@ -126,7 +125,6 @@ export async function run(o: Options) {
     } else if (o.brief) {
       const bf = path.resolve(expandHome(o.brief));
       const b: Brief = JSON.parse(fs.readFileSync(bf, "utf-8"));
-      if (o.template) b.theme.template = o.template;
       if (o.variant || !b.style) {
         restyle(b, `${b.topic}|${b.date}|${b.theme.template}|${o.variant ?? ""}`);
         if (b.format === undefined || b.format === "long") fs.writeFileSync(bf, JSON.stringify(b, null, 2));
@@ -194,7 +192,13 @@ export async function run(o: Options) {
       }
     }
 
-    for (const e of editions) if (o.template && e.brief.theme) e.brief.theme.template = o.template;
+    // --template <t> on a brief made for another template: that template gets a look (style) of its own instead of
+    // reusing the saved one, so premiere / marquee / binge / faceoff renders of one brief don't come out the same
+    for (const e of editions) {
+      if (!o.template || !e.brief.theme || e.brief.theme.template === o.template) continue;
+      e.brief.theme.template = o.template;
+      if (!o.variant) e.brief.style = makeStyle(`${e.brief.topic}|${e.brief.format || "long"}|${o.template}`, e.brief.theme.accent);
+    }
     if (!editions.length) throw new Error("No edition to render (Hindi is paused; use --lang en or add --hindi)");
     st.stage("images", "running");
     const img = resolveImages(root, editions[0].brief, { auto: o.images, refresh: o.refreshImages, allowWeb: o.allowWebImages });
@@ -248,6 +252,9 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
   const lang = brief.lang || "en";
   const ed = vertical ? `${lang}-${fmt}` : lang;
   if (!TEMPLATES.includes(brief.theme?.template)) brief.theme = { ...(brief.theme || {}), template: "workspace" } as Brief["theme"];
+  // a genre skin may pin parts of the look (theme.json "style": frames, emphasis, motion…) so it reads as its own theme
+  const preset = themeFiles(brief.theme.template).meta?.style;
+  if (preset && brief.style) brief.style = { ...brief.style, ...preset };
   const dir = path.join(root, ed);
   const size = vertical ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
   if (vertical) {

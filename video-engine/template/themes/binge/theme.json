@@ -21,7 +21,7 @@
     "The End": "Season finale",
     "Plot twist": "Cliffhanger",
     "Up next": "Next episode",
-    "Type a movie, a series or a star\u2026": "Search shows, seasons, cast\u2026"
+    "Type a movie, a series or a star…": "Search shows, seasons, cast…"
   },
   "mascot": {
     "acc": "headphones",
@@ -36,5 +36,13 @@
       ]
     }
   },
-  "frame": null
+  "frame": null,
+  "style": {
+    "frame": "rounded",
+    "emphasis": "marker",
+    "motion": "smooth",
+    "reveal": "line",
+    "titleAlign": "left",
+    "titleCase": "none"
+  }
 }

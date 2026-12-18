@@ -22,6 +22,16 @@
     "Before you go": "Who won?",
     "Get tickets": "Pick a side"
   },
-  "mascot": { "acc": "gloves" },
-  "frame": null
+  "mascot": {
+    "acc": "gloves"
+  },
+  "frame": null,
+  "style": {
+    "frame": "sharp",
+    "emphasis": "box",
+    "motion": "snappy",
+    "titleCase": "upper",
+    "titleWeight": 900,
+    "titleAlign": "center"
+  }
 }

@@ -8,6 +8,9 @@ description: Make a new genre theme for the Daily Brief video engine (a fresh lo
 A genre theme is a **skin over a finished template**. It reuses the base template's layout, choreography, 9:16 layout and QA-passed rules. It changes only:
 
 - the colours and backgrounds (CSS);
+- the **set** (CSS): what the stage is dressed as. A skin that only recolours premiere looks like premiere (Dec 2026 lesson: marquee / binge / faceoff renders of one brief were "same to same"). Re-dress the set pieces: binge is a streaming app (TV bezel, app bar, "continue watching" tiles), faceoff a boxing ring (ropes, corner panels, hazard-tape banner), marquee an art-deco cinema (chrome, film strip, letterboard);
+- the cold open (`.pr-hook`, `.pr-hk-rays`, `.pr-hk-cur`, `.pr-hk-num`);
+- a style preset (`theme.json` `"style"`): pins parts of the per-video look so the skin always reads the same way;
 - the words on screen ("Reel" → "Episode", "Plot twist" → "Knockout");
 - the picture frame style;
 - what the mascot wears (an accessory over the owl: beret, headphones, gloves…).
@@ -36,7 +39,9 @@ They live in `video-engine/template/themes/<name>/` and contain only `theme.json
   - `mascot.acc`: the accessory name from `ACCESSORIES` in `template/core/kit.js`;
   - `mascot.accColors`: colour pairs per pixel letter for the accessory, e.g. `{"G": ["#eef0f8", "#ffffff"]}`;
   - `mascot.colors`: optional tint for the owl's own pixel letters (keep it subtle; it must still read as our owl);
-  - `frame`: a class `ps-<frame>` added to full-screen pictures (style it in your CSS), or `null`.
+  - `frame`: a class `ps-<frame>` added to full-screen pictures (style it in your CSS), or `null`;
+  - `style`: optional preset merged over the brief's per-video style (fields of `Style` in `src/style.ts`: `frame`, `emphasis`, `motion`, `reveal`, `titleCase`, `titleWeight`, `titleAlign`, `grid`, `layout`…). E.g. faceoff pins sharp frames, boxed emphasis, upper-case 900 titles.
+- `--template <name>` on a brief made for another template rolls a fresh style for that template (seeded by topic + format + template) instead of reusing the one saved in brief.json.
 - 9:16: the base's own vertical layout is kept when the base is in `OWN_VERTICAL` (`src/pipeline.ts`). Otherwise the Short runs on the shared vertical engine.
 
 ## Make a new one (step by step)
@@ -51,7 +56,7 @@ They live in `video-engine/template/themes/<name>/` and contain only `theme.json
 3. **Create `theme.css`.** Start with a comment saying what it looks like.
    - Put the palette in `:root:root:root { … }`. The triple selector is required: the per-video `html.bg-N` classes set the same variables and would win otherwise.
    - Override the base's variables (premiere: `--v0…--v7`, `--b1`, `--b2`, `--bg`, `--ink`, `--muted`, `--line`, `--card`, `--gold*`, `--crimson*`, `--velvet`, `--mark`, `--accent-ink`).
-   - Then restyle signature pieces: premiere's `.pr-leak.l0/l1/l2` light leaks, `.pr-curtain.left/.right`, `.pv-drape.l/.r` (9:16 curtains), `.pr-beam`.
+   - Then re-dress the set (not just recolour it): premiere's `.pr-bg`, `.pr-proscenium`, `.pr-screen`, `.pr-curtain.left/.right`, `.pr-valance` (+ `::after`), `.pr-fringe`, `.pr-marquee` / `.pr-mq-text` / `.pr-bulbs`, `.pr-seats` (hide its `svg` and draw your own row), `.pr-lamp`, `.pr-frame`, `.pr-leak.l0/l1/l2`, `.pr-beam`, `.pv-drape.l/.r` (9:16 curtains), and the cold open `.pr-hook`, `.pr-hk-*`. See `binge/theme.css` for a full example.
    - For pictures: `.ps-layer`, `.ps-img`, `.ps-<frame>`, `.vs-half.vs-a/.vs-b`, `.vs-badge`, `.vs-name`.
    - Keep contrast: text on cards needs about 4.5:1.
 4. **A new mascot accessory (optional).** Add an entry to `ACCESSORIES` in `template/core/kit.js`:

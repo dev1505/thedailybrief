@@ -22,5 +22,13 @@
       ]
     }
   },
-  "frame": null
+  "frame": null,
+  "style": {
+    "frame": "polaroid",
+    "emphasis": "underline",
+    "motion": "smooth",
+    "titleCase": "title",
+    "titleAlign": "center",
+    "reveal": "word"
+  }
 }

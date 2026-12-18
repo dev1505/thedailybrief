@@ -12,3 +12,31 @@
 .pr-leak.l2 { background: radial-gradient(circle, #ffbe5c, transparent 70%); }
 .pr-beam { background: linear-gradient(0deg, rgba(200, 225, 255, 0.36), rgba(200, 225, 255, 0.08) 60%, transparent 92%); }
 .ps-img { box-shadow: inset 0 0 0 3px rgba(255, 190, 92, 0.55); }
+
+/* ---------- the set: an art-deco picture palace (chrome, film strip, letterboard), not premiere's red velvet ---------- */
+.pr-bg { background: radial-gradient(ellipse 70% 55% at 50% 40%, #0c216e 0%, #04103a 55%, #01030c 100%); }
+/* brushed chrome proscenium instead of gold */
+.pr-proscenium { border-radius: 4px; background: linear-gradient(135deg, #f4f7ff, #7d8aa8 28%, #e9eefb 52%, #5d6a88 78%, #dfe6f7);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 120px rgba(120, 170, 255, 0.18); }
+.pr-screen { background: radial-gradient(ellipse 80% 80% at 50% 35%, #0d1a3d 0%, #050a1a 70%, #02040a 100%); }
+/* film strip along the top instead of a fringed valance */
+.pr-valance { height: 92px; background:
+  repeating-linear-gradient(90deg, transparent 0 14px, #e9eefb 14px 30px, transparent 30px 44px) 0 8px / 100% 12px no-repeat,
+  repeating-linear-gradient(90deg, transparent 0 14px, #e9eefb 14px 30px, transparent 30px 44px) 0 72px / 100% 12px no-repeat,
+  #070707; }
+.pr-valance::after { left: 0; right: 0; top: 24px; bottom: auto; height: 44px;
+  background: repeating-linear-gradient(90deg, #13308f 0 232px, #070707 232px 244px); opacity: 0.55; }
+.pr-fringe { background: repeating-linear-gradient(90deg, #ffbe5c 0 3px, #8a5a12 3px 6px); }
+/* classic cinema letterboard: black letters on a lit white board, amber bulbs */
+.pr-marquee { border-radius: 4px; background: linear-gradient(180deg, #fffdf6, #ece6d6); box-shadow: 0 0 0 4px #13308f, 0 0 0 8px #ffbe5c, 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 70px rgba(255, 190, 92, 0.35); }
+.pr-mq-text { color: #0b0b0b; text-shadow: none; font-weight: 700; letter-spacing: 6px; }
+.pr-mq-text i, .pr-mq-text em { color: #b8231f; }
+.pr-tie { background: linear-gradient(180deg, #ffffff, #8d9ab8); }
+/* midnight-blue seats */
+.pr-seats svg { filter: hue-rotate(205deg) saturate(1.3) brightness(1.15); }
+.pr-frame { border-radius: 2px; box-shadow: 0 0 0 3px #e9eefb, 0 0 0 7px #06164c, 0 0 0 9px #ffbe5c, 0 24px 60px rgba(0, 0, 0, 0.7); background: #050a1a; }
+/* cold open: projector light on midnight blue, ice-white rays */
+.pr-hook { background: radial-gradient(ellipse 60% 70% at 50% 0%, #13308f 0%, #04103a 55%, #01030c 100%); }
+.pr-hk-rays { background: repeating-conic-gradient(from 0deg, rgba(200, 225, 255, 0.16) 0deg 4deg, transparent 4deg 14deg); }
+.pr-hk-gap { background: radial-gradient(ellipse 50% 50% at 50% 50%, #ffffff, rgba(160, 200, 255, 0.45) 40%, transparent 80%); }
+.pr-hk-num { text-shadow: 0 0 40px rgba(160, 200, 255, 0.9), 0 0 120px rgba(255, 190, 92, 0.4), 0 10px 0 #06164c; }

@@ -18,3 +18,39 @@
 .pv-drape.l, .pr-curtain.left { background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent 20%, transparent 80%, rgba(0, 0, 0, 0.6)), repeating-linear-gradient(90deg, #08204a 0px, #12408f 18px, #1d5cc4 28px, #103a82 42px, #0a2550 56px); }
 .pv-drape.r, .pr-curtain.right { background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent 20%, transparent 80%, rgba(0, 0, 0, 0.6)), repeating-linear-gradient(90deg, #4a0810 0px, #8f1222 18px, #c41d33 28px, #82101f 42px, #500a12 56px); }
 .pr-curtain.left, .pr-curtain.right { background-size: auto, 104px 100%; }
+
+/* ---------- the set: a boxing ring under arena lights, not a theatre ---------- */
+.pr-bg { background: radial-gradient(ellipse 50% 70% at 50% 0%, #2c2e3d 0%, #121219 50%, #030305 100%); }
+/* flat corner panels (blue left, red right) instead of draped velvet */
+.pr-curtain.left { background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55)), linear-gradient(90deg, #08204a, #1d5cc4); }
+.pr-curtain.right { background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55)), linear-gradient(270deg, #4a0810, #c41d33); }
+.pr-curtain.left, .pr-curtain.right { background-size: auto; }
+.pr-tie, .pr-fringe, .pr-scratch { display: none; }
+/* steel ring frame with blue / red corner pads */
+.pr-proscenium { border-radius: 0; background: linear-gradient(90deg, #3fa2ff 0 16px, #2a2c38 16px calc(100% - 16px), #ff4a5a calc(100% - 16px));
+  box-shadow: 0 0 0 3px #ffd34d, 0 30px 80px rgba(0, 0, 0, 0.75), 0 0 120px rgba(255, 211, 77, 0.12); }
+.pr-screen { border-radius: 0; background: radial-gradient(ellipse 70% 80% at 50% 20%, #23252f 0%, #0d0d12 75%); }
+/* fight-card banner with hazard tape */
+.pr-valance { height: 92px; background: #0a0a0e; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+.pr-valance::after { bottom: -10px; height: 12px; background: repeating-linear-gradient(135deg, #ffd34d 0 18px, #111 18px 36px); }
+.pr-bulbs { display: none; }
+.pr-marquee { border-radius: 0; background: #ffd34d; clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%); box-shadow: none; }
+.pr-mq-text { color: #0a0a0e; text-shadow: none; font-weight: 800; letter-spacing: 4px; }
+.pr-mq-text i, .pr-mq-text em { color: #c8201f; }
+/* ring ropes (blue, white, red) and corner posts instead of cinema seats */
+.pr-seats svg { display: none; }
+.pr-seats { background:
+  linear-gradient(180deg, transparent 0 18px, #1d5cc4 18px 26px, transparent 26px 62px, #e9ecf5 62px 70px, transparent 70px 106px, #c41d33 106px 114px, transparent 114px),
+  linear-gradient(180deg, transparent 120px, #14151c 120px); }
+.pr-seats::before, .pr-seats::after { content: ""; position: absolute; top: 0; width: 34px; height: 140px; border-radius: 6px; }
+.pr-seats::before { left: 284px; background: linear-gradient(90deg, #0a2550, #3fa2ff, #0a2550); }
+.pr-seats::after { right: 284px; background: linear-gradient(90deg, #500a12, #ff4a5a, #500a12); }
+.pr-lamp { background: #fff; box-shadow: 0 0 22px 8px rgba(255, 255, 255, 0.7); }
+.pr-frame { border-radius: 0; box-shadow: 0 0 0 3px #ffd34d, 0 0 0 9px #0a0a0e, 0 24px 60px rgba(0, 0, 0, 0.75); background: #0d0d12; }
+.pr-frame > .img { border-radius: 0; }
+/* cold open: blue corner vs red corner under a white spotlight */
+.pr-hook { background: linear-gradient(90deg, #0a2550 0%, #050508 42%, #050508 58%, #500a12 100%); }
+.pr-hk-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.12) 0deg 5deg, transparent 5deg 15deg); }
+.pr-hk-cur.l { background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55)), linear-gradient(90deg, #08204a, #1d5cc4); }
+.pr-hk-cur.r { background: linear-gradient(180deg, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.55)), linear-gradient(270deg, #4a0810, #c41d33); }
+.pr-hk-num { text-shadow: 0 0 40px rgba(255, 211, 77, 0.8), 0 10px 0 #0a0a0e; }
