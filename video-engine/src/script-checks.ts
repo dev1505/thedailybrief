@@ -12,6 +12,33 @@ import { log } from "./util.js";
  *    kinds, as any of the last 3 videos in ~/Videos → WARN with what to change.
  * BRIEF_STRICT_ORIGINAL=1 turns both warnings into a stop.
  */
+/** brief.json of the last `n` other videos next to `root` (newest first; "_x" and ".x" folders are scratch) */
+export function recentBriefs(root: string, n = 3): string[] {
+  const videos = path.dirname(root);
+  if (!fs.existsSync(videos)) return [];
+  return fs
+    .readdirSync(videos)
+    .filter((d) => !d.startsWith("_") && !d.startsWith(".") && path.join(videos, d) !== root)
+    .map((d) => path.join(videos, d, "brief.json"))
+    .filter((f) => fs.existsSync(f))
+    .map((f) => ({ f, t: fs.statSync(f).mtimeMs }))
+    .sort((a, b) => b.t - a.t)
+    .slice(0, n)
+    .map((x) => x.f);
+}
+
+/** templates the last `n` other videos used */
+export function recentTemplates(root: string, n = 3): string[] {
+  return recentBriefs(root, n).flatMap((f) => {
+    try {
+      const t = JSON.parse(fs.readFileSync(f, "utf-8")).theme?.template;
+      return t ? [t] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export function checkOriginality(brief: Brief, meta: Record<string, string>, root: string): string[] {
   const issues: string[] = [];
   const own = (meta.original || "").trim();
@@ -20,16 +47,7 @@ export function checkOriginality(brief: Brief, meta: Record<string, string>, roo
   const shape = (b: Brief) => b.sections.map((s) => s.kind).join(">");
   const mine = shape(brief);
   const tpl = brief.theme?.template;
-  const videos = path.dirname(root);
-  const recent = fs
-    .readdirSync(videos)
-    .filter((d) => !d.startsWith("_") && !d.startsWith(".") && path.join(videos, d) !== root)
-    .map((d) => path.join(videos, d, "brief.json"))
-    .filter((f) => fs.existsSync(f))
-    .map((f) => ({ f, t: fs.statSync(f).mtimeMs }))
-    .sort((a, b) => b.t - a.t)
-    .slice(0, 3);
-  for (const { f } of recent) {
+  for (const f of recentBriefs(root)) {
     let b: Brief;
     try {
       b = JSON.parse(fs.readFileSync(f, "utf-8"));
@@ -38,7 +56,7 @@ export function checkOriginality(brief: Brief, meta: Record<string, string>, roo
     }
     const name = path.basename(path.dirname(f));
     if (b.sections?.length && shape(b) === mine) issues.push(`same section order as "${name}" (${mine.replace(/>/g, " → ")}): reorder, merge or add a section`);
-    if (tpl && b.theme?.template === tpl) issues.push(`same template "${tpl}" as "${name}": try --template ${tpl === "streamer" ? "comic" : "streamer"} (or another from the genre's list)`);
+    if (tpl && b.theme?.template === tpl) issues.push(`same template "${tpl}" as "${name}": try --template ${tpl === "trailer" ? "streamer" : "trailer"} (or another from the genre's list)`);
   }
   for (const i of issues) log("WARN", `originality: ${i}`);
   if (issues.length && process.env.BRIEF_STRICT_ORIGINAL === "1") throw new Error(`originality check failed (BRIEF_STRICT_ORIGINAL=1): ${issues[0]}`);

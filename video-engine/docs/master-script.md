@@ -34,7 +34,7 @@ node ~/Desktop/Projects/latestvids/bin/video-maker --script script.md           
 ```markdown
 ---
 topic: Avengers: Doomsday          # required
-genre: movie                       # movie → marquee · series → binge · comparison → faceoff
+genre: movie                       # no template: line → the genre's first template the last 3 videos did not use (movie starts with trailer)
 # template: premiere               # or pick any template by name
 accent: "#c8872e"                  # main colour (optional)
 title: Avengers Doomsday Box Office: …        # long video title (A)

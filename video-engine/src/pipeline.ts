@@ -14,7 +14,7 @@ import { makeShort, trimShort, MAX_SHORT } from "./short.js";
 import { makeThumbnails } from "./thumbs.js";
 import { restyle } from "./category.js";
 import { makeStyle } from "./style.js";
-import { checkAnchors, checkOriginality } from "./script-checks.js";
+import { checkAnchors, checkOriginality, recentTemplates } from "./script-checks.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { soundDesign } from "./sounddesign.js";
@@ -22,7 +22,7 @@ import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
 import { beGentle, cleanLeftovers, safeWorkers, waitForRoom } from "./health.js";
-import { applyScript, bareDraft, fetchSceneLinks, loadScript, ScriptDoc, writeImageSheet } from "./script.js";
+import { applyScript, bareDraft, fetchSceneLinks, loadScript, ScriptDoc, scriptTemplate, writeImageSheet } from "./script.js";
 import { FFMPEG, PYTHON, expandHome, log, mediaDuration, py, rmrf, sh, slugify } from "./util.js";
 
 export interface Options {
@@ -77,6 +77,15 @@ export async function run(o: Options) {
       if (!m.topic) throw new Error(`${sf}: the front matter needs "topic: …"`);
       root = path.resolve(expandHome(o.out || path.dirname(sf)));
       fs.mkdirSync(root, { recursive: true });
+      // no "template:" in the script: take the genre's first template the last 3 videos did not use (fixed once chosen)
+      if (!m.template && !o.template) {
+        const prev = fs.existsSync(path.join(root, "brief.json")) ? JSON.parse(fs.readFileSync(path.join(root, "brief.json"), "utf-8")).theme?.template : undefined;
+        const pick = prev || scriptTemplate(m, recentTemplates(root));
+        if (pick) {
+          m.template = pick;
+          log("BRIEF", `template "${pick}" (genre ${m.genre || "?"}; the last videos used ${recentTemplates(root).join(", ") || "nothing yet"})`);
+        }
+      }
       st = new RunState(root, m.topic);
       const draftFile = path.join(root, "brief.draft.json");
       let draft: Brief;

@@ -287,7 +287,7 @@
   });
   const cvImgWrap = IMG.story ? h("div", "cv-img", cover) : null;
   const cvImg = cvImgWrap ? image("story", cvImgWrap, "") : null;
-  if (cvImgWrap) h("div", "cap", cvImgWrap, esc(B.sections[0].visual.lead.title));
+  if (cvImgWrap && B.sections[0].visual.lead) h("div", "cap", cvImgWrap, esc(B.sections[0].visual.lead.title));
 
   // in brief
   const inb = h("div", "inbrief", book);

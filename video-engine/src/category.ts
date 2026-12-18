@@ -13,7 +13,7 @@ export const CATEGORIES: Category[] = ["movie", "stock", "company", "person"];
 
 /** Templates built for each category (the picker rotates through them). */
 export const CATEGORY_TEMPLATES: Record<string, string[]> = {
-  movie: ["premiere", "streamer", "comic", "marquee"],
+  movie: ["premiere", "streamer", "comic", "marquee", "trailer", "cover", "keynote"],
   stock: ["broadcast", "trader", "arena"],
   company: ["dossier", "expo"],
   person: ["cover", "social"],

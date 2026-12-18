@@ -25,7 +25,7 @@ video-engine/template/
 |---|---|---|
 | news / general | workspace, newsroom, magazine, terminal, canvas, keynote, atlas, timeline, deck, aurora | the classic ten |
 | stock, index, currency, crypto (`stock`) | broadcast, trader, arena | live markets TV, trading desk, bull-vs-bear stadium |
-| movie, series, entertainment (`movie`) | premiere, streamer, comic, marquee | red carpet, streaming app, comic book |
+| movie, series, entertainment (`movie`) | premiere, streamer, comic, marquee, trailer, cover, keynote | red carpet, streaming app, comic book, film trailer (letterbox, countdown, chapter cards; its own layout, not a premiere skin), film-magazine cover, keynote stage |
 | company (`company`) | dossier, expo | investigation board, launch stage |
 | person, celebrity (`person`) | cover, social | magazine shoot, social feed |
 | Shorts / Reels (all) | `vertical` (shared engine) in the source template's skin | see below |

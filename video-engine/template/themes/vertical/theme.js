@@ -31,7 +31,8 @@
   };
   const mix = (a, b, p) => a.map((v, i) => Math.round(v + (b[i] - v) * p));
   const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-  const ACC = rgb(K.ACCENT);
+  // the trailer skin keeps its own gold instead of the brief accent (pink bars and bokeh broke the film look)
+  const ACC = rgb(B.theme && B.theme.skin === "trailer" ? "#f4c867" : K.ACCENT);
   let HI = ACC;
   for (let p = 0.05; p <= 0.8 && lum(HI) < 0.3; p += 0.05) HI = mix(ACC, [255, 255, 255], p);
   const rs = document.documentElement.style;
@@ -47,6 +48,7 @@
     terminal: "terminal", trader: "terminal",
     aurora: "glass", keynote: "glass", deck: "glass", workspace: "glass", expo: "glass", social: "glass", cover: "glass",
     atlas: "neon", premiere: "neon", streamer: "neon",
+    trailer: "trailer",
   };
   const SKIN = (B.theme && B.theme.skin && SKIN_OF[B.theme.skin]) || K.pick("skin", ["neon", "glass", "broadcast", "paper", "terminal"]);
   document.documentElement.classList.add("skin-" + SKIN);
@@ -115,7 +117,7 @@
   const redGlow = h("div", "vt-glow gr", bg);
   const bdLayer = h("div", "vt-bdl", stage);
   const floor = h("div", "vt-floor see-through qa-skip", stage);
-  K.particles(stage, { n: 26, kind: "bokeh", min: 8, max: 26, colors: [K.ACCENT, "#ffffff", css(HI)], period: 9, drift: 220, rise: 260, seed: "vt-bokeh" });
+  K.particles(stage, { n: 26, kind: "bokeh", min: 8, max: 26, colors: [css(ACC), "#ffffff", css(HI)], period: 9, drift: 220, rise: 260, seed: "vt-bokeh" });
   K.particles(stage, { n: 30, kind: "spark", min: 3, max: 7, colors: ["#ffffff", css(HI)], period: 5, drift: 120, rise: 420, seed: "vt-spark" });
   const shakeEl = h("div", "vt-shake", stage);
   const visLayer = h("div", "vt-visl", shakeEl);
@@ -912,12 +914,16 @@
       o.bursts.push([t + 0.12, box, v.tone], [t + 0.35, fr ? fr.el : box, "flat"]);
       react(t + 0.05, "wow", true);
       anim(redGlow, [{ opacity: 0 }, { opacity: 1 }], t, 0.4);
+      // a cued reveal is created after enter(): re-add the fade-out so it stays the later (winning) animation
+      if (glowOff != null) anim(redGlow, [{ opacity: 1 }, { opacity: 0 }], glowOff, 0.5, { fill: "forwards" });
     };
+    let glowOff = null;
     o.enter = (tV, tEnd, cued) => {
       if (fr) set(fr.el, { opacity: 0 }, 0);
       set(box, { opacity: 0 }, 0);
       if (!cued.has("twist")) o.reveal.twist(tV + 0.5);
-      anim(redGlow, [{ opacity: 1 }, { opacity: 0 }], tEnd - 0.2, 0.5, { fill: "forwards" });
+      glowOff = tEnd - 0.2;
+      anim(redGlow, [{ opacity: 1 }, { opacity: 0 }], glowOff, 0.5, { fill: "forwards" });
     };
     return o;
   };
@@ -1176,7 +1182,7 @@
     if (!el) return;
     const x = el.offsetLeft + el.offsetWidth / 2;
     const y = el.offsetTop + el.offsetHeight / 2;
-    const colors = tone === "down" ? ["#ff4d5e", "#ffffff", "#ffb020"] : tone === "up" ? ["#3ddc84", "#ffffff", "#ffd24d"] : [K.ACCENT, css(HI), "#ffd24d", "#ffffff"];
+    const colors = tone === "down" ? ["#ff4d5e", "#ffffff", "#ffb020"] : tone === "up" ? ["#3ddc84", "#ffffff", "#ffd24d"] : [css(ACC), css(HI), "#ffd24d", "#ffffff"];
     K.burst(stage, x, y, t, { n: 26, dist: 300, size: 16, colors, sound: false });
   };
   const wipes = [

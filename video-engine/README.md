@@ -89,6 +89,7 @@ Picked from the topic (and rotated daily) unless `--template` is given; colour f
 | deck | pastel stage with a phone app, swipe cards | card flies out of the phone into a sheet |
 | aurora | glass panels over drifting aurora light | card flips toward the camera |
 | premiere | movie | red-carpet cinema, marquee, trailer cold open, film strips |
+| trailer | movie | 2.39:1 letterbox film trailer: countdown leader, chapter cards, giant numerals, face slices, coming-soon end card (own layout) |
 | streamer | movie | streaming-app UI, episodes, cast row, "next episode" teasers |
 | comic | movie | comic-book panels, halftone, sound-effect bursts |
 | broadcast | stock | live markets TV, BREAKING stingers, ticker crawl, anchor desk |
@@ -102,7 +103,7 @@ Picked from the topic (and rotated daily) unless `--template` is given; colour f
 
 Category templates are picked for their category; the classic ten serve general topics. Every category template
 also has a 9:16 layout for Shorts and Reels.
-By default the automatic picker (all templates in `TEMPLATES`, narrowed by `BRIEF_TEMPLATES`) chooses from: the classic ten (workspace, newsroom, magazine, terminal, canvas, keynote, atlas, timeline, deck, aurora) for general, markets, politics and tech topics; premiere, streamer, comic and marquee for movies; broadcast, trader and arena for stocks; dossier and expo for companies; cover and social for people. `binge`, `faceoff` and `vertical` are not in any picker pool: use `--template`.
+By default the automatic picker (all templates in `TEMPLATES`, narrowed by `BRIEF_TEMPLATES`) chooses from: the classic ten (workspace, newsroom, magazine, terminal, canvas, keynote, atlas, timeline, deck, aurora) for general, markets, politics and tech topics; premiere, streamer, comic, marquee, trailer, cover and keynote for movies; broadcast, trader and arena for stocks; dossier and expo for companies; cover and social for people. `binge`, `faceoff` and `vertical` are not in any picker pool: use `--template`.
 New templates join the automatic picker through `BRIEF_TEMPLATES` (comma list) once you are happy with them;
 any template can always be chosen with `--template`.
 

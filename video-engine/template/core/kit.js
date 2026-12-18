@@ -987,11 +987,20 @@
       "RRR..........RRR",
       ".D............D.",
     ] },
+    // trailer: a small clapperboard held up between the ear tufts (striped arm open over the slate)
+    clapper: { dy: -4, rows: [
+      "...WWKKWWKKW....",
+      "....KKKKKKKK....",
+      "....KWWWWWWK....",
+      "....KKKKKKKK....",
+    ] },
   };
   const ACC_COLORS = {
     R: ["#e2384d", "#f0566a"],
     D: ["#8d1c2c", "#a3283a"],
     G: ["#2a2d38", "#3a3e4c"],
+    W: ["#f4f2ec", "#ffffff"],
+    K: ["#2b2e37", "#343843"],
   };
   function shapePixels(name, colors) {
     const out = [];
@@ -1749,7 +1758,7 @@
     if (l3) {
       const ring = h("div", "hk-ring", center);
       const story = B.sections.find((s) => s.kind === "story");
-      const srcs = [...new Set([story.visual.lead.source, ...story.visual.related.map((r) => r.source), ...B.sources])].slice(0, 12);
+      const srcs = [...new Set([...(story ? [story.visual.lead.source, ...story.visual.related.map((r) => r.source)] : []), ...B.sources])].filter(Boolean).slice(0, 12);
       const n = srcs.length;
       srcs.forEach((src, i) => {
         const a = (i / n) * Math.PI * 2 - Math.PI / 2;

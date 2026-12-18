@@ -59,7 +59,7 @@ nice -n 10 node bin/video-maker --script ~/Videos/<slug>/script.md              
 - Pictures: `images/1.jpg`, `images/2.jpg`… by the numbers in the script (links in `# IMAGES` are downloaded
   once). `images/IMAGES.md` lists every number, where it shows and whether it's ready. **Never move or rename
   the user's pictures.**
-- `genre: movie | series | comparison` picks the genre theme (marquee / binge / faceoff); see `genre-themes`.
+- `genre: movie | series | comparison` picks the template: each genre has a list (movie: trailer, streamer, comic, cover, premiere, marquee, keynote · series: binge, streamer, trailer, cover · comparison: faceoff, comic, trailer, cover) and a script without `template:` gets the first one the last 3 videos did not use. `template:` in the front matter or `--template` overrides it.
 - Edit the script and re-run the same command. Only what changed is redone.
 
 ## Resume: re-run the same command

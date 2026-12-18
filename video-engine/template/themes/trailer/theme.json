@@ -1,0 +1,19 @@
+{
+  "genre": "movie",
+  "about": "Movie news cut like a modern film trailer: 2.39:1 letterbox, full-bleed pictures with slow push-ins, hard cuts and light leaks, a countdown leader, trailer title cards, giant numerals, split-face cast slices, chapter cards and a coming-soon end card. The host sits small in the lower letterbox bar with a clapperboard.",
+  "labels": {},
+  "mascot": {
+    "acc": "clapper",
+    "accColors": {
+      "W": [
+        "#f4f2ec",
+        "#ffffff"
+      ],
+      "K": [
+        "#2b2e37",
+        "#343843"
+      ]
+    }
+  },
+  "frame": null
+}

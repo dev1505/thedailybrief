@@ -58,7 +58,13 @@ export interface ScriptDoc {
 }
 
 const KINDS = ["story", "trends", "market", "drivers", "watch", "coverage", "profile", "people", "numbers", "gallery", "twist"];
-const GENRE_TEMPLATE: Record<string, string> = { movie: "marquee", film: "marquee", series: "binge", "web series": "binge", show: "binge", comparison: "faceoff", versus: "faceoff", vs: "faceoff" };
+// each genre's templates in order of preference; a script without "template:" gets the first one its last few videos did not use
+const GENRE_TEMPLATES: Record<string, string[]> = {
+  movie: ["trailer", "streamer", "comic", "cover", "premiere", "marquee", "keynote"],
+  series: ["binge", "streamer", "trailer", "cover"],
+  comparison: ["faceoff", "comic", "trailer", "cover"],
+};
+const GENRE_ALIAS: Record<string, string> = { film: "movie", "web series": "series", show: "series", versus: "comparison", vs: "comparison" };
 const emptyPart = (): Part => ({ hook: [], intro: [], workspace: [], prep: [], board: [], sections: [], recap: [], outro: [], facts: [] });
 
 /* ---------------- parsing ---------------- */
@@ -304,9 +310,16 @@ function lines(prefix: string, arr: SLine[], slotOf: (n: string) => string, star
   return arr.map((s, i) => toLine(`${prefix}-${i + start}`, s, slotOf));
 }
 
-/** template for the script's genre (movie → marquee, series → binge, comparison → faceoff) or its explicit template */
-export function scriptTemplate(meta: Record<string, string>): string | undefined {
-  return meta.template || GENRE_TEMPLATE[(meta.genre || "").toLowerCase()];
+/**
+ * The script's explicit "template:", else the first template of its genre that none of the `recent` videos used
+ * (so a channel never posts two movie videos in the same look in a row). `recent` = templates of the last runs.
+ */
+export function scriptTemplate(meta: Record<string, string>, recent: string[] = []): string | undefined {
+  if (meta.template) return meta.template;
+  const g = (meta.genre || "").toLowerCase();
+  const pool = GENRE_TEMPLATES[GENRE_ALIAS[g] || g];
+  if (!pool) return undefined;
+  return pool.find((t) => !recent.includes(t)) || pool[0];
 }
 
 /** Apply one part of the script (long or short) onto a draft brief (research metadata, image slots, style). */
