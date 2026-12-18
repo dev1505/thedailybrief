@@ -205,7 +205,7 @@ const SCALE: Record<string, string> = { k: "thousand", m: "million", mn: "millio
  *  crore rupees", "96%" → "96 percent", "C+" → "C plus", "65mm" → "65 millimetre", "~what~" → "what". Display keeps digits. */
 export function spokenForm(text: string): string {
   let t = text.replace(/\*\*/g, "").replace(/~([^~\s]+)~/g, "$1");
-  t = t.replace(/([$₹€£])\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m|mn|b|bn|t|cr|l|thousand|million|billion|trillion|crore|lakh)?\b/gi, (_m, cur: string, num: string, sc?: string) => {
+  t = t.replace(/([$₹€£])\s?(\d[\d,]*(?:\.\d+)?)(?:\s?(k|m|mn|b|bn|t|cr|l|thousand|million|billion|trillion|crore|lakh)\b)?/gi, (_m, cur: string, num: string, sc?: string) => {
     const unit = sc ? SCALE[sc.toLowerCase()] || sc.toLowerCase() : "";
     const money = { $: "dollars", "₹": "rupees", "€": "euros", "£": "pounds" }[cur] || "";
     const n = unit ? half(num.replace(/,/g, "")) : num;
@@ -237,7 +237,7 @@ function toLine(id: string, s: SLine, slotOf: (n: string) => string): Line & { p
   const text = stretchDisplay(s.text);
   const out: Line & { pause?: number; stretch?: string[]; vs?: string[] } = { id, text };
   const spoken = spokenForm(s.text);
-  if (s.say) out.say = s.say;
+  if (s.say) out.say = spokenForm(s.say);
   else if (spoken !== text.replace(/\*\*/g, "")) out.say = spoken;
   if (s.mood) out.mood = s.mood;
   if (s.imgs.length) out.slot = s.imgs.length === 1 ? slotOf(s.imgs[0]) : s.imgs.map(slotOf);

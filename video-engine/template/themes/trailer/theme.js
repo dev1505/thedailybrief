@@ -174,7 +174,8 @@
     gate(el, a, b);
     anim(el, [{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }], a, 0.2);
   }
-  const subFor = (l, nextStart) => subtitle(l.tokens, l.start - 0.15, Math.min(nextStart - 0.06, l.end + 0.9));
+  // the next subtitle appears at its start - 0.15: this one is gone by then, so two never share the bar
+  const subFor = (l, nextStart) => subtitle(l.tokens, l.start - 0.15, Math.min(nextStart - 0.17, l.end + 0.9));
 
   /* ---------- picture shot: one or more pictures, hard cuts between them ---------- */
   function pictureShot(slots, a, b, o = {}) {

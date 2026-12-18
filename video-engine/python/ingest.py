@@ -145,6 +145,7 @@ def news(cfg) -> list:
 
 
 DEAD_HOSTS: set = set()
+_LAST_MEDIA = {"t": 0.0}
 
 
 def fetch(url: str, timeout=7) -> bytes:
@@ -153,14 +154,21 @@ def fetch(url: str, timeout=7) -> bytes:
     if host in DEAD_HOSTS:
         raise OSError("host unreachable earlier")
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "*/*"})
-    for i in range(3):
+    wiki = "wikimedia.org" in host
+    backoff = (5, 15, 30) if wiki else (4, 8)
+    for i in range(len(backoff) + 1):
+        if wiki:
+            # Wikimedia's image servers block bursts for well over 10 s ("robot policy" 429): pace every download
+            wait = 1.0 - (time.time() - _LAST_MEDIA["t"])
+            if wait > 0:
+                time.sleep(wait)
+            _LAST_MEDIA["t"] = time.time()
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read(15 * 1024 * 1024)
         except urllib.error.HTTPError as e:
-            # Wikimedia's image servers throttle bursts (429): wait and try again instead of losing the picture
-            if e.code in (429, 503) and i < 2:
-                time.sleep(4 * (i + 1))
+            if e.code in (429, 503) and i < len(backoff):
+                time.sleep(backoff[i])
                 continue
             raise
         except (urllib.error.URLError, TimeoutError, ConnectionError):

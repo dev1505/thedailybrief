@@ -10,6 +10,7 @@ stdout: {"ok": bool, "lines": n, "flagged": [{"id", "wer", "missing", "extra"}],
 import difflib
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,8 +23,31 @@ import voice_worker as vw  # noqa: E402
 LIMIT = float(os.environ.get("BRIEF_VOICE_WER", "0.15"))
 
 
+# unit words the voice adds or Whisper writes as a symbol ("$72M" said "72 million dollars", heard "$72 million"):
+# they say nothing about a dropped or doubled word, so neither side counts them
+UNITS = {"dollar", "dollars", "percent", "rupee", "rupees", "rs", "inr", "usd"}
+
+
+def tidy(text):
+    """Whisper splits numbers and abbreviations ("131 .5", "4 ,000", "16 %", "U .S.", "Spider -Man"): glue them back."""
+    text = re.sub(r"(\d) (?=[.,]\d)", r"\1", text)
+    text = re.sub(r"(\d) %", r"\1%", text)
+    text = re.sub(r"\b([A-Za-z]) \.(?=[A-Za-z]\.)", r"\1.", text)
+    return re.sub(r"(\w) -(?=\w)", r"\1-", text)
+
+
 def words(seq):
-    return [vw.norm(x) for x in " ".join(seq).replace("-", " ").split() if vw.norm(x)]
+    out = []
+    for x in " ".join(seq).replace("-", " ").split():
+        w = vw.norm(x)
+        if w and w not in UNITS:
+            out.append(w)
+    return out
+
+
+def same_when_joined(a, b):
+    """'walk ups' vs 'walkups', 'l o l' vs 'lol', 'up front' vs 'upfront': the same speech, written differently."""
+    return "".join(a) == "".join(b)
 
 
 def main():
@@ -40,15 +64,18 @@ def main():
         a = vw.resample(a, sr)
         heard = vw.heard_words(a)
         script = words(vw.spell(t) for t in ln["text"].split())
-        ear = words(vw.spell(w["text"]) for w in heard)
+        ear = words(vw.spell(t) for t in tidy(" ".join(w["text"] for w in heard)).split())
         sm = difflib.SequenceMatcher(None, script, ear, autojunk=False)
         missing, extra = [], []
-        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        ops = sm.get_opcodes()
+        for tag, i1, i2, j1, j2 in ops:
+            if tag == "replace" and same_when_joined(script[i1:i2], ear[j1:j2]):
+                continue
             if tag in ("delete", "replace") and (tag == "delete" or (i2 - i1) > (j2 - j1)):
                 missing += script[i1:i2]
             if tag == "insert":
                 extra += ear[j1:j2]
-        same = sum(i2 - i1 for tag, i1, i2, _, _ in sm.get_opcodes() if tag == "equal")
+        same = sum(i2 - i1 for tag, i1, i2, j1, j2 in ops if tag == "equal" or (tag == "replace" and same_when_joined(script[i1:i2], ear[j1:j2])))
         wer = round(1 - same / max(len(script), 1), 3) if script else 0.0
         # a word said twice in a row that the script says once ("the the")
         rep = [ear[k] for k in range(1, len(ear)) if ear[k] == ear[k - 1] and not any(script[i] == script[i - 1] == ear[k] for i in range(1, len(script)))]
