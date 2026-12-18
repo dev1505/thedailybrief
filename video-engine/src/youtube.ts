@@ -37,7 +37,7 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[], voice?: s
   const chapters = [
     { t: ts(0), label: t.intro },
     { t: ts(B.board.start), label: t.overview },
-    ...b.sections.map((s, i) => ({ t: ts(B[`sec-${i}`].start), label: `${s.label}: ${s.title.text.replace(/\*\*/g, "").slice(0, 60)}` })),
+    ...b.sections.map((s, i) => ({ t: ts(B[`sec-${i}`].start), label: chapterLabel(s.label, s.title.text) })),
     { t: ts(B.recap.start), label: t.recap },
   ];
 
@@ -72,23 +72,28 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[], voice?: s
     .map((x) => "#" + x.replace(/[^\p{L}\p{N}]/gu, ""))
     .filter((x) => x.length > 1)
     .join(" ");
-  const description = [
-    b.description,
-    "",
-    `${t.inside}:`,
-    ...chapters.map((c) => `${c.t} ${c.label}`),
-    "",
-    `${t.sources}:`,
-    ...(b.refs || []).map((r) => `• ${r.source}: ${r.title}\n  ${r.url}`),
-    ...(credits.length ? ["", `${t.images}:`, ...credits.map((c) => `• ${c.replace(/^[\w-]+: /, "")}`)] : []),
-    ...(voice ? [voice] : []),
-    "",
-    t.more,
-    "",
-    hashtags,
-  ]
-    .join("\n")
-    .slice(0, 4900);
+  const sources = b.refs?.length ? b.refs.map((r) => `• ${r.source}: ${r.title}\n  ${r.url}`) : b.sources?.length ? [b.sources.join(", ")] : [];
+  const build = (withSources: boolean) =>
+    [
+      b.description,
+      "",
+      `${t.inside}:`,
+      ...chapters.map((c) => `${c.t} ${c.label}`),
+      ...(withSources && sources.length ? ["", `${t.sources}:`, ...sources] : []),
+      ...creditBlock(credits, t.images),
+      ...(voice ? [voice] : []),
+      "",
+      t.more,
+      "",
+      hashtags,
+    ].join("\n");
+  // YouTube allows 5000 characters. Licence credits and hashtags must never be cut: drop the source list first
+  let description = build(true);
+  if (description.length > 4900) description = build(false);
+  if (description.length > 4900) {
+    needs.push(`DESCRIPTION: ${description.length} characters, over YouTube's 5000 with the picture credits; use fewer pictures or shorten the description`);
+    description = description.slice(0, 4990);
+  }
 
   return { title, description, tags, chapters, categoryId: "25", defaultLanguage: lang, madeForKids: false, thumbnail: "thumbnail.jpg", needs, titleVariants: b.titleVariants, pinnedComment: b.engage?.question };
 }
@@ -111,11 +116,27 @@ function shortMeta(b: Brief, tl: Timeline, credits: string[], voice?: string | n
     ...(full ? ["", `▶ Full story: "${full}" on the channel`] : []),
     "",
     ...(b.refs || []).slice(0, 3).map((r) => `• ${r.source}: ${r.title}`),
-    ...(credits.length ? ["", "Image credits:", ...credits.map((c) => `• ${c.replace(/^[\w-]+: /, "")}`)] : []),
+    ...creditBlock(credits, "Image credits"),
     ...(voice ? [voice] : []),
   ]
     .join("\n")
     .slice(0, b.format === "reel" ? 2150 : 4900);
   if (tl.duration > 90) needs.push(`LENGTH: ${Math.round(tl.duration)}s is over 90s`);
   return { title, description, tags, chapters: [], categoryId: "25", defaultLanguage: b.lang || "en", madeForKids: false, thumbnail: "thumbnail.jpg", needs, pinnedComment: b.engage?.question };
+}
+
+/** "Before you book" + "1. Before you book: the extra-scene rule" → "Before you book: the extra-scene rule" (no doubled words). */
+function chapterLabel(label: string, title: string): string {
+  const tt = title.replace(/\*\*/g, "").replace(/^\s*\d+[.)]\s*/, "").trim();
+  const full = tt.toLowerCase().startsWith(label.toLowerCase()) ? tt : `${label}: ${tt}`;
+  return full.length > 70 ? full.slice(0, 69).replace(/\s+\S*$/, "") + "…" : full;
+}
+
+/** Credit lines; when every picture came from Wikimedia Commons, say so once in the heading instead of on each line. */
+function creditBlock(credits: string[], heading: string): string[] {
+  if (!credits.length) return [];
+  const VIA = ", via Wikimedia Commons";
+  const lines = credits.map((c) => c.replace(/^[\w-]+: /, ""));
+  const allCommons = lines.every((l) => l.endsWith(VIA));
+  return ["", allCommons ? `${heading} (all via Wikimedia Commons):` : `${heading}:`, ...lines.map((l) => `• ${allCommons ? l.slice(0, -VIA.length) : l}`)];
 }

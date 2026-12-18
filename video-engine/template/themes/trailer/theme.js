@@ -157,6 +157,9 @@
   function landWords(spans, toks, o = {}) {
     spans.forEach((sp, i) => {
       const tk = toks[i];
+      // grow from the left edge: the word before is already on screen, the word after is not yet, so the landing
+      // overshoot only ever spills into empty space (from the centre it covered the gap: "IN CHINA" read "INCHINA")
+      sp.style.transformOrigin = "0 60%";
       anim(sp, [{ opacity: 0, scale: o.from ?? 1.12, filter: `blur(${o.blur ?? 10}px)`, translate: "0 12px" }, { opacity: 1, scale: 1, filter: "blur(0px)", translate: "0 0" }], Math.max(o.min ?? 0, tk.s - 0.06), o.dur ?? 0.3, { ease: "out" });
     });
   }
@@ -341,7 +344,7 @@
     K.fit(t, { maxW: 1500, maxH: 300, max: 124, min: 48 });
     anim(k, [{ opacity: 0, letterSpacing: "1.1em" }, { opacity: 1, letterSpacing: "0.6em" }], a + 0.15, 0.7);
     anim(rule, [{ scale: "0 1" }, { scale: "1 1" }], a + 0.3, 0.7, { ease: "inOut" });
-    landWords(spans, toks, { from: 1.25, blur: 14, dur: 0.4, min: a + 0.3 });
+    landWords(spans, toks, { from: 1.15, blur: 14, dur: 0.4, min: a + 0.3 });
     if (toks[0]) cue(toks[0].s - 0.03, "boom", 0.45);
     return el;
   }
