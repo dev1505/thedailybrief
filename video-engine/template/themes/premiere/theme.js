@@ -2032,7 +2032,10 @@
       if (l1) {
         const gs = capChunks(l1, { max: 20, words: 4 });
         const pl = picsFor(l1, pics);
-        gs.forEach((g, k) => hk2.cuts.push({ shot: pl.length ? shot(pl[k % pl.length]) : null, cap: g }));
+        // "[vs: A | B]" on the first line: the split screen IS the hook (two famous faces in the first second)
+        const b1 = briefLine(l1);
+        if (b1?.vs && lineSlots(l1).length >= 2) hk2.vs = { slots: lineSlots(l1), names: [].concat(b1.vs) };
+        gs.forEach((g, k) => hk2.cuts.push({ shot: !hk2.vs && pl.length ? shot(pl[k % pl.length]) : null, cap: g }));
       }
       if (l2) {
         const f1 = (B.facts || [])[1];
@@ -2049,7 +2052,12 @@
         }
         hk2.num = { shot: sh, numEl, labEl, dimEl, f1, caps: capChunks(l2, { max: 20 }), line: l2 };
       }
-      if (l3) hk2.l3 = { caps: capChunks(l3, { max: 20, title: true }), line: l3 };
+      if (l3) {
+        // the open-loop line gets its own picture too (an empty stage here is where people swipe away)
+        const own3 = lineSlots(l3);
+        const sh3 = own3.length ? shot(own3[0]) : pics.length ? shot(pics[(hk2.cuts.length + 2) % pics.length]) : null;
+        hk2.l3 = { caps: capChunks(l3, { max: 20, title: true }), line: l3, shot: sh3 };
+      }
     }
 
     /* ---------- beats ---------- */
@@ -2176,6 +2184,10 @@
 
     // picture screens over the region for lines that name pictures
     beats.forEach((bt) => linePhotos(region, bt.lines, bt.E));
+    if (hk2.vs) {
+      const [, hl2] = HB.lines;
+      K.versusScreen(region, hk2.vs.slots, 0, Math.max(1, hl2 ? hl2.start - 0.2 : HB.end - 0.2), { names: hk2.vs.names });
+    }
     /* ---------- outro: end card with marquee buttons ---------- */
     const OB = T("outro");
     let endShot = null;
@@ -2341,6 +2353,7 @@
       }
       if (hk2.l3) {
         const a = l3.start - 0.15;
+        if (hk2.l3.shot) showShot(hk2.l3.shot, a, HB.end - 0.1, 2);
         vFlash(a, 0.7, 0.25);
         cue(a, "boom", 0.9);
         showCaps(hk2.l3.caps, HB.end - 0.1);
