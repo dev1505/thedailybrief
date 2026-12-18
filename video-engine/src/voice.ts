@@ -142,16 +142,17 @@ export interface VoiceOpts {
 
 /**
  * English voices the owner shortlisted (Dec 2026, by ear). `--voice-en <name>` picks engine + voice in one go.
- * jean (Kyutai Pocket TTS, local, CC BY 4.0) is the channel voice: "most natural, proper breaks and pauses".
+ * ava (edge, Multilingual) is the channel voice since Dec 18 2026 ("most natural out of all", andrew runner-up). edge is
+ * Microsoft's unofficial read-aloud service, so a failed edge run is re-voiced with local jean (Pocket TTS, CC BY 4.0).
  */
 export const EN_VOICES: Record<string, { provider: string; voice: string; note: string }> = {
-  jean: { provider: "pocket", voice: "jean", note: "Pocket TTS, local: the channel voice" },
+  jean: { provider: "pocket", voice: "jean", note: "Pocket TTS, local: the fallback when edge fails" },
   marius: { provider: "pocket", voice: "marius", note: "Pocket TTS, local" },
   af_heart: { provider: "kokoro", voice: "af_heart", note: "Kokoro, local, female" },
   heart: { provider: "kokoro", voice: "af_heart", note: "Kokoro, local, female" },
   ryan: { provider: "edge", voice: "en-GB-RyanNeural", note: "edge, British" },
   andrew: { provider: "edge", voice: "en-US-AndrewMultilingualNeural", note: "edge (the old default)" },
-  ava: { provider: "edge", voice: "en-US-AvaMultilingualNeural", note: "edge, female" },
+  ava: { provider: "edge", voice: "en-US-AvaMultilingualNeural", note: "edge, female: the channel voice" },
   christopher: { provider: "edge", voice: "en-US-ChristopherNeural", note: "edge" },
 };
 const LOCAL_VOICE_DIR = process.env.BRIEF_VOICE_DIR || path.join(process.env.HOME || "", ".local", "share", "daily-brief", "english-voice");
@@ -163,7 +164,8 @@ export function localVoiceReady(): boolean {
 /** Engine + voice for a language. TTS_PROVIDER / TTS_PROVIDER_HI force an engine. */
 export function resolveVoice(lang: string, asked?: string): { provider: string; voice: string } {
   if (lang === "hi") return { provider: providerFor("hi"), voice: asked || "hi-IN-MadhurNeural" };
-  const name = (asked || "jean").trim();
+  // the channel voice: Ava (owner's pick by ear, Dec 18 2026); BRIEF_VOICE_EN changes it for every run
+  const name = (asked || process.env.BRIEF_VOICE_EN || "ava").trim();
   const known = EN_VOICES[name.toLowerCase()];
   let r = known ? { provider: known.provider, voice: known.voice } : { provider: /Neural$/.test(name) ? "edge" : "pocket", voice: name };
   if (process.env.TTS_PROVIDER) r = { provider: process.env.TTS_PROVIDER, voice: process.env.TTS_PROVIDER === r.provider ? r.voice : process.env.TTS_PROVIDER === "edge" ? EN_VOICES.andrew.voice : process.env.TTS_PROVIDER === "kokoro" ? "af_heart" : "jean" };
@@ -236,6 +238,12 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
       out = py("tts.py", payload, 30 * 60 * 1000);
     } catch (e) {
       // a local voice that fails redoes the WHOLE edition with edge (never two voices in one video)
+      // edge (Ava, Andrew…) is Microsoft's unofficial read-aloud service and can stop working any day: redo the whole
+      // edition with the local jean voice when it is installed
+      if (provider === "edge" && o.lang !== "hi" && localVoiceReady() && !process.env.TTS_PROVIDER) {
+        log("WARN", `edge voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with local jean instead`);
+        return synthesize(brief, lines, outDir, { ...o, provider: "pocket", voice: "jean" });
+      }
       if (provider !== "pocket" && provider !== "kokoro") throw e;
       log("WARN", `${provider} voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with edge Andrew instead`);
       return synthesize(brief, lines, outDir, { ...o, provider: "edge", voice: EN_VOICES.andrew.voice });

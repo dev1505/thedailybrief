@@ -52,13 +52,15 @@ like that. Meta/label lines ("Next: rapid fire", "Released: …") become natural
   (`cue: "twist"`), `tease` (`cue: "next"`, "Up next…"), `cta` (outro). A line can force one with `mood`.
 - **Prosody per mood** (`MOODS`): rate %, pitch Hz on top of the edition's base rate. Hook slower and lower,
   twist slowest, teasers/CTA brighter. Tune here.
-- **Base voice + rate per language** (`VOICE_PROFILES`): en = **`jean`** (Kyutai Pocket TTS, local) 0% long /
+- **Base voice + rate per language** (`VOICE_PROFILES`): en = **`ava`** (edge Multilingual; local **`jean`** is the fallback) 0% long /
   +3% short (local voices get a further base of `BRIEF_TTS_RATE`, default `-3%`: jean is ~195 wpm natural);
   hi = `hi-IN-MadhurNeural` +2% long / +8% short. Shorts land ~170–180 words/min, long ~150–160.
   CLI overrides: `--voice-en/--voice-hi`, `--rate-en/--rate-hi/--rate-en-short/--rate-hi-short`.
 - **English voices** (`EN_VOICES` in `src/voice.ts`, owner's listening round, Dec 2026):
-  `jean` (default, "most natural with proper breaks, continuity and pauses"), `ryan` (edge en-GB, "good British
-  accent"), `andrew` / `ava` (edge Multilingual), `christopher` (edge), `af_heart` (Kokoro, "more on the AI side").
+  `ava` (default since Dec 18 2026: "most natural out of all" after even pauses for every voice), `andrew` (edge,
+  "proper", runner-up), `jean` (Pocket TTS, local: the fallback), `ryan` (edge en-GB), `christopher` (edge),
+  `af_heart` (Kokoro, "more on the AI side"). edge is Microsoft's unofficial read-aloud service: if it fails,
+  the whole edition is re-voiced with local jean (when installed), never two voices in one video.
   `--voice-en <name>` or `BRIEF_VOICE_EN`. A full edge name (`en-US-…Neural`) also works.
   Without the local install, jean/af_heart fall back to edge Andrew with a WARN line; if the local worker fails
   mid-run, the whole edition is re-voiced with Andrew (one voice per video, never mixed).

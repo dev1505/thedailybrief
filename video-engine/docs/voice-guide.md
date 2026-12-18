@@ -3,7 +3,7 @@
 This guide takes a script you wrote to a finished narration you have listened to. Every command runs from the project
 folder (`~/Desktop/Projects/latestvids`). How the voice works inside: `.claude/skills/video-audio/SKILL.md`.
 
-## 0. Once per computer: install the voice
+## 0. Once per computer: install the backup voice
 
 ```bash
 ./setup-english-voice.sh
@@ -12,7 +12,8 @@ folder (`~/Desktop/Projects/latestvids`). How the voice works inside: `.claude/s
 This installs the local voice (Pocket TTS "jean", plus the Kokoro voices) into `~/.local/share/daily-brief/english-voice`.
 It needs about 2 GB of disk and no sudo, and it speaks a test line into `/tmp/english-voice-test.wav`.
 
-Without it, videos still work, but they use the cloud voice Andrew; the log prints a WARN line when that happens.
+The channel voice is **Ava** (Microsoft edge, online, nothing to install). edge is an unofficial service that can stop
+working; when it fails, the video is re-voiced with this local jean voice. Without the install, a failed edge run stops.
 
 ## 1. Write the script so it sounds right
 
@@ -58,7 +59,7 @@ Edit `script.md` and run the same command. Only the lines you changed are spoken
 | A word is said wrong | `[say: …]` on that line, spelled the way it should sound |
 | A sentence runs into the next | end it with `.` or `…`, or add `[pause 0.6]` |
 | The whole Short is too fast or slow | `--rate-en-short -5%` (slower) or `+5%` (faster); the long video uses `--rate-en` |
-| You want another voice | `--voice-en ryan` (or `andrew`, `ava`, `christopher`, `af_heart`); jean is the default |
+| You want another voice | `--voice-en andrew` (or `jean`, `ryan`, `christopher`, `af_heart`); ava is the default, local jean the fallback if edge fails |
 | Pauses feel too long or short overall | the numbers are in `PAUSES` in `video-engine/python/tts.py` |
 
 ## 4. Compare voices on the same video
