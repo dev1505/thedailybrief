@@ -116,6 +116,16 @@ The mascot's own reactions (pop, chime, blip, morph) come from the page and are 
 - Speed: natural pace is slow; `INDUS_TEMPO` (default 1.15, ffmpeg atempo) × the director's mood rate.
   The owner listened at 1.2×, so 1.15–1.25 is the range.
 
+### 1b. Pauses and drawn-out words (from the master script)
+- `[pause 0.8]` at the end of a line → `line.pause` (seconds). `src/schedule.ts` holds that much silence after
+  the line (on the last line it extends the ending). Use it for the beat before a reveal.
+- `~what~` → the caption shows "whaaaat" (`line.text`), the spoken text stays "what", and `line.stretch =
+  ["what"]`. In `src/voice.ts → stretchWords` that word is cut out of the clip by its word timestamps and
+  slowed with ffmpeg `atempo` (≈0.45× speed, a little louder) into `<id>.stretch-<word>.wav`, and the later word
+  times are shifted so captions stay in sync. On screen `K.stretchFx` stretches the word (scale 1.22×0.92) for
+  as long as it's spoken. Once or twice per video.
+- The voice cache is saved after each batch of 6 groups, so a crash mid-voice loses at most one batch.
+
 ## Changing the TTS library
 
 Add a provider in `python/tts.py`:

@@ -96,7 +96,7 @@ export function parseScript(src: string): ScriptDoc {
   const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
   if (fm) {
     for (const ln of fm[1].split("\n")) {
-      const m = ln.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*(?:#.*)?$/);
+      const m = ln.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*(?:\s#(?:\s.*)?)?$/);
       if (m) doc.meta[m[1].toLowerCase().replace(/-/g, "_")] = m[2].replace(/^["']|["']$/g, "");
     }
     body = body.slice(fm[0].length);

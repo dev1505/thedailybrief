@@ -25,12 +25,28 @@ video-engine/template/
 |---|---|---|
 | news / general | workspace, newsroom, magazine, terminal, canvas, keynote, atlas, timeline, deck, aurora | the classic ten |
 | stock, index, currency, crypto (`stock`) | broadcast, trader, arena | live markets TV, trading desk, bull-vs-bear stadium |
-| movie, series, entertainment (`movie`) | premiere, streamer, comic | red carpet, streaming app, comic book |
+| movie, series, entertainment (`movie`) | premiere, streamer, comic, marquee | red carpet, streaming app, comic book |
 | company (`company`) | dossier, expo | investigation board, launch stage |
 | person, celebrity (`person`) | cover, social | magazine shoot, social feed |
 | Shorts / Reels (all) | `vertical` (shared engine) in the source template's skin | see below |
 
+**Genre themes** (skins over a base template, no own JS; see the `genre-themes` skill to make one):
+`marquee` (movie), `binge` (web series), `faceoff` (comparisons, split screens), all over `premiere`. A master
+script's `genre:` picks them.
+
 `BRIEF_TEMPLATES=a,b,c` limits the automatic picker (e.g. to the ones you've signed off).
+
+## Picture screens (as many pictures as possible)
+
+- `K.photoScreen(parent, slots, a, b, {frame, back})`: full-screen picture(s) from time a to b, shown whole
+  over a blurred copy. Each screen uses the next of 11 entry effects (`K.PS_EFFECTS`: zoom, iris, slide, drop,
+  shutter, punch, flip, wipe, rise, blinds, slideBack), then a slow Ken Burns. Two or more slots cross-fade.
+  `back: true` puts it dimmed *behind* the cards (used on number lines, so numbers stay readable).
+  Every first keyframe sets `opacity` (a missing opacity left pictures invisible once).
+- `K.versusScreen(parent, slots, a, b, {names})`: split screen, two halves slide in, name tags, a VS badge slams
+  in (pop + whoosh). Stacked top/bottom in 9:16. Falls back to photoScreen with fewer than 2 pictures.
+- premiere's `linePhotos` calls them for every brief line that has `slot` (from `[3]` in the master script),
+  `vs` (from `[vs: A | B]`), and puts `stat-` cued lines in the background.
 
 ## Same template, different video (variation)
 

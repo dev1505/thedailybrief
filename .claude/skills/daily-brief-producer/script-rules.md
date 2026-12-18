@@ -15,6 +15,10 @@ Every script (long, Short, Reel; English and Hindi) is checked against this list
 - Good material: a number they haven't seen, a behind-the-scenes fact, a comparison that surprises, what it
   means for *them* (price, date, where to watch, whether to wait), and what happens next.
 - Every line must pass the "so what?" test. If the viewer could shrug, cut it or add the consequence.
+- **Always show the popular faces, even when the news is about someone new.** People search for, stop for and
+  click on faces they already know: the lead star, the classic character, the franchise icon. A story about a new
+  cast member still opens on (or quickly shows) the famous face it connects to: "Downey is back, and this new face
+  is the reason". Say only the new fact about them, never their life story.
 
 ## 2. Talk like a friend, not a newsreader
 - Banned words, because normal people don't use them or they mean nothing: outlets, headlines, coverage,
@@ -43,6 +47,11 @@ Every script (long, Short, Reel; English and Hindi) is checked against this list
   Examples: "Three hours of sand. Bring water." / "Paul Atreides has had a rough week. Again."
 - Twist near the end: the most surprising fact is saved for the last third.
 - No filler transitions ("moving on", "now let's talk about", "next up").
+- **A picture for every line.** Every spoken line has its own picture number (`[3]`) in the master script. A
+  Short needs **5–10+ different pictures** (and a long video 15+), each with a different entry effect
+  (automatic). Comparisons get a split screen: `[8, 9] [vs: A | B]`. Pictures are shown whole, never cut.
+- **Sound tricks, sparingly:** one `~stretched~` word per video ("whaaaat", the caption and the voice both draw
+  it out) and a `[pause 0.6–1.0]` before the big reveal. More than that gets annoying.
 
 ## 5. Ending: earn the like, the comment and the follow
 - Last story line: the payoff of the opening loop.
@@ -70,3 +79,5 @@ Every script (long, Short, Reel; English and Hindi) is checked against this list
 - [ ] Does line 1 make you want line 2?
 - [ ] Is the opening question answered at the end?
 - [ ] Is there a reason to follow that isn't "subscribe"?
+- [ ] Is the famous face on screen in the first 3 seconds?
+- [ ] Does every line have a picture number, and does the Short use at least 5 different pictures?

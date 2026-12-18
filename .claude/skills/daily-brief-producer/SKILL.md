@@ -1,6 +1,6 @@
 ---
 name: daily-brief-producer
-description: Produce a Daily Brief video end to end (topic → research → script → pictures → voice → video → upload kit) in English and Hindi, as long video, YouTube Short and Reel. Use when asked to make, render, re-render, fix or check a Daily Brief video, pick today's topic, or watch the video-maker pipeline. Written for a small watcher model (e.g. claude-haiku) or any agent.
+description: Produce a Daily Brief video end to end (topic or master script.md → research → script → pictures → voice → video → upload kit) as long video, YouTube Short and Reel. Use when asked to make, render, re-render, resume, fix or check a Daily Brief video, write or run a master script, pick today's topic, or watch the video-maker pipeline. Also holds the every-session rules (check PC health, commit and push after every piece of work). Written for a small watcher model (e.g. claude-haiku) or any agent.
 ---
 
 # Daily Brief producer (watcher runbook)
@@ -8,16 +8,69 @@ description: Produce a Daily Brief video end to end (topic → research → scri
 You drive `bin/video-maker` and react to two files it writes. You never edit engine code here; for voice
 changes see the `video-audio` skill, for looks see `video-templates`.
 
-Repo root: the folder that contains `bin/video-maker`. Runs land in `~/Videos/<topic>-<date>/`.
+Repo root: the folder that contains `bin/video-maker`. Runs land in `~/Videos/<topic>-<date>/` (or next to the
+master script).
+
+## Every session (always, no exceptions)
+
+**A. Check the PC first.** This PC (i7-12700T, 20 threads, ~30 GB RAM, no GPU) freezes and restarts under heavy
+load. Before starting anything heavy, and again after any crash or restart:
+```bash
+uptime; free -g | head -2                                  # load should be < 12, "available" > 4 GB
+pgrep -af "brief-chrome|video-maker|tts.py" | grep -v pgrep # leftovers from a crashed run?
+node bin/video-maker status ~/Videos/<run>                 # what stopped where, and the command to continue
+```
+- One heavy job at a time: one render, one TTS model or one browser session. Never two renders.
+- Run heavy commands with `nice -n 10`. The pipeline lowers its own priority and cleans orphaned headless
+  Chromes and old `/tmp/brief-*` folders on start (`src/health.ts`). It also waits before the check and render
+  stages while RAM or CPU is short, and lowers `--workers` when memory is short.
+- `--workers 2` is the default; use `--workers 1` when the PC is busy.
+- Long commands go in the background with a log file (`> /tmp/run.log 2>&1`), so a frozen terminal doesn't lose the run.
+
+**B. Commit and push after every piece of work.** Every change to the engine, templates, skills or docs is
+committed and pushed as soon as it works, so progress is tracked and nothing is lost in a restart:
+```bash
+git status --short                      # look first: never commit .env, keys, tokens, settings.local.json
+git add <the files you changed>         # by name, not "git add -A"
+git commit -m "<what changed and why>"  # end with the attribution trailer the session asks for
+git push origin main
+```
+- Rendered videos, `~/Videos/…` runs, models and `.venv` are not committed.
+- If the push fails (offline, auth), say so to the user. Don't skip it silently.
+
+Hindi editions are paused (owner's call, Dec 2026): runs make English only; `--hindi` turns Hindi back on.
 
 ## 0. Before the first run of the day
 
 ```bash
 node bin/video-maker doctor          # ffmpeg, chromium, python packages, news + market sources
-free -h                              # need ~2 GB free; close heavy apps if less
 ```
-This laptop: 4 cores, ~7.6 GB RAM visible to WSL, no GPU. Never start two renders at once, and keep `--workers 2`
-(3 at most) — more Chrome workers can exhaust RAM and freeze the terminal.
+
+## Master script: the preferred way (one file makes the long video and the Short)
+
+The user (or you) writes `script.md`: words, numbers on screen, comparisons and a picture number for every line.
+The full format and a worked example are in `video-engine/docs/master-script.md`; the empty starter is
+`video-engine/docs/script-template.md`.
+```bash
+mkdir -p ~/Videos/<slug> && cp video-engine/docs/script-template.md ~/Videos/<slug>/script.md   # write it
+nice -n 10 node bin/video-maker --script ~/Videos/<slug>/script.md --preview-only    # fast check, no frames
+nice -n 10 node bin/video-maker --script ~/Videos/<slug>/script.md                   # long + Short
+```
+- Pictures: `images/1.jpg`, `images/2.jpg`… by the numbers in the script (links in `# IMAGES` are downloaded
+  once). `images/IMAGES.md` lists every number, where it shows and whether it's ready. **Never move or rename
+  the user's pictures.**
+- `genre: movie | series | comparison` picks the genre theme (marquee / binge / faceoff); see `genre-themes`.
+- Edit the script and re-run the same command. Only what changed is redone.
+
+## Resume: re-run the same command
+
+Every run picks up where it stopped (crash, restart, Ctrl-C, killed):
+- voice lines are cached per batch;
+- the layout check, audio mix and thumbnails are skipped when nothing they depend on changed (`<edition>/.resume/*.json`);
+- frames are rendered in 10-second chunks (`<edition>/.resume/frames-*/chunk_NNNN.mp4`), and finished chunks are kept.
+
+`node bin/video-maker status <run>` prints RUNNING / STOPPED (crash/restart) / DONE, the stage, the finished
+videos, open needs and the exact command to continue. To force a stage again, delete its `.resume/<stage>.json`.
 
 ## 1. Pick the topic
 
@@ -121,6 +174,8 @@ Do not upload anything yourself unless the user asked you to and gave access.
 | `tts failed … 1006/1007` | the free voice service rate-limited: wait 1–2 min, re-run (finished paragraphs are cached) |
 | `spawn … chrome ENOENT` | set `CHROME_BIN=/usr/bin/chromium` (auto-detected normally) |
 | render very slow / RAM < 1 GB | `--workers 1`, close other apps |
+| PC froze or restarted mid-run | after reboot: `status <run>`, check `pgrep -af brief-chrome`, then re-run the same command (it resumes) |
+| `HEALTH … waiting for the PC to settle` | something else is using RAM/CPU; it waits up to 10 min, then continues. Close heavy apps |
 | Short longer than target | it auto-drops beats; if it still fails, shorten lines in `brief.short.json` |
 | Hindi voice mispronounces a name/word (Indus voice) | add `{"Word": "देवनागरी spelling"}` to `<run>/pronounce.json`, re-render that edition |
 | Hindi line reads oddly | edit `brief.hi.json` text (Hinglish, shorter, commas), re-render that edition only |
