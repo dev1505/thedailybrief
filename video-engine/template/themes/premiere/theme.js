@@ -29,18 +29,42 @@
   const saysNum = (l, big) => { const d = (String(big).match(/\d+(\.\d+)?/) || [""])[0]; return !!d && lineText(l).replace(/,/g, "").includes(d); };
   /** picture screens for every narration line that names pictures (line.slot): each line's photos take the whole
    *  visual box while it is spoken (K.photoScreen: shown whole, animated, cross-faded) */
-  function linePhotos(box, lines, endT) {
+  function linePhotos(box, lines, endT, startT = null) {
+    // Viewers lost the thread when the screen ping-ponged scene → photo → scene → photo every second. So:
+    //  1. a picture that would show for under MIN joins the picture before it (one layer, no extra cut);
+    //  2. between two pictures the scene never flashes back for under GAP: the next picture enters over this one;
+    //  3. a section opens on its own scene for OPEN s (a clear new chapter, not a 0.1 s flash between two photos);
+    //  4. anything still under 1 s is skipped.
+    const MIN = 1.8;
+    const GAP = 1.4;
+    const OPEN = 1.2;
+    const wins = [];
     lines.forEach((x, k) => {
       const sl = lineSlots(x.line);
       if (!sl.length) return;
       const nx = lines[k + 1];
-      const a = x.line.start - 0.15;
-      const b = nx ? nx.line.start - 0.1 : endT - 0.3;
-      const bl = briefLine(x.line);
-      // comparison lines ("vs": ["Dune 3", "Avatar 3"]) put both pictures side by side with a VS badge
-      if (bl?.vs && sl.length >= 2) K.versusScreen(box, sl, a, Math.max(a + 1, b), { names: [].concat(bl.vs) });
       // a line that points at a number board keeps the board in front, the picture dimmed behind it
-      else K.photoScreen(box, sl, a, Math.max(a + 1, b), { frame: K.GENRE?.frame, back: /^stat-/.test(x.cue || x.line.cue || "") });
+      wins.push({ a: x.line.start - 0.15, b: nx ? nx.line.start - 0.1 : endT - 0.3, sl: [...sl], bl: briefLine(x.line), back: /^stat-/.test(x.cue || x.line.cue || "") });
+    });
+    for (let i = 1; i < wins.length; i++) {
+      const w = wins[i];
+      const p = wins[i - 1];
+      if (w.b - w.a >= MIN || w.a - p.b >= GAP) continue;
+      // a short picture joins the one before it (it keeps that one's look: dimmed behind a board or full);
+      // after a VS split there's no room for a third face, so the split simply stays up a little longer
+      if (!w.bl?.vs && !p.bl?.vs) w.sl.forEach((sl) => p.sl.includes(sl) || p.sl.push(sl));
+      if (!w.bl?.vs) { p.b = w.b; wins.splice(i--, 1); }
+    }
+    wins.forEach((w, i) => {
+      const n = wins[i + 1];
+      // the next picture is fully in (0.5 s entrance) before this one starts to fade: no scene peeking through
+      if (n && n.a - w.b < GAP) w.b = n.a + 0.6;
+    });
+    if (startT !== null && wins[0]) wins[0].a = Math.max(wins[0].a, startT + OPEN);
+    wins.filter((w) => w.b - w.a >= 1).forEach((w) => {
+      // comparison lines ("vs": ["Dune 3", "Avatar 3"]) put both pictures side by side with a VS badge
+      if (w.bl?.vs && w.sl.length >= 2) K.versusScreen(box, w.sl, w.a, w.b, { names: [].concat(w.bl.vs) });
+      else K.photoScreen(box, w.sl, w.a, w.b, { frame: K.GENRE?.frame, back: w.back });
     });
   }
   /** the line's own pictures first, then the generic pool */
@@ -860,7 +884,7 @@
     const V = h("div", "pr-vis", Vw);
     const KIND = { story: vStory, profile: vProfile, people: vPeople, numbers: vNumbers, trends: vTrends, gallery: vGallery, drivers: vDrivers, watch: vWatch };
     const vis = (KIND[s.kind] || vFallback)(s, V, lines);
-    linePhotos(V, lines, blk.end);
+    linePhotos(V, lines, blk.end, blk.start);
     Object.assign(o, { left, kick, title, tSpans, tMark, rule, zone, items, V, Vw, vis, prgFill });
     o.measure = () => {
       // three arrangement families (K.S.layout), mirrored per video:
@@ -2183,7 +2207,7 @@
     }).filter(Boolean);
 
     // picture screens over the region for lines that name pictures
-    beats.forEach((bt) => linePhotos(region, bt.lines, bt.E));
+    beats.forEach((bt) => linePhotos(region, bt.lines, bt.E, bt.S));
     if (hk2.vs) {
       const [, hl2] = HB.lines;
       K.versusScreen(region, hk2.vs.slots, 0, Math.max(1, hl2 ? hl2.start - 0.2 : HB.end - 0.2), { names: hk2.vs.names });

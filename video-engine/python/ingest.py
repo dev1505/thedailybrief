@@ -30,7 +30,8 @@ warnings.filterwarnings("ignore")
 from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator  # noqa: E402
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-MEDIA_UA = "TheDailyBrief/1.0 (daily news video research; open-license images with attribution)"
+# generic client name: no channel, repo or personal details go to outside services
+MEDIA_UA = "video-maker/1.0 (open-licence picture fetcher)"
 OPEN_LICENSES = {"cc0", "pdm", "by", "by-sa"}  # commercial use + modification allowed
 AVOID = ("crash", "accident", "wreck", "collision", "dead", "death", "killed", "injur", "blood", "fire", "burn", "war ", "weapon",
          "gun", "protest", "riot", "funeral", "nude", "ntsb", "investigation", "police", "memorial", "meme")

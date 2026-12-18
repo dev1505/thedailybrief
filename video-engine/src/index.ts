@@ -58,7 +58,7 @@ async function doctor() {
   bin("python", PYTHON, ["-c", "import edge_tts, ddgs, PIL, pydantic, trafilatura; print('python packages ok')"]);
   const net = async (name: string, url: string) => {
     try {
-      const ua = url.includes("openverse") ? "TheDailyBrief/1.0 (daily news video research; open-license images with attribution)" : "Mozilla/5.0";
+      const ua = url.includes("openverse") ? "video-maker/1.0 (open-licence picture fetcher)" : "Mozilla/5.0";
       const r = await fetch(url, { signal: AbortSignal.timeout(10000), headers: { "User-Agent": ua } });
       checks[name] = { ok: r.ok, detail: `HTTP ${r.status}` };
     } catch (e) {

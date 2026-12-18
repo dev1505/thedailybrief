@@ -33,7 +33,7 @@ export interface Profile {
 }
 
 const WD = "https://www.wikidata.org/w/api.php?format=json&origin=*&";
-const HEAD = { "User-Agent": "TheDailyBriefBot/1.0 (https://github.com/dev1505/thedailybrief)", Accept: "application/json" };
+const HEAD = { "User-Agent": "video-maker/1.0 (research client)", Accept: "application/json" };
 
 async function wd<T = any>(params: Record<string, string>): Promise<T> {
   const url = WD + new URLSearchParams(params).toString();

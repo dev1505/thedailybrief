@@ -359,9 +359,11 @@
     rise: [{ opacity: 0, translate: "0 18%", scale: 0.92 }, { opacity: 1, translate: "0 0", scale: 1 }],
   };
   const PS_ORDER = ["zoom", "iris", "slide", "drop", "shutter", "punch", "flip", "wipe", "rise", "blinds", "slideBack"];
+  const PS_CALM = ["zoom", "rise", "slide", "wipe", "iris", "slideBack"];
   let psCount = 0;
   function photoScreen(parent, slots, a, b, o = {}) {
-    const list = [].concat(slots || []).filter((sl) => IMG[sl]);
+    // every picture stays up long enough to take in (≥ 2 s on a phone, 1.6 s on 16:9); extras are left out, not flashed
+    const list = [].concat(slots || []).filter((sl) => IMG[sl]).slice(0, Math.max(1, Math.floor((b - a) / (VERTICAL ? 2 : 1.6))));
     if (!list.length || !(b > a)) return null;
     const layer = h("div", "ps-layer" + (o.back ? " ps-back" : "") + (o.cls ? " " + o.cls : ""), parent);
     // o.back: the picture sits dimmed behind the section's own cards (number boards stay readable)
@@ -369,8 +371,10 @@
     set(layer, { visibility: "hidden" }, 0);
     set(layer, { visibility: "visible" }, a - 0.05);
     const per = (b - a) / list.length;
-    const order = o.effects || PS_ORDER;
+    // 9:16 gets the calm entrances only (flips, drops and blur punches on a phone read as glitches)
+    const order = o.effects || (VERTICAL ? PS_CALM : PS_ORDER);
     const off = Math.floor(vr("ps-order") * order.length);
+    const enter = o.enter ?? 0.5;
     list.forEach((sl, k) => {
       const t0 = a + k * per;
       const t1 = k === list.length - 1 ? b : t0 + per;
@@ -379,10 +383,11 @@
       if (o.frame) im.el.classList.add("ps-" + o.frame);
       const fx = order[(off + psCount++) % order.length];
       anim(im.el, [{ opacity: 0 }, { opacity: 0 }], 0, 0.01, { fill: "forwards" });
-      anim(im.el, (PS_EFFECTS[fx] || PS_EFFECTS.zoom).map((k) => ({ opacity: 1, ...k })), t0, o.enter ?? 0.5, { ease: fx === "drop" ? "out" : K_EASE_IN(), fill: "forwards" });
+      anim(im.el, (PS_EFFECTS[fx] || PS_EFFECTS.zoom).map((k) => ({ opacity: 1, ...k })), t0, enter, { ease: fx === "drop" ? "out" : K_EASE_IN(), fill: "forwards" });
       kenBurns(im, t0, t1 - t0 + 0.6);
-      // cross-fade out (the next picture is already entering on top), never a hard cut
-      anim(im.el, [{ opacity: 1 }, { opacity: 0 }], t1 - (k === list.length - 1 ? 0.2 : 0.05), 0.3, { fill: "forwards" });
+      // the next picture enters on top of this one; this one only fades once that entrance is done, so the
+      // scene never peeks through between two pictures (the last one fades with the layer)
+      anim(im.el, [{ opacity: 1 }, { opacity: 0 }], k === list.length - 1 ? t1 - 0.2 : t1 + enter - 0.1, 0.3, { fill: "forwards" });
       if (o.sound !== false && k > 0) cue(t0, "whoosh", 0.35);
     });
     anim(layer, [{ opacity: 1 }, { opacity: 0 }], b, 0.15, { fill: "forwards" });
