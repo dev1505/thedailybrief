@@ -20,6 +20,7 @@ import { soundDesign } from "./sounddesign.js";
 import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
+import { beGentle, cleanLeftovers, safeWorkers, waitForRoom } from "./health.js";
 import { applyScript, bareDraft, fetchSceneLinks, loadScript, ScriptDoc, writeImageSheet } from "./script.js";
 import { FFMPEG, PYTHON, expandHome, log, mediaDuration, py, rmrf, sh, slugify } from "./util.js";
 
@@ -63,6 +64,9 @@ export async function run(o: Options) {
   let st: RunState | null = null;
 
   let script: ScriptDoc | null = null;
+  // this PC freezes under heavy load: low priority, clear what a crashed run left behind
+  beGentle();
+  cleanLeftovers();
   try {
     if (o.script) {
       // master script: script.md → brief.json + brief.short.json (research only adds headlines/feed metadata, once)
@@ -321,7 +325,10 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       ["90-recap", B.recap.end - 0.8],
       ["99-end", tl.duration - 1.5],
     ];
-    if (!checkDone) log("CHECK", `[${ed}] Loading page, collecting cues and stills`);
+    if (!checkDone) {
+      await waitForRoom("check", { minMemGB: 2 });
+      log("CHECK", `[${ed}] Loading page, collecting cues and stills`);
+    }
     const probes: number[] = [];
     // sample the settled parts of every scene (camera moves and page turns at scene edges are skipped)
     const inTransition = (t: number) => Object.values(B).some((b) => (t > b.start - 0.3 && t < b.start + 1.8) || (t > b.end - 1.7 && t < b.end + 0.3));
@@ -424,12 +431,14 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       ok = true;
       return video;
     }
-    st.stage(`render:${ed}`, "running", { frames: Math.round(tl.duration * o.fps) });
-    log("RENDER", `[${ed}] ${Math.round(tl.duration * o.fps)} frames on ${o.workers} workers`);
+    await waitForRoom("render", { minMemGB: 3 });
+    const workers = safeWorkers(o.workers);
+    st.stage(`render:${ed}`, "running", { frames: Math.round(tl.duration * o.fps), workers });
+    log("RENDER", `[${ed}] ${Math.round(tl.duration * o.fps)} frames on ${workers} worker(s)`);
     // finished 10 s chunks survive a crash/restart in .resume/frames-<page>; older pages' chunks are dropped
     const frameDir = path.join(resume, `frames-${hashOf([pageKey, String(o.fps)]).slice(0, 12)}`);
     for (const f of fs.readdirSync(resume)) if (f.startsWith("frames-") && path.join(resume, f) !== frameDir) rmrf(path.join(resume, f));
-    const silent = await renderFrames(html, tl.duration, o.fps, work, o.workers, size, frameDir);
+    const silent = await renderFrames(html, tl.duration, o.fps, work, workers, size, frameDir);
     sh(FFMPEG, ["-y", "-v", "error", "-i", silent, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", video]);
     const dur = mediaDuration(video);
     if (dur < tl.duration - 1) throw new Error(`video shorter than expected (${dur}s)`);

@@ -30,6 +30,7 @@ const USAGE = `Usage:
   video-maker validate <run>/brief.json                  check a brief (JSON result, exit 1 if invalid)
   video-maker doctor                                     check tools and free data sources (JSON)
   video-maker stills <run>/<edition> 12.5 40 61           save frames at those seconds to <edition>/stills/at-<t>.png
+  video-maker status <run>                                where a run stopped, what it needs, how to continue
 
 Options:
   --lang en|hi|both            default both (English + Hindi editions)
@@ -78,6 +79,24 @@ async function doctor() {
 
 (async () => {
   if (cmd === "doctor") return doctor();
+  if (cmd === "status") {
+    const path = await import("path");
+    const dir = path.resolve(o._ || ".");
+    const f = path.join(dir, "status.json");
+    if (!fs.existsSync(f)) {
+      console.log(`no status.json in ${dir}`);
+      process.exit(1);
+    }
+    const s = JSON.parse(fs.readFileSync(f, "utf-8"));
+    const alive = s.pid && s.state === "running" && fs.existsSync(`/proc/${s.pid}`);
+    console.log(`${s.topic}  →  ${alive ? "RUNNING (pid " + s.pid + ")" : s.state === "running" ? "STOPPED (crash/restart) during " + s.stage : s.state.toUpperCase()}`);
+    for (const [k, v] of Object.entries<any>(s.stages || {})) console.log(`  ${String(v.state).padEnd(8)} ${k}${v.reason ? "  (" + v.reason + ")" : ""}${v.error ? "  ERROR: " + String(v.error).slice(0, 160) : ""}`);
+    for (const [k, v] of Object.entries<any>(s.outputs || {})) if (v.video) console.log(`  video    ${k}: ${path.join(dir, v.video)}`);
+    const needs = fs.existsSync(path.join(dir, "needs.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "needs.json"), "utf-8")) : [];
+    for (const n of needs) console.log(`  NEED     ${n.severity === "required" ? "[required] " : ""}${n.message}  → ${n.file}`);
+    if (!alive && s.state !== "done") console.log(`\nContinue with (finished stages are skipped):\n  ${s.command || "video-maker --script " + path.join(dir, "script.md")}`);
+    return;
+  }
   if (cmd === "stills") {
     // quick look at any moment of a built edition (index.html), without re-running the pipeline
     const { inspect } = await import("./capture.js");
@@ -137,7 +156,7 @@ async function doctor() {
     rates: Object.fromEntries(Object.entries({ en: o["rate-en"], hi: o["rate-hi"], "en-short": o["rate-en-short"], "hi-short": o["rate-hi-short"] }).filter(([, v]) => v)) as Record<string, string>,
     out: o.out,
     fps: Number(o.fps) || 30,
-    workers: Number(o.workers) || Math.max(2, Math.min(5, Math.floor(os.cpus().length / 3))),
+    workers: Number(o.workers) || 2, // this PC freezes under load: 2 browsers by default (health.ts may lower it)
     previewOnly: o["preview-only"] === "true",
     briefOnly: o["brief-only"] === "true",
     sfx: o["no-sfx"] !== "true",

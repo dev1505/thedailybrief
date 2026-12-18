@@ -28,6 +28,9 @@ export class RunState {
       : { topic, root, created: new Date().toISOString(), stages: {}, outputs: {} };
     this.status.state = "running";
     this.status.error = null;
+    // the exact command, so "video-maker status <folder>" can tell how to continue
+    this.status.command = "video-maker " + process.argv.slice(2).map((a) => (/[\s"'$]/.test(a) ? JSON.stringify(a) : a)).join(" ");
+    this.status.pid = process.pid;
     this.save();
   }
   stage(name: string, state: StageState, extra: Record<string, unknown> = {}) {
