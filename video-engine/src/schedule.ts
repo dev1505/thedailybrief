@@ -1,5 +1,6 @@
 import { Brief, Line } from "./brief.js";
 import { Clip, Token, tokenize } from "./voice.js";
+import { gapConfig, GapKind, lineGap } from "./gapplan.js";
 
 export interface TimedLine {
   id: string;
@@ -9,6 +10,8 @@ export interface TimedLine {
   file: string;
   tokens: Token[];
   marks?: Array<{ key: string; at: number }>;
+  /** the pause planned after this line, before the next line of the same block (measured clips only) */
+  gapAfter?: { planned_ms: number; kind: GapKind; mark: string | null };
 }
 
 export interface Block {
@@ -51,6 +54,36 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   let cursor = 0;
   const vertical = b.format === "short" || b.format === "reel";
 
+  // Measured clips (src/gaps.ts: speech edges and word times from the audio): every pause between two lines is
+  // BUILT here to its planned length (config/design-gates.json gaps.lengths_ms), from where the speech really ends
+  // to where the next line's speech really starts; the clip's own quiet head and tail overlap underneath.
+  const measured = [...clips.values()].length > 0 && [...clips.values()].every((c) => c.speechEnd !== undefined && c.speechStart !== undefined);
+  const L = gapConfig().lengths_ms;
+  const placeMeasured = (lines: Line[], at: number, beatFirst: number, beat: number): { timed: TimedLine[]; end: number } => {
+    const timed: TimedLine[] = [];
+    let speechAt = at + 0.06;
+    lines.forEach((l, i) => {
+      const c = clips.get(l.id);
+      if (!c) throw new Error(`missing narration for ${l.id}`);
+      const clipStart = speechAt - (c.speechStart as number);
+      const tokens = c.tokens.map((tk) => ({ ...tk, s: +(clipStart + tk.s).toFixed(3), e: +(clipStart + tk.e).toFixed(3) }));
+      const speechEnd = clipStart + (c.speechEnd as number);
+      const tl: TimedLine = { id: l.id, start: +(clipStart + (c.speechStart as number)).toFixed(3), end: +speechEnd.toFixed(3), clipStart: +clipStart.toFixed(3), file: c.file, tokens };
+      if (l.marks) tl.marks = l.marks.map((m) => ({ key: m.key, at: findPhrase(c.tokens, m.phrase) }));
+      if (i < lines.length - 1) {
+        const g = lineGap({ ...(l as any), pickupEnd: (l as any).pickupEnd || (lines[i + 1] as any).pickupStart }, i === 0 ? beatFirst : beat, L);
+        tl.gapAfter = { planned_ms: Math.round(g.s * 1000), kind: g.kind, mark: g.mark };
+        // c.gapFix: a correction from an earlier measurement (gaps.ts redo), never part of the plan
+        speechAt = speechEnd + Math.max(0.03, g.s + (c.gapFix ?? 0));
+      }
+      timed.push(tl);
+    });
+    const last = lines[lines.length - 1] as any;
+    const lc = last ? clips.get(last.id) : undefined;
+    const hold = (last?.pause ? Math.max(0, last.pause - GAP) : 0) + Math.max(0, lc?.gapFix ?? 0);
+    return { timed, end: timed.length ? timed[timed.length - 1].end + hold : at };
+  };
+
   const place = (lines: Line[], at: number, gapAfterFirst = GAP, gap = GAP): { timed: TimedLine[]; end: number } => {
     const timed: TimedLine[] = [];
     let t = at;
@@ -76,9 +109,21 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
     return { timed, end: timed.length ? timed[timed.length - 1].end + hold : at };
   };
 
-  const add = (id: string, lead: number, lines: Line[], tail: number, opts: { min?: number; gapAfterFirst?: number; gap?: number } = {}) => {
+  let lastSpeechEnd: number | null = null;
+  // gapAfterFirst / gap: the old estimated pauses (clips without measurement); beatFirst / beat: a scene beat the
+  // planned pause never goes under (the title gap, the silence before a twist, the kids' slower pace)
+  const add = (id: string, lead: number, lines: Line[], tail: number, opts: { min?: number; gapAfterFirst?: number; gap?: number; beatFirst?: number; beat?: number } = {}) => {
     const start = cursor;
-    const { timed, end } = place(lines, start + lead, opts.gapAfterFirst ?? opts.gap ?? GAP, opts.gap ?? GAP);
+    let leadIn = lead;
+    if (measured && lastSpeechEnd !== null && lines.length) {
+      // a new scene never starts sooner than gaps.lengths_ms.scene after the last spoken word
+      const minLead = lastSpeechEnd + L.scene / 1000 - 0.06 - start;
+      if (minLead > leadIn) leadIn = minLead;
+    }
+    const { timed, end } = measured
+      ? placeMeasured(lines, start + leadIn, opts.beatFirst ?? 0, opts.beat ?? 0)
+      : place(lines, start + lead, opts.gapAfterFirst ?? opts.gap ?? GAP, opts.gap ?? GAP);
+    if (timed.length) lastSpeechEnd = timed[timed.length - 1].end;
     let stop = end + tail;
     if (opts.min && stop - start < opts.min) stop = start + opts.min;
     blocks[id] = { id, start: +start.toFixed(3), end: +stop.toFixed(3), lines: timed };
@@ -86,10 +131,21 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
     return blocks[id];
   };
 
+  if (b.kids) {
+    // The Daily Brief Kids: hello → one block per beat → goodbye, in 16:9 and 9:16. No boot, typing, board or recap.
+    // Slow and clear: a little air before each beat so the picture lands first, and the scripted waits
+    // (line.pause: "What is this?" … 3 s) are real silence (see place()).
+    const k = vertical ? 0.85 : 1;
+    add("hook", 0.8 * k, b.hook || [], 0.6 * k, { gap: 0.5, beatFirst: 0.5, beat: 0.5 });
+    b.sections.forEach((s, i) => add(`sec-${i}`, (s.visual?.lead ?? (s.kind === "reveal" ? 1.6 : s.kind === "letter" ? 1.4 : 1.0)) * k, [s.title, ...s.lines], 0.9 * k, { gapAfterFirst: 0.6, gap: 0.5, beatFirst: 0.6, beat: 0.5 }));
+    add("outro", 1.0 * k, b.outro, 2.4, { gap: 0.55, beatFirst: 0.55, beat: 0.55 });
+    const d = +(Math.ceil(cursor * fps) / fps).toFixed(3);
+    return { fps, duration: d, blocks };
+  }
   if (vertical) {
     // Shorts and Reels: hook → fast beats → call to action. No boot, typing or board.
     add("hook", 0.25, b.hook || [], 0.35, { gap: 0.25 });
-    b.sections.forEach((s, i) => add(`sec-${i}`, 0.45, [s.title, ...s.lines], 0.45, { gapAfterFirst: s.kind === "twist" ? 0.7 : 0.28, gap: 0.24 }));
+    b.sections.forEach((s, i) => add(`sec-${i}`, 0.45, [s.title, ...s.lines], 0.45, { gapAfterFirst: s.kind === "twist" ? 0.7 : 0.28, gap: 0.24, beatFirst: s.kind === "twist" ? 0.7 : 0 }));
     add("outro", 0.4, b.outro, 2.4, { gap: 0.3 });
     const d = +(Math.ceil(cursor * fps) / fps).toFixed(3);
     return { fps, duration: d, blocks };
@@ -118,7 +174,7 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   add("prep", LEAD.prep, b.prep, TAIL.prep, { min: MIN_PREP });
   add("board", LEAD.board, b.board, TAIL.board);
   // a beat of silence before the twist lands
-  b.sections.forEach((s, i) => add(`sec-${i}`, LEAD.section, [s.title, ...s.lines], TAIL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
+  b.sections.forEach((s, i) => add(`sec-${i}`, LEAD.section, [s.title, ...s.lines], TAIL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP, beatFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
   add("recap", LEAD.recap, b.takeaways, TAIL.recap);
   add("outro", LEAD.outro, b.outro, TAIL.outro);
 

@@ -1,0 +1,8 @@
+{
+  "_note": "Channel and character names are PLACEHOLDERS until the owner picks them (plan §4: '[Mascot] & Friends', check the YouTube + Instagram handle first). Change the names here; every new build uses them. Set decided: true once chosen.",
+  "channel": "Hoot & Friends",
+  "mascot": "Pip",
+  "side": { "name": "Biscuit", "kind": "pup" },
+  "decided": false,
+  "accent": { "what-is-this": "#ff7a59", "abc": "#4f7cff", "first-words": "#1fae7a" }
+}

@@ -1,0 +1,6 @@
+# Voice gap alignment (src/gaps.ts → python/gaps.py): word times by faster-whisper on CPU (int8, no torch), numpy.
+# Install into the same venv as the vision checks:
+#   ~/.local/bin/uv pip install --python video-engine/python/.venv/bin/python -r video-engine/python/requirements-align.txt
+# Models (downloaded once from Hugging Face into ~/.cache/huggingface): English "base.en", Hindi "base" (see gaps.py MODELS).
+faster-whisper>=1.0
+numpy>=1.26

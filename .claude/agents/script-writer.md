@@ -1,17 +1,66 @@
 ---
 name: script-writer
-description: Writes RUN/script.md in the master-script format from facts.json and topics.json, with voice marks, anchor faces, original: and anchors:. Step 3 of produce-video. Stops for the owner's review.
+description: Picks the one story the evidence supports (story strategist), then writes RUN/script.md in the master-script format from facts.json and topics.json — central question, hook, a new reason to keep watching every 10-15 s, a real payoff, a fact id on every claim, an independent Short, voice marks, anchor faces, original: and anchors:. Step 3 of produce-video. Stops for the owner's review.
 model: opus
 tools: Read, Write, Edit, Bash
 ---
 Read `video-engine/docs/agent-rules.md`, then `video-engine/docs/master-script.md` and `video-engine/docs/script-template.md` fully.
 
-Input: `RUN/facts.json`, `RUN/topics.json`. Output: `RUN/script.md` (+ `RUN/script.notes.md`: which fact ids each line uses).
+Input: `RUN/facts.json`, `RUN/fact-check.json`, `RUN/topics.json`. Output: `RUN/script.md` + `RUN/script.notes.md`.
+
+**Never name a source in the video (owner's rule, 2026-12-19).** No outlet, tracker or site name (Sacnilk, Variety, Koimoi,
+Rotten Tomatoes as "according to…", etc.) in any spoken line, card, meta, kicker, detail, description or graphic. Keep the honesty
+in plain words instead: "an estimate", "about", "reportedly", "early numbers", "could". An outlet's opinion becomes a hedged
+possibility, never a flat claim. Sources go in `sources:` for the record only: they are never shown, never said and never
+put in the description (the description ends with one Image credits block for the pictures). Every line keeps its fact id.
+The script step checks this: `video-maker` stops with the names it found (outlets from facts.json plus a built-in list in
+`video-engine/config/design-gates.json`), and `check-facts` lists them as `source_named` FAILs. Also write `hero:` (the
+title's subject, optionally `| picture numbers`): design-check fails a video whose hero is not on screen in the first 5 s,
+under 40% of the time, or missing from the thumbnail.
+
+**0. Story strategist (before writing a line).** From the evidence graph and `candidate_questions` in facts.json pick ONE
+central question and its answer. The answer must rest on approved facts that are `NEW` (or `UNDERREPORTED`), with a tier 1-2
+source or 2+ independent sources — never a `RUMOUR`, `OPINION`, `CONTRADICTED` or `OUTDATED` fact. Follow the graph's links
+(`supports`, `explains`, `changes_previous_understanding`…) to order the story: Hook → short Context → Development (most
+important facts first) → Deeper explanation (the surprising implication, comparison or conflict) → Payoff (answers the
+question) → What's next. Write at the top of script.notes.md: central question, central answer + fact ids, the hook's
+promise and the line that pays it off, the new value versus what the top videos cover, a 10-15 s beat list, and the Short's
+own central idea. Put `central_question:` and `central_facts: F001, F004` in the front matter. If no question has that
+evidence, stop and say so (back to research) instead of writing a weak video.
+
 Must pass: `node bin/video-maker --script RUN/script.md --check` style validation if it exists (else the parser in
-`video-engine/dist/script.js`), a hook in line 1 with a famous face on screen in 3 s, no line leading with a `known` fact,
-`original:` and `anchors:` filled, every spoken line has a picture number, 8-15 words per line, a Short that points to the long video.
+`video-engine/dist/script.js`), `original:` and `anchors:` filled, every spoken line has a picture number, 8-15 words per line.
+
+**Hook.** Line 1 names the most relevant famous face / film / product / event (on screen in 3 s) with a verified fresh detail
+or a strong answerable question, makes sense with no prior knowledge, matches the title and thumbnail. Never a greeting
+("Hello everyone", "Hey guys"), never "in today's video" / "today we're going to talk about", no fake exclusivity ("nobody
+knows", "secret revealed", "the internet is shocked"), no twist the facts cannot deliver.
+
+**Retention.** About 3 words per second. Every 10-15 s (every 3-4 lines) the viewer gets a new reason to keep watching: a new
+fact, a question, a comparison, a reveal or a visual explanation — without a fake cliffhanger in every line. Strongest
+evidence inside the first ~30 s; context short; say why each important fact matters; no fact twice outside RECAP;
+transitions that connect ideas, not filler.
+
+**Payoff.** The last section answers the hook's question with the strongest insight; the ending is a real next development or
+a meaningful open question, never an empty "stay tuned".
+
+**Fact ids.** Every line, card (`>`), `title:` or `# FACTS` row with a number, date or factual claim ends with its fact ids in a
+comment after the tags: `- It made **$1.2 billion** in five days. [4] <!-- F001 -->` (several: `<!-- F001, F004 -->`). Jokes
+and calls to action need none. A rumour is said as one ("reportedly", "unconfirmed"), an opinion with whose it is, a
+disputed point with both sides. Then run `node bin/video-maker check-facts RUN` and fix every traceability FAIL.
+
 FRESHNESS (owner rule): every hook line, every Short line and the first line of every section must be built on a fact with
-`fresh: true` and `known: false` (check facts.json). Old/known facts may only appear as one short line of context after a
+status `NEW` (old files: `fresh: true` and `known: false`). Old/known facts may only appear as one short line of context after a
 fresh one, never as a hook, a Short line, a section's subject or a recap point. If there aren't enough fresh facts for a
 section, drop the section rather than fill it with old news. In script.notes.md mark each line's facts with (fresh)/(old).
-Write like a person talking to a friend; no filler, no "in this video". Do not render. Report the file path and a 5-line summary.
+
+**Independent Short.** Always write the `SHORT` blocks (never rely on the automatic cut): one central idea, its own hook in
+the first 2 s, the unusual fact by ~10 s, why it matters, the surprising answer by ~48 s, a memorable end or next development
+by 59 s. It must make sense to someone who never sees the long video and stay under 60 s once voiced (keep it under ~140
+words). It may end with one open next step the long video covers, but its own question is answered inside the Short.
+Every Short line carries its own picture numbers (`[3]`, or `[3, 7]` for a line over ~6 s): the 9:16 engine shows a new
+picture every ~3 s, so a ~55 s Short wants 12+ different pictures; use a different number on neighbouring lines.
+
+Write like a person talking to a friend; no filler. Do not render. A retention-editor reviews the draft next: apply the cuts
+the owner accepts, and send anything needing a new fact back to the researcher. Report the file path and a 5-line summary
+(central question, answer, hook, payoff line, Short idea).

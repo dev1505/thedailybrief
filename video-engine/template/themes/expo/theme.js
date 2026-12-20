@@ -273,11 +273,11 @@
       h("div", "xp-why-tx", whyEl, `<b>${esc(v.category || tr("News"))}</b><span>${esc(tr("Story type"))} · ${v.outlets} ${esc(tr("outlets"))}</span>`);
       h("div", "xp-ring see-through", whyEl);
       const also = box(ex, "xp-glass xp-also", x0, 486, colW, EH - 486);
-      h("div", "xp-h6", also, esc(tr("Also reporting")));
+      h("div", "xp-h6", also, esc(tr("Also in the news")));
       (v.related || []).slice(0, 2).forEach((r) => {
         const rw = h("div", "xp-rel", also);
         mono(r.source, rw);
-        const tx = h("div", "xp-rel-tx", rw, `<b>${esc(r.title)}</b><span>${esc(r.source)} · ${esc(r.ago)}</span>`);
+        const tx = h("div", "xp-rel-tx", rw, `<b>${esc(r.title)}</b><span>${esc(r.ago)}</span>`);
         K.clampLines(tx.querySelector("b"), 2);
       });
     } else {
@@ -777,7 +777,7 @@
       const cap = box(ex, "xp-glass xp-gcap", (EW - capW) / 2, EH - capH, capW, capH);
       h("div", "xp-gnum", cap, `${pad2(k + 1)} / ${pad2(its.length)}`);
       const tt = h("div", "xp-gt", cap, esc(it.title));
-      h("div", "xp-gs", cap, `${esc(it.source)} · ${esc(it.ago)}`);
+      h("div", "xp-gs", cap, `${esc(it.ago)}`);
       FITS.push(() => K.fit(tt, { min: 16, max: 34 * F, maxH: capH - 92 * (V ? 1.15 : 1), maxW: capW - 48 }));
       return { fr, cap, sc, fb };
     });
@@ -966,7 +966,7 @@
       const tp = h("span", `xp-pill sm ${tone[0]}`, top, `${icon(tone[0] === "flat" ? "flat" : tone[0])}${esc(tr(tone[1]))}`);
       const tt = h("b", "xp-drv-t", body, esc(dv.title));
       K.clampLines(tt, 2);
-      h("span", "xp-drv-m", body, `${esc(dv.source)} · ${esc(dv.ago)}`);
+      h("span", "xp-drv-m", body, `${esc(dv.ago)}`);
       h("div", "xp-ring see-through", c);
       anim(tp, [{ opacity: 0 }], 0, 0.01, { fill: "both" });
       items["driver-" + k] = { el: c, fire: (t) => (anim(tp, [{ opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1 }], t + 0.5, 0.4, { ease: "spring" }), fr && fr.img && kenBurns(fr.img, t - 0.5, 10), cue(t + 0.5, "tick", 0.5)) };
@@ -1302,7 +1302,7 @@
       mono(f.source, c);
       const b = h("b", "", c, esc(f.title));
       K.clampLines(b, 3);
-      h("span", "", c, `${esc(f.source)} · ${esc(f.ago)}`);
+      h("span", "", c, `${esc(f.ago)}`);
       crates.push({ el: c, w: 300 });
     });
     const counters = box(vPrep, "xp-glass xp-counters", 800, 540, 1060, 314);

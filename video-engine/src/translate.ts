@@ -151,11 +151,16 @@ export async function toHindi(en: Brief, cacheFile: string): Promise<Brief> {
     ["outro / call to action", b.outro],
     ...b.sections.map((s): [string, Line[]] => [`${s.kind}: ${s.title.text.replace(/\*\*/g, "")}`, [s.title, ...s.lines]]),
   ];
+  // a master script wrote its own hook/intro/board/outro: the stock host lines and the generated board line are
+  // for researched briefs only, so a scripted line is adapted like any other (owner's words, own call to action)
+  if (b.scripted) for (const k of Object.keys(hostLines)) delete hostLines[k];
   for (const [scene, set] of lineSets) {
     for (const l of set) {
+      // `say` is the English spoken form: the Hindi voice must read the Hindi text, never the English sentence
+      delete (l as any).say;
       if (hostLines[l.id]) l.text = hostLines[l.id];
       else if (REACTIONS_HI[l.text.replace(/\*\*/g, "").trim()]) l.text = REACTIONS_HI[l.text.replace(/\*\*/g, "").trim()];
-      else if (l.id === "board-1") {
+      else if (l.id === "board-1" && !b.scripted) {
         l.text = boardText;
         l.marks = v.parts.map((k, i) => ({ key: k, phrase: phrases[i] }));
       } else T(l.text, (s) => (l.text = s), { id: l.id, kind: "say", scene });

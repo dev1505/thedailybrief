@@ -137,7 +137,7 @@
   function wordPop(spans, toks, o = {}) {
     spans.forEach((sp, i) => {
       const tk = toks[i];
-      anim(sp, [{ opacity: 0, scale: o.from ?? 1.9, filter: "blur(10px)", translate: "0 20px" }, { opacity: 1, scale: 1, filter: "blur(0px)", translate: "0 0" }], tk.s - 0.05, o.dur ?? 0.24, { ease: "out" });
+      anim(sp, [{ opacity: 0, scale: o.from ?? 1.9, filter: `blur(${o.blur ?? 10}px)`, translate: "0 20px" }, { opacity: 1, scale: 1, filter: "blur(0px)", translate: "0 0" }], tk.s - 0.05, o.dur ?? 0.24, { ease: "out" });
     });
   }
   function punchKind(text) {
@@ -267,7 +267,7 @@
     const it = h("div", "pr-fi", feed);
     K.mono(f.source, it);
     K.clampLines(h("b", "", it, esc(f.title)), 2);
-    h("span", "", it, `${esc(f.source)} · ${esc(f.ago)}`);
+    h("span", "", it, `${esc(f.ago)}`);
   });
 
   // program (board): a row of cinema tickets
@@ -368,7 +368,7 @@
     const mk = h("div", "mark", tx);
     return { r, tx, spans, mk, line };
   }).filter((r) => r.line);
-  const rcBill = h("div", "pr-rc-bill", vRecap, `${esc(tr("Hosted by"))} ${esc(B.host)} · ${esc(tr("A"))} ${esc(B.channel)} ${esc(tr("production"))} · ${esc(tr("Sources"))}: ${esc((B.sources || []).slice(0, 8).join(" · "))}`);
+  const rcBill = h("div", "pr-rc-bill", vRecap, `${esc(tr("Hosted by"))} ${esc(B.host)} · ${esc(tr("A"))} ${esc(B.channel)} ${esc(tr("production"))}${(B.sources || []).length ? ` · ${esc(tr("Sources"))}: ${esc(B.sources.slice(0, 8).join(" · "))}` : ""}`);
   K.clampLines(rcBill, 2);
 
   // outro: end credits
@@ -426,10 +426,18 @@
     for (let x = -92; x < 1960; x += 120) svg += `<rect x="${x}" y="112" width="108" height="140" rx="34" fill="url(#prs2)" stroke="rgba(245,201,106,.12)" stroke-width="2"/>`;
     seats.innerHTML = svg + "</svg>";
   }
-  h("div", "pr-booth", world).style.left = K.mx(22, 236) + "px";
-  const lamps = [36, 228].map((x) => {
+  // zones: the host's booth sits in the declared 16:9 mascot zone (K.zones("long").mascot), not a fixed corner
+  const BOOTH = K.mascotSpot([], { format: "long", size: 236 });
+  const boothEl = h("div", "pr-booth", world);
+  boothEl.style.left = BOOTH.x - 118 + "px";
+  boothEl.style.top = BOOTH.y - 86 + "px";
+  /** a host spot from the zones API: inside zone z (default the mascot zone), clear of the used rects */
+  const hostSpot = (z, size = 140, used = []) => { const p = K.mascotSpot(used, { format: "long", size, zone: z }); return [p.x, p.y]; };
+  const STAGE = { x: 760, y: 300, w: 400, h: 340 }; // centre stage (intro, outro bow): the screen is empty then
+  const lamps = [14, 206].map((x) => {
     const l = h("div", "pr-lamp see-through", world);
-    l.style.left = K.mx(x, 16) + "px";
+    l.style.left = BOOTH.x - 118 + x + "px";
+    l.style.top = BOOTH.y - 74 + "px";
     return l;
   });
   h("div", "pr-plate", world, `${esc(B.host)} · ${esc(tr("Host"))}`).style.left = K.mx(34, 212) + "px";
@@ -456,8 +464,9 @@
   const twConeHost = h("div", "pr-tw-cone host see-through qa-skip", world);
 
   const host = K.mascot(world, { size: 140 });
-  const HOSTX = K.mx(140 - 118, 236) + 118;
+  const HOSTX = BOOTH.x;
   twConeHost.style.left = HOSTX + "px";
+  twConeHost.style.top = BOOTH.y - 302 + "px";
   const cur = K.cursor(world, { fill: "#1a0508", stroke: GOLD });
   const grain = h("div", "pr-grain see-through qa-skip", stage);
   h("div", "pr-vign see-through qa-skip", stage);
@@ -494,8 +503,8 @@
     const mw = tk.main.clientWidth - 44;
     const TKH = tk.TKH;
     K.fit(tk.lab, { maxW: mw, maxH: TKH < 220 ? Math.max(34, TKH - 120) : 100, max: (TKH < 220 ? 28 : 34) * K.S.titleScale, min: 15 });
-    K.clampLines(tk.sum, TKH < 160 ? 1 : TKH < 220 ? 2 : 4);
-    if (tk.main.scrollHeight > tk.main.clientHeight + 1) tk.sum.style.display = "none";
+    // zones: at the 36 px floor a ticket holds one row (number + label); the summary is said by the narration
+    tk.sum.style.display = "none";
   });
   subLines.forEach((sl) => {
     K.fit(sl.el, { maxW: 1400, maxH: 90, max: 38, min: 22 });
@@ -622,7 +631,7 @@
   anim(badge, [{ opacity: 0, translate: "40px 0" }, { opacity: 1, translate: "0 0" }], iS + 0.6, 0.5, { fill: "forwards" });
   cue(iS + 0.2, "whoosh", 0.6);
   anim(cone, [{ opacity: 0 }, { opacity: 1 }], iS, 0.6, { fill: "forwards" });
-  H_(0, () => host.place(0, 0.001, 960, 470, 240 / 140));
+  H_(0, () => host.place(0, 0.001, ...hostSpot(STAGE, 240), 240 / 140));
   H_(iS + 0.35, () => host.assemble(iS + 0.35));
   if (intro) {
     intro.lines.forEach((l, k) => {
@@ -647,7 +656,7 @@
   anim(curR, [{ scale: "1 1" }, { scale: `${OPEN} 1` }], s0 + 0.2, 1.4, { ease: "inOut", fill: "forwards" });
   cue(s0 + 0.2, "whoosh", 1);
   cue(s0 + 0.5, "rise", 0.6);
-  H_(s0 + 0.25, () => host.place(s0 + 0.25, 1.1, HOSTX, 942, 1, "inOut"));
+  H_(s0 + 0.25, () => host.place(s0 + 0.25, 1.1, ...hostSpot(null), 1, "inOut"));
   H_(s0 + 1.4, () => host.hop(s0 + 1.4));
   showV(vBox, s0 + 0.4, 0.5);
   anim(boWords, [{ opacity: 0, translate: "0 40px", scale: 1.3 }, { opacity: 1, translate: "0 0", scale: 1 }], s0 + 0.8, 0.5, { stagger: 0.08, ease: "spring" });
@@ -825,7 +834,7 @@
     anim(roll, [{ translate: "0 700px" }, { translate: `0 ${-roll.scrollHeight + 200}px` }], o0 + 0.3, total - o0, { ease: "linear" });
     anim(cmt, [{ opacity: 0, scale: 0.6, rotate: "-8deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], (qLine ? qLine.start : o0 + 1) - 0.4, 0.5, { ease: "spring" });
     if (qLine) {
-      K.karaoke(cmtSpans, cmtBoxes, cmtMk, qLine, { color: "#c8102e", dim: "rgba(42,10,14,.3)", ink: "#2a0a0e" });
+      K.karaoke(cmtSpans, cmtBoxes, cmtMk, qLine, { color: "#c8102e", dim: "rgba(42,10,14,.72)", ink: "#2a0a0e" });
       H_(qLine.start + 0.3, () => host.react(qLine.start + 0.3, "hmm"));
       cue(qLine.start - 0.3, "pop", 0.6);
     }
@@ -840,7 +849,7 @@
       }
       K.karaoke(c.spans, c.boxes, c.mk, c.line, { color: GOLD, dim: DIM, ink: INK });
     });
-    H_(o0 + 0.3, () => host.place(o0 + 0.3, 1.1, 980, 420, 230 / 140, "springSoft"));
+    H_(o0 + 0.3, () => host.place(o0 + 0.3, 1.1, ...hostSpot(STAGE, 230), 230 / 140, "springSoft"));
     H_(o0 + 1.5, () => host.hop(o0 + 1.5));
     const lastL = ou.lines[ou.lines.length - 1];
     const si = lastL.tokens.findIndex((t) => /subscri|सब्सक्राइब/i.test(t.w));
@@ -859,12 +868,14 @@
     H_(bowT, () => anim(box, [{ rotate: "0deg", translate: "0 0" }, { rotate: "22deg", translate: "10px 18px", offset: 0.45 }, { rotate: "22deg", translate: "10px 18px", offset: 0.65 }, { rotate: "0deg", translate: "0 0" }], bowT, 1.1, { ease: "inOut" }));
     cue(bowT + 0.5, "chime", 0.4);
     const cl = Math.max(bowT + 0.9, total - 3.4);
+    // zones: the screen's text leaves before the curtains close over it (no half-covered words)
+    anim(vOut, [{ opacity: 1 }, { opacity: 0 }], cl - 0.35, 0.35, { fill: "forwards" });
     anim(curL, [{ scale: `${OPEN} 1` }, { scale: "1 1" }], cl, 1.3, { ease: "inOut", fill: "forwards" });
     anim(curR, [{ scale: `${OPEN} 1` }, { scale: "1 1" }], cl, 1.3, { ease: "inOut", fill: "forwards" });
     cue(cl, "whoosh", 0.8);
     set(theEnd, { visibility: "visible" }, cl + 1.0);
     anim(theEnd, [{ opacity: 0, scale: 1.4, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], cl + 1.0, 0.6, { fill: "forwards" });
-    H_(cl + 0.1, () => host.place(cl + 0.1, 1.0, 960, 640, 1.4, "inOut"));
+    H_(cl + 0.1, () => host.place(cl + 0.1, 1.0, ...hostSpot({ x: 760, y: 480, w: 400, h: 320 }, 196), 1.4, "inOut"));
     H_(cl + 1.2, () => host.react(cl + 1.2, "yay"));
     anim(fade, [{ opacity: 0 }, { opacity: 1 }], total - 0.9, 0.9, { ease: "linear", fill: "forwards" });
   }
@@ -1114,9 +1125,9 @@
     lead.style.height = (fr ? capH : picH + capH + 18) + "px";
     const src = h("div", "src", lead);
     K.mono(v.lead.source, src);
-    h("div", "", src, `${esc(v.lead.source)} <span>· ${esc(v.lead.ago)}</span>`);
+    h("div", "", src, `<span>${esc(v.lead.ago)}</span>`);
     const lt = h("div", "pr-lead-t", lead, esc(v.lead.title));
-    const rels = !fr ? (v.related || []).slice(0, 3).map((r) => h("div", "pr-rel", lead, `${esc(r.title)} <span style="color:var(--muted)">· ${esc(r.source)}</span>`)) : [];
+    const rels = !fr ? (v.related || []).slice(0, 3).map((r) => h("div", "pr-rel", lead, `${esc(r.title)}${r.source ? ` <span style="color:var(--muted)">· ${esc(r.source)}</span>` : ""}`)) : [];
     const cov = h("div", "pr-cov", V);
     cov.style.top = 684 - covH + "px";
     const cn = h("div", "pr-cov-n", cov, "0");
@@ -1485,7 +1496,7 @@
       const c = h("div", "pr-hl", V);
       h("div", "pr-hl-n", c, `#${k + 1} · ${esc(tr("Rapid fire"))}`);
       const t = h("div", "pr-hl-t", c, esc(it.title));
-      h("div", "pr-hl-s", c, `${esc(it.source)} · ${esc(it.ago)}`);
+      h("div", "pr-hl-s", c, `${esc(it.ago)}`);
       return { c, t };
     });
     return {
@@ -1567,7 +1578,7 @@
       tp.style.top = y1 + "px";
       const tt = h("div", "pr-post-t", p, esc(d.title));
       tt.style.top = y1 + 46 + "px";
-      h("div", "pr-post-s", p, `${esc(d.source)} · ${esc(d.ago)}`);
+      h("div", "pr-post-s", p, `${esc(d.ago)}`);
       return { p, f, tp, tt, avail: PH - (y1 + 46) - 48 };
     });
     let meter = null;
@@ -1694,44 +1705,57 @@
   }
 
   /* ---------- the twist: lights out, one spotlight, the reveal slams in ---------- */
+  /** width of the twist's picture box on the screen: the larger part, leaving a ≥ 560 px text column */
+  function pic0W(sw) {
+    return Math.min(860, sw - 80 - 40 - 560);
+  }
   function buildTwist(o) {
     const { s, sc, lines, tLine } = o;
     const v = s.visual || {};
     const tw = h("div", `pr-tw ${v.tone || "flat"}`, sc);
     const slot = pick(v.slot, "gallery-7", "story");
-    const pic = slot ? frame(tw, slot, 1300, 640, { cls: "pr-tw-pic", credit: true }) : null;
-    if (pic) ((pic.el.style.left = (SW - pic.w) / 2 + "px"), (pic.el.style.top = (744 - pic.h) / 2 + "px"));
-    const dimmer = h("div", "pr-hk-back see-through qa-skip", tw);
-    dimmer.style.cssText = "inset:0;filter:none;background:radial-gradient(ellipse 60% 60% at 50% 40%, rgba(0,0,0,.35), rgba(0,0,0,.8))";
-    const kick = h("div", "pr-tw-k", tw, `★ ${esc(tr(v.kicker || s.label || "Plot twist"))} ★`);
-    const ttl = h("div", "pr-tw-ttl", tw);
+    // zones (fix plan step 3): the picture whole and undimmed on the left of the screen, the reveal (kicker, title,
+    // big number, captions) in a column beside it, never over the picture
+    const PWX = pic0W(SW);
+    const RX = PWX + 80;
+    const RW = SW - RX - 40;
+    const pic = slot ? frame(tw, slot, PWX, 664, { cls: "pr-tw-pic", credit: false }) : null;
+    if (pic) ((pic.el.style.left = 40 + (PWX - pic.w) / 2 + "px"), (pic.el.style.top = (744 - pic.h) / 2 + "px"));
+    const col = (el) => ((el.style.left = (pic ? RX : 94) + "px"), (el.style.width = (pic ? RW : SW - 188) + "px"), el);
+    const kick = col(h("div", "pr-tw-k", tw, `★ ${esc(tr(v.kicker || s.label || "Plot twist"))} ★`));
+    const ttl = col(h("div", "pr-tw-ttl", tw));
     const tSpans = K.tokens(ttl, tLine);
     const tMark = h("div", "mark", ttl);
-    const big = h("div", "pr-tw-big", tw, esc(v.big || ""));
-    const small = h("div", "pr-tw-small", tw, esc(v.small || ""));
-    const zone = h("div", "", tw);
-    zone.style.cssText = "position:absolute;left:0;top:400px;width:1588px;height:320px";
+    const big = col(h("div", "pr-tw-big", tw, esc(v.big || "")));
+    const small = col(h("div", "pr-tw-small", tw, esc(v.small || "")));
+    const zone = col(h("div", "", tw));
+    zone.style.position = "absolute";
+    zone.style.top = "400px";
+    zone.style.height = "320px";
+    const ZW = pic ? RW : SW - 188;
     const items = lines.map((x) => {
       if (x.cue === "punch" || x.cue === "next") {
         const it = buildLineItem(zone, x);
-        it.el.style.left = (SW - 540) / 2 + "px";
+        it.el.style.left = Math.max(0, (ZW - 540) / 2) + "px";
         return it;
       }
       const el = h("div", "pr-tw-cap", zone);
+      el.style.left = "0px";
+      el.style.width = ZW + "px";
       const it = { x, cue: x.cue, el, spans: K.tokens(el, x.line), mk: null };
       it.mk = h("div", "mark", el);
       it.fit = () => {
-        K.fit(el, { maxW: 1300, maxH: 200, max: 44, min: 22 });
+        K.fit(el, { maxW: ZW, maxH: 300, max: 44, min: 36 });
         it.boxes = K.wordBoxes(it.spans);
       };
       return it;
     });
     Object.assign(o, { tw, pic, kick, ttl, tSpans, tMark, big, small, zone, items });
     o.measure = () => {
-      K.fit(ttl, { maxW: 1400, maxH: 200, max: 96, min: 40 });
+      K.fit(ttl, { maxW: ZW, maxH: 420, max: 96, min: 40 });
       o.tBoxes = K.wordBoxes(tSpans);
       ttl.style.top = (744 - ttl.offsetHeight) / 2 - 40 + "px";
-      K.fit(big, { maxW: 1400, maxH: 190, max: 170, min: 60 });
+      K.fit(big, { maxW: ZW, maxH: 190, max: 170, min: 60 });
       items.forEach((it) => it.fit(300));
       o.targets = {};
     };
@@ -1759,7 +1783,7 @@
     const ts = tLine.start;
     anim(kick, [{ opacity: 0, letterSpacing: "30px" }, { opacity: 1, letterSpacing: "10px" }], d0 + 0.6, 0.8, { fill: "forwards" });
     anim(tSpans, [{ opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)" }], ts - 0.1, 0.35, { stagger: 0.06 });
-    K.karaoke(tSpans, o.tBoxes, o.tMark, tLine, { color: GOLD, dim: "rgba(255,240,220,.25)", ink: INK });
+    K.karaoke(tSpans, o.tBoxes, o.tMark, tLine, { color: GOLD, dim: "rgba(255,240,220,.72)", ink: INK });
     loop(ttl, [{ opacity: 1 }, { opacity: 0.82 }, { opacity: 1 }], ts, 0.23, { ease: "steps(2)" });
     H_(ts, () => host.react(ts, "hmm"));
     // the reveal
@@ -1781,7 +1805,7 @@
     H_(tr0 + 0.1, () => host.morph(tr0 + 0.1, "bolt"));
     if (pic) {
       set(pic.el, { opacity: 0 }, 0);
-      anim(pic.el, [{ opacity: 0, scale: 1.3 }, { opacity: 0.85, scale: 1 }], tr0, 0.6, { fill: "forwards" });
+      anim(pic.el, [{ opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1 }], tr0, 0.6, { fill: "forwards" });
       K.kenBurns(pic.img, tr0, E1 - tr0);
     }
     items.forEach((it, k) => {
@@ -1820,6 +1844,7 @@
     const t0 = blk.start;
     const t1 = blk.end;
     const el = h("div", "hook pr-hook", stage);
+    const HZ = K.zones("long");
     const [l1, l2, l3] = blk.lines;
     const facts = B.facts || [];
     const pics = ["story", "gallery-0", "topic", "gallery-1", "person-2", "gallery-2", "gallery-3", "trends", "gallery-4"].filter(has);
@@ -1828,14 +1853,19 @@
     const mkCut = (slot) => {
       const c = h("div", "pr-hk-cut", el);
       if (slot) {
-        const back = K.image(slot, c, "pr-hk-back", { fit: "cover", credit: false });
+        // zones (fix plan step 3): the picture whole and sharp in the picture zone, its blurred copy only inside
+        // that box, the headline beside it on a solid panel in the text zone (never over the picture)
+        const PZ = HZ.picture;
+        const box = h("div", "pr-hk-pbox", c);
+        box.style.cssText = `left:${PZ.x}px;top:${PZ.y}px;width:${PZ.w}px;height:${PZ.h}px`;
+        const back = K.image(slot, box, "pr-hk-back", { fit: "cover", credit: false });
         const ar = clamp(K.imageAR(slot), 0.45, 2.6);
-        let w = 1920;
+        let w = PZ.w;
         let hh = w / ar;
-        if (hh > 888) ((hh = 888), (w = hh * ar));
-        const fr = K.image(slot, c, "pr-hk-frame", { credit: true });
-        fr.el.style.cssText = `left:${(1920 - w) / 2}px;top:${(1080 - hh) / 2}px;width:${w}px;height:${hh}px`;
-        return { c, back, fr };
+        if (hh > PZ.h) ((hh = PZ.h), (w = hh * ar));
+        const fr = K.image(slot, box, "pr-hk-frame", { credit: false });
+        fr.el.style.cssText = `left:${(PZ.w - w) / 2}px;top:${(PZ.h - hh) / 2}px;width:${w}px;height:${hh}px`;
+        return { c, back, fr, pic: true };
       }
       const rays = h("div", "pr-hk-rays see-through qa-skip", c);
       return { c, rays };
@@ -1845,7 +1875,11 @@
     groups.forEach((g, k) => {
       const pl = picsFor(l1, pics);
       const cut = mkCut(pl.length ? pl[k % pl.length] : null);
-      const tx = h("div", "pr-hk-txt" + (k % 2 ? " alt" : ""), cut.c);
+      if (cut.pic) {
+        const pn = h("div", "pr-hk-panel", cut.c);
+        pn.style.cssText = `left:${HZ.text.x}px;top:${HZ.text.y}px;width:${HZ.text.w}px;height:${HZ.text.h}px`;
+      }
+      const tx = h("div", "pr-hk-txt" + (k % 2 ? " alt" : "") + (cut.pic ? " side" : ""), cut.c);
       const spans = g.map((tk) => {
         const sp = h("span", "pr-hk-w" + (tk.em ? " em" : ""), tx, esc(tk.w));
         tx.appendChild(document.createTextNode(" "));
@@ -1898,11 +1932,19 @@
     return {
       measure() {
         cuts.forEach((c) => {
+          if (c.pic) {
+            const T = HZ.text;
+            c.tx.style.left = T.x + 30 + "px";
+            c.tx.style.width = T.w - 60 + "px";
+            K.fit(c.tx, { maxW: T.w - 60, maxH: T.h - 60, max: 110, min: 44 });
+            c.tx.style.top = T.y + (T.h - c.tx.offsetHeight) / 2 + "px";
+            return;
+          }
           K.fit(c.tx, { maxW: 1600, maxH: 420, max: 150, min: 60 });
           c.tx.style.top = 540 - c.tx.offsetHeight / 2 + "px";
         });
         if (num) {
-          K.fit(num.sub, { maxW: 1400, maxH: num.hasNum ? 110 : 320, max: num.hasNum ? 42 : 96, min: 24 });
+          K.fit(num.sub, { maxW: 1400, maxH: num.hasNum ? 110 : 320, max: num.hasNum ? 44 : 96, min: 36 });
           num.sboxes = K.wordBoxes(num.sspans);
           if (num.big) K.fit(num.big, { maxW: 1920, maxH: 360, max: 340, min: 120 });
         }
@@ -1936,7 +1978,7 @@
           }
         });
         cuts.forEach((c) => {
-          wordPop(c.spans, c.g, { from: 2.2 });
+          wordPop(c.spans, c.g, c.pic ? { from: 1.15, blur: 0, dur: 0.16 } : { from: 2.2 }); // on the side panel: a small, sharp pop (readable mid-way)
           c.g.forEach((tk, j) => cue(tk.s - 0.03, j === 0 ? "boom" : "click", j === 0 ? 0.8 : 0.45));
         });
         if (num) {
@@ -1952,7 +1994,7 @@
             K.burst(el, 960, 420, ta + 0.75, { n: 30, dist: 480, size: 16, colors: [GOLD, "#fff3cf", "#e8233f"], sound: false });
           }
           anim(num.sub, [{ opacity: 0, translate: "0 16px" }, { opacity: 1, translate: "0 0" }], ta - 0.1, 0.3);
-          K.karaoke(num.sspans, num.sboxes, null, l2, { color: GOLD, dim: "rgba(255,255,255,.35)", ink: "#fff" });
+          K.karaoke(num.sspans, num.sboxes, null, l2, { color: GOLD, dim: "rgba(255,255,255,.95)", ink: "#fff" });
         }
         if (cur3) {
           const ta = l3.start;
@@ -1960,7 +2002,7 @@
           set(cur3.cr, { scale: "1 1" }, 0);
           anim([cur3.cl, cur3.cr], [{ scale: "1 1" }, { scale: "0.86 1" }], ta + 0.05, 0.35, { ease: "out" });
           anim(cur3.gapEl, [{ opacity: 0, scale: "1 1" }, { opacity: 1, scale: "8 1" }], ta + 0.05, 0.35);
-          cur3.owl.place(0, 0.001, 960, 560, 1);
+          cur3.owl.place(0, 0.001, ...hostSpot({ x: 760, y: 400, w: 400, h: 320 }, 200), 1);
           cur3.owl.assemble(ta - 0.2);
           anim(cur3.owl.el, [{ scale: 0.2, opacity: 0 }, { scale: 1.15, opacity: 1, offset: 0.7 }, { scale: 1, opacity: 1 }], ta + 0.05, 0.5, { ease: "out" });
           cur3.owl.react(ta + 0.35, "wow", { hold: 2 });
@@ -2235,7 +2277,7 @@
             return e;
           });
         }
-        if (s.kind === "story" && v.lead) bt.chip = h("div", "pv-chip", first.wrap, `${icon("news")}${esc(v.lead.source)} · ${esc(v.lead.ago)}`);
+        if (s.kind === "story" && v.lead) bt.chip = h("div", "pv-chip", first.wrap, `${icon("news")}${esc(v.lead.ago)}`);
         if (s.kind === "twist") {
           bt.twBig = h("div", "pv-twbig", region, esc(v.big || tr("Plot twist")));
           bt.twBig.style.top = "10px";
@@ -2323,7 +2365,8 @@
     /* ---------- schedule ---------- */
     // sits on the director's chair (which swaps sides with the clapboard when the layout is mirrored); never in the
     // right rail (like/comment buttons, x > 940) or the bottom caption area
-    const HOST = { x: K.S.mirror ? 816 : 200, y: 1345 };
+    const HOST = K.mascotSpot([], { format: "short", size: 200, zone: { x: K.S.mirror ? 716 : 100, y: 1245, w: 200, h: 200 } });
+    const vSpot = (p) => [p.x, p.y]; // a spot from the zones API (K.mascotSpot)
     const CAPTOP = K.S.captions === "top";
     chair.style.left = (K.S.mirror ? 695 : 76) + "px";
     clap.style.left = (K.S.mirror ? 80 : 360) + "px";
@@ -2386,7 +2429,7 @@
     const allCapEnd = (lst, nextT) => showCaps(lst, nextT);
 
     // host in its director's chair spot
-    H_(0, () => vhost.place(0, 0.001, HOST.x, HOST.y, 1));
+    H_(0, () => vhost.place(0, 0.001, ...vSpot(HOST), 1));
     H_(0.15, () => vhost.assemble(0.15));
     anim(chair, [{ opacity: 0, translate: "0 80px" }, { opacity: 1, translate: "0 0" }], 0.05, 0.4, { ease: "spring" });
     anim(clap, [{ opacity: 0, translate: "0 80px" }, { opacity: 1, translate: "0 0" }], 0.15, 0.45, { ease: "spring" });
@@ -2631,7 +2674,7 @@
       vFlash(o0, 0.6, 0.3);
       cue(o0, "whoosh", 0.8);
       anim([clap, chair], [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 120px" }], o0, 0.4, { ease: "in", fill: "forwards" });
-      H_(o0 + 0.1, () => vhost.place(o0 + 0.1, 0.8, 540, 870, 1.1, "springSoft"));
+      H_(o0 + 0.1, () => vhost.place(o0 + 0.1, 0.8, ...vSpot(K.mascotSpot([], { format: "short", size: 220, zone: { x: 430, y: 760, w: 220, h: 220 } })), 1.1, "springSoft"));
       showCaps(outCaps, total);
       Object.entries(ctaObj.btns).forEach(([k, b]) => {
         const r = ctaRects[k];

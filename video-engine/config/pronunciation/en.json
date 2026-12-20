@@ -1,0 +1,25 @@
+{
+  "_note": "English voice (Ava/Andrew on edge, jean on Pocket TTS): display word or phrase -> what the voice is given instead. Only the SPOKEN text changes (src/pronounce.ts, applied in director.ts right before the speech engine); captions, titles and the description keep `display`. Whole words only; a display with a capital letter matches that exact case (or ALL CAPS); a lower-case display matches any case. Longest phrase wins. Add a word only after hearing it said wrong; listen to `test_phrase` (video-maker audio-preview) before and after. status: seed = not yet confirmed by ear, ok = owner listened and it is right.",
+  "entries": [
+    { "display": "Denis Villeneuve", "spoken": "Duh-nee Veel-nuhv", "lang": "en", "context": "director of Dune (French-Canadian name; engines say 'Dennis Villa-noove')", "test_phrase": "Denis Villeneuve is back for Dune: Part Three.", "status": "seed" },
+    { "display": "Villeneuve", "spoken": "Veel-nuhv", "lang": "en", "context": "surname alone, possessive too (Villeneuve's)", "test_phrase": "Villeneuve's third trip to Arrakis.", "status": "seed" },
+    { "display": "Timothée Chalamet", "spoken": "Timo-tay Shala-may", "lang": "en", "context": "actor, Paul Atreides in Dune", "test_phrase": "Timothée Chalamet returns as Paul.", "status": "seed" },
+    { "display": "Timothee Chalamet", "spoken": "Timo-tay Shala-may", "lang": "en", "context": "same name typed without the accent", "test_phrase": "Timothee Chalamet returns as Paul.", "status": "seed" },
+    { "display": "Chalamet", "spoken": "Shala-may", "lang": "en", "context": "surname alone (the t is silent)", "test_phrase": "Chalamet carries the whole film.", "status": "seed" },
+    { "display": "Zendaya", "spoken": "Zen-day-uh", "lang": "en", "context": "actor, Chani in Dune", "test_phrase": "Zendaya is back as Chani.", "status": "seed" },
+    { "display": "Robert Pattinson", "spoken": "Robert Pattinson", "lang": "en", "context": "actor, Scytale in Dune: Part Three; engines already say it right: kept so the test phrase is part of the name check", "test_phrase": "Robert Pattinson joins the cast as Scytale.", "status": "seed" },
+    { "display": "Florence Pugh", "spoken": "Florence Pew", "lang": "en", "context": "actor, Princess Irulan (Pugh rhymes with 'few'; engines say 'Pug')", "test_phrase": "Florence Pugh returns as Irulan.", "status": "seed" },
+    { "display": "Pugh", "spoken": "Pew", "lang": "en", "context": "surname alone", "test_phrase": "Pugh steals every scene.", "status": "seed" },
+    { "display": "Anya Taylor-Joy", "spoken": "Ahn-ya Taylor-Joy", "lang": "en", "context": "actor, Alia Atreides (Anya is AHN-ya, not AN-ya)", "test_phrase": "Anya Taylor-Joy plays Alia.", "status": "seed" },
+    { "display": "Arrakis", "spoken": "Uh-rah-kis", "lang": "en", "context": "the desert planet (stress on the second syllable, as in the films)", "test_phrase": "Back to Arrakis, one last time.", "status": "seed" },
+    { "display": "Paul Atreides", "spoken": "Paul Uh-tray-deez", "lang": "en", "context": "the hero of Dune (uh-TRAY-deez)", "test_phrase": "Paul Atreides is now an emperor.", "status": "seed" },
+    { "display": "Atreides", "spoken": "Uh-tray-deez", "lang": "en", "context": "family name alone (House Atreides)", "test_phrase": "House Atreides rules the galaxy.", "status": "seed" },
+    { "display": "Sacnilk", "spoken": "Sack-nilk", "lang": "en", "context": "Indian box-office tracker (PENDING 7a: respelled for Ava in the know-before-Doomsday script)", "test_phrase": "According to Sacnilk, the opening day crossed 20 crore.", "status": "seed" },
+    { "display": "Prabhas", "spoken": "Prah-bhaas", "lang": "en", "context": "Telugu film star (PENDING 7a)", "test_phrase": "Prabhas fans packed the midnight shows.", "status": "seed" },
+    { "display": "Baahubali", "spoken": "Baa-hoo-baa-lee", "lang": "en", "context": "film franchise (PENDING 7a)", "test_phrase": "Baahubali still holds the record.", "status": "seed" },
+    { "display": "Allu Arjun", "spoken": "Ul-loo Ur-jun", "lang": "en", "context": "Telugu film star (PENDING 7a)", "test_phrase": "Allu Arjun's Pushpa 2 set the bar.", "status": "seed" },
+    { "display": "Pushpa", "spoken": "Push-paa", "lang": "en", "context": "film (PENDING 7a)", "test_phrase": "Pushpa 2 set the bar.", "status": "seed" },
+    { "display": "Maoyan", "spoken": "Mao-yen", "lang": "en", "context": "Chinese ticketing platform (PENDING 7a)", "test_phrase": "Maoyan predicts a huge weekend in China.", "status": "seed" },
+    { "display": "Navbharat", "spoken": "Nuv-bhaa-rut", "lang": "en", "context": "Hindi news outlet (Navbharat Times; PENDING 7a)", "test_phrase": "Navbharat Times called it a clash.", "status": "seed" }
+  ]
+}

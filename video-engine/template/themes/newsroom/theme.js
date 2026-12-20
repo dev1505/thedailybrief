@@ -227,7 +227,7 @@
     if (f) {
       const src = h("div", "src", c);
       mono(f.source, src);
-      h("div", "", src, `${esc(f.source)} <span>· ${esc(f.ago)}</span>`);
+      h("div", "", src, `<span>${esc(f.ago)}</span>`);
       h("b", "", c, esc(f.title));
     }
     mons.push({ el: c, glow: h("div", "glow", c) });

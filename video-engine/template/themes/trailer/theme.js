@@ -155,13 +155,9 @@
   }
   /** each word lands as it is spoken */
   function landWords(spans, toks, o = {}) {
-    spans.forEach((sp, i) => {
-      const tk = toks[i];
-      // grow from the left edge: the word before is already on screen, the word after is not yet, so the landing
-      // overshoot only ever spills into empty space (from the centre it covered the gap: "IN CHINA" read "INCHINA")
-      sp.style.transformOrigin = "0 60%";
-      anim(sp, [{ opacity: 0, scale: o.from ?? 1.12, filter: `blur(${o.blur ?? 10}px)`, translate: "0 12px" }, { opacity: 1, scale: 1, filter: "blur(0px)", translate: "0 0" }], Math.max(o.min ?? 0, tk.s - 0.06), o.dur ?? 0.3, { ease: "out" });
-    });
+    // news plan §6.2: the whole line is laid out first and each word only fades in (opacity), so nothing re-flows or
+    // grows over its neighbour (the old scale + blur landing read "IN CHINA" as "INCHINA")
+    K.revealWords(spans, toks, { min: o.min ?? 0, dur: o.dur ?? 0.25 });
   }
 
   /* ---------- subtitles in the lower letterbox bar (karaoke) ---------- */
@@ -671,11 +667,11 @@
         return { type: "info", x, sub: true, d: { kicker: tr(f.label), big: f.value, slot: has(v.image) ? String(v.image) : fallback[0] }, at: x.l.start + 0.1, count: false };
       }
       if (s.kind === "profile" && k === 0 && !(v.facts || []).length && v.description) return { type: "info", x, sub: true, d: { kicker: plain(B.topic), big: v.description, slot: has(v.image) ? String(v.image) : fallback[0] }, at: x.l.start + 0.1, count: false };
-      if (s.kind === "story" && (ctext === "lead" || k === 0) && v.lead) return { type: "quote", x, q: v.lead.title, by: `${v.lead.source} · ${v.lead.ago}`, kicker: tr("Top stories"), slot: own[0] || (has("story") ? "story" : fallback[0]) };
+      if (s.kind === "story" && (ctext === "lead" || k === 0) && v.lead) return { type: "quote", x, q: v.lead.title, by: `${v.lead.ago}`, kicker: tr("Top stories"), slot: own[0] || (has("story") ? "story" : fallback[0]) };
       if (s.kind === "story" && ctext === "coverage" && v.outlets) return { type: "info", x, sub: true, d: { big: String(v.outlets), small: tr("outlets"), slot: fallback[0] }, at: x.l.start + 0.1 };
       if (s.kind === "drivers" && m[1] === "driver" && (v.drivers || [])[ci]) {
         const dv = v.drivers[ci];
-        return { type: "quote", x, q: dv.title, by: `${dv.source} · ${dv.ago}`, kicker: dv.category, slot: own[0] || (has(`driver-${ci}`) ? `driver-${ci}` : fallback[0]) };
+        return { type: "quote", x, q: dv.title, by: `${dv.ago}`, kicker: dv.category, slot: own[0] || (has(`driver-${ci}`) ? `driver-${ci}` : fallback[0]) };
       }
       if (s.kind === "gallery" && m[1] === "pic" && (v.items || [])[ci]) {
         const it = v.items[ci];

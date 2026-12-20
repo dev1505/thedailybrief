@@ -281,7 +281,7 @@
     r.style.top = `${664 + k * 100}px`;
     mono(f.source, r);
     const t = h("div", "hr-t", r, esc(f.title));
-    h("div", "hr-m", r, `${esc(f.source)} · ${esc(f.ago)}`);
+    h("div", "hr-m", r, `${esc(f.ago)}`);
     return { r, t };
   });
   const kb = h("div", "kb", scHome);
@@ -327,7 +327,7 @@
     c.style.top = `${i * 108}px`;
     mono(f.source, c);
     const t = h("div", "fc-t", c, esc(f.title));
-    h("div", "fc-m", c, `${esc(f.source)} · ${esc(f.ago)}`);
+    h("div", "fc-m", c, `${esc(f.ago)}`);
     return { c, t };
   });
 
@@ -454,6 +454,7 @@
     return { ...st, el, sbg, spin: stI.querySelector(".spin"), done: stI.querySelector(".done"), donePath: stI.querySelector(".done path"), ct };
   });
   const srcRow = h("div", "srcrow", prepR);
+  if (!(B.sources || []).length) srcRow.style.display = "none"; // no sources on screen (owner's rule)
   const srcH = h("div", "h6", srcRow, esc(tr("Sources in this brief")));
   const srcChips = h("div", "srcchips", srcRow);
   const sChips = B.sources.slice(0, 10).map((s) => {

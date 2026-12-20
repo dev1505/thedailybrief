@@ -120,7 +120,7 @@ body.v .pr-bg { background: radial-gradient(ellipse 90% 50% at 50% 38%, var(--b1
 .pr-left { position: absolute; left: 50px; top: 30px; width: 1490px; height: 684px; }
 .pr-kick { position: absolute; left: 0; top: 0; height: 34px; display: flex; align-items: center; gap: 14px; white-space: nowrap; font: 700 17px var(--f-text); letter-spacing: 3px; text-transform: uppercase; color: var(--gold); }
 .pr-kick b { height: 34px; padding: 0 14px; border-radius: 6px; display: flex; align-items: center; background: var(--gold); color: #2a0a0e; font-weight: 800; }
-.pr-title { position: absolute; left: 0; top: 54px; width: var(--tw, 540px); font: 600 60px/1.08 var(--f-display); letter-spacing: -0.5px; isolation: isolate; }
+.pr-title { position: absolute; left: 0; top: 54px; width: var(--tw, 540px); font: 600 60px/1.08 var(--f-display); letter-spacing: 0; isolation: isolate; }
 .pr-title .w { color: var(--dim-title); }
 .pr-rule { position: absolute; left: 0; width: 120px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--gold), transparent); transform-origin: 0 50%; }
 .pr-capzone { position: absolute; left: 0; width: var(--tw, 540px); }
@@ -517,3 +517,51 @@ html.bg-3 .pr-screen::before { content: ""; position: absolute; inset: 0; pointe
 /* "side" on 9:16 keeps its gold rule, but centred above the words: left-aligned captions left the right half of
    the Short empty ("the Short is left-sided") */
 .cap-side .pv-cap > div::before { content: ""; display: block; width: 110px; height: 8px; margin: 0 auto 16px; border-radius: 4px; background: var(--gold); }
+
+/* =====================================================================================================
+   LAYOUT ZONES, 16:9 (fix plan step 3). No full-frame spotlight, haze, vignette or blackout over pictures;
+   blur only on the second copy of a picture inside its own box; no tiny labels (font floor 36 px).
+   ===================================================================================================== */
+body:not(.v) .pr-vign, body:not(.v) .pr-grain, body:not(.v) .pr-scratch, body:not(.v) .pr-leaks, body:not(.v) .pr-beams,
+body:not(.v) .pr-cone, body:not(.v) .pr-tw-cone, body:not(.v) .pr-blackout, body:not(.v) .pr-screen-glow { display: none !important; }
+body:not(.v) .pr-plate, body:not(.v) .pr-badge { display: none; }
+/* the hook: picture in the picture zone (its blurred copy only inside that box), the words on a solid panel beside it */
+body:not(.v) .pr-hk-cut { background: #2a0a14; }
+body:not(.v) .pr-hk-pbox { position: absolute; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 4px var(--gold), 0 20px 50px rgba(0, 0, 0, 0.5); }
+body:not(.v) .pr-hk-pbox .pr-hk-back { inset: -40px; filter: blur(30px) saturate(1.1) brightness(0.92); }
+body:not(.v) .pr-hk-frame::after { display: none; }
+body:not(.v) .pr-hk-panel { position: absolute; z-index: 5; border-radius: 18px; background: #fff1c9; box-shadow: 0 0 0 4px var(--gold); }
+body:not(.v) .pr-hk-txt.side { color: #3a0626; text-shadow: none; text-align: left; }
+body:not(.v) .pr-hk-txt.side .pr-hk-w.em { color: #a3125f; }
+body:not(.v) .pr-hk-tag, body:not(.v) .pr-hk-brand { font-size: 36px; }
+body:not(.v) .pr-hk-lab { font-size: 44px; letter-spacing: 6px; }
+body:not(.v) .pr-hk-bar { display: none; }
+/* the theatre screen is a lit screen, not a black hole */
+body:not(.v) .pr-screen { background: radial-gradient(ellipse 90% 90% at 50% 40%, #4a1e2c 0%, #34121e 70%, #2a0d17 100%); }
+/* labels at the 36 px floor need their boxes to grow with them */
+body:not(.v) .pr-marquee { left: 160px; width: 1600px; }
+body:not(.v) .pr-mq-text { font-size: 36px; letter-spacing: 2px; gap: 14px; }
+body:not(.v) .pr-kick { height: 50px; font-size: 36px; letter-spacing: 2px; }
+body:not(.v) .pr-kick b { height: 50px; }
+body:not(.v) .pr-tw-k { font-size: 36px; letter-spacing: 4px; white-space: normal; text-align: center; }
+body:not(.v) .pr-tw-small { font-size: 36px; letter-spacing: 2px; white-space: normal; text-align: center; }
+body:not(.v) .pr-tw-ttl, body:not(.v) .pr-tw-big { text-align: center; }
+body:not(.v) .pr-title { top: 70px; }
+/* zones, round 2: tickets hold their 36 px labels on one row; lit screen and cold-open cuts bright enough to read */
+body:not(.v) .pr-tk-main { display: flex; align-items: center; gap: 18px; padding: 0 64px 0 22px; }
+body:not(.v) .pr-tk-no { font-size: 36px; letter-spacing: 2px; white-space: nowrap; }
+body:not(.v) .pr-tk-label { margin: 0; padding: 0; font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body:not(.v) .pr-tk-sum { display: none; }
+body:not(.v) .pr-tk-ico { top: 50%; margin-top: -20px; }
+body:not(.v) .pr-screen { background: radial-gradient(ellipse 90% 90% at 50% 40%, #7e3652 0%, #643048 70%, #542640 100%); }
+body:not(.v) .pr-hk-cut { background: #6a1f3d; }
+body:not(.v) .pr-hk-tag { padding: 4px 14px; border-radius: 8px; background: #2a0a14; }
+body:not(.v) .pr-hk-brand { background: #2a0a14; }
+body:not(.v) .pr-hk-top, body:not(.v) .pr-hk-bot { padding: 14px 20px; box-sizing: border-box; border-radius: 16px; background: #2a0a14; text-shadow: none; }
+body:not(.v) .pr-in-ph { color: #6e5646; }
+body:not(.v) .pr-step .tx b { font-size: 36px; }
+body:not(.v) .pr-step .tx span { display: none; }
+body:not(.v) .pr-cmt-in { color: #5a4030; }
+body:not(.v) .pr-pj-lab { color: #ffe3a3; }
+body:not(.v) .pr-step .ct { color: #ffdc8f; }
+body:not(.v) .pr-hk-rays { opacity: .55; }

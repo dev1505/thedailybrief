@@ -447,7 +447,7 @@
           y0 = fr.h;
           imgs.push(fr.img);
         }
-        const src = h("div", "cv-srcl", rp, `<b>${esc(v.lead.source)}</b> · ${esc(v.lead.ago)}`);
+        const src = h("div", "cv-srcl", rp, `${esc(v.lead.ago)}`);
         pos(src, 0, y0 + 12, 760);
         const cb = burstEl(rp, String(v.outlets ?? ""), tr("outlets"), 190, "cv-cov");
         pos(cb.el, Math.min(610, (760 + (fr ? fr.w : 300)) / 2 - 140), -36);
@@ -457,7 +457,7 @@
         const rows = (v.related || []).slice(0, 3).map((r) => {
           const row = h("div", "cv-relr", rl);
           K.clampLines(h("b", "", row, esc(r.title)), 2);
-          h("span", "", row, `${esc(r.source)} · ${esc(r.ago)}`);
+          h("span", "", row, `${esc(r.ago)}`);
           return row;
         });
         layout = () => {
@@ -639,7 +639,7 @@
             ph = d.h;
           } else h("div", "cv-polini", pl, esc(K.initials(x.source || x.title)));
           K.clampLines(h("b", "", pl, esc(x.title)), 3);
-          h("span", "", pl, `${esc(x.source)} · ${esc(x.ago)}`);
+          h("span", "", pl, `${esc(x.ago)}`);
           pl.style.rotate = `${[-2, 1.5, -1, 2, -1.5, 1][j]}deg`;
           pos(pl, (j % cols) * (cw + 26), 0, cw);
           void ph;
@@ -714,7 +714,7 @@
           const tt = h("div", "cv-gt", body, esc(d.title));
           K.clampLines(tt, 3);
           const tone = d.tone === "pressure" ? ["hot", tr("Under fire")] : d.tone === "support" ? ["up", tr("On a roll")] : ["flat", tr("One to watch")];
-          const meta = h("div", "cv-gmeta", body, `<span>${esc(d.source)} · ${esc(d.ago)} · ${d.outlets} ${esc(tr(d.outlets === 1 ? "outlet" : "outlets"))}</span>`);
+          const meta = h("div", "cv-gmeta", body, `<span>${esc(d.ago)} · ${d.outlets} ${esc(tr(d.outlets === 1 ? "outlet" : "outlets"))}</span>`);
           const stp = h("b", "cv-gstamp " + tone[0], meta, esc(tone[1]));
           it[`driver-${j}`] = {
             el: c,
@@ -1463,7 +1463,7 @@
       const nl = L("next");
       if (nl) o.next = sticker(`${tr("Turn the page")} →`, K.LINES[nl.id].start - 0.1, "cv-vstk-next");
       if (s.kind === "story" && v.lead) {
-        const c = ov("cv-vchip", `<b>${esc(v.lead.source)}</b> · ${esc(v.lead.ago)}`, 0, 620, null, 64);
+        const c = ov("cv-vchip", `${esc(v.lead.ago)}`, 0, 620, null, 64);
         o.items.push({ el: c, t: (lt("lead") ?? blk.start + 0.8) - 0.1 });
         if (lt("coverage") != null) {
           const b = burstEl(ovl, String(v.outlets ?? ""), tr("outlets"), 230, "cv-vb");

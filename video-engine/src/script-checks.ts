@@ -14,12 +14,10 @@ import { log } from "./util.js";
  */
 /** brief.json of the last `n` other videos next to `root` (newest first; "_x" and ".x" folders are scratch) */
 export function recentBriefs(root: string, n = 3): string[] {
-  const videos = path.dirname(root);
-  if (!fs.existsSync(videos)) return [];
-  return fs
-    .readdirSync(videos)
-    .filter((d) => !d.startsWith("_") && !d.startsWith(".") && path.join(videos, d) !== root)
-    .map((d) => path.join(videos, d, "brief.json"))
+  // the run folders next to this one (~/Videos/*), each read from its work dir when it has one (news plan §13)
+  return (require("./runfolder.js") as typeof import("./runfolder.js"))
+    .siblingRuns(root)
+    .map((d) => path.join(d, "brief.json"))
     .filter((f) => fs.existsSync(f))
     .map((f) => ({ f, t: fs.statSync(f).mtimeMs }))
     .sort((a, b) => b.t - a.t)

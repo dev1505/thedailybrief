@@ -121,7 +121,7 @@ html, body { background: #140e0a; }
   font: 700 24px/50px var(--f-clash); letter-spacing: 3px; color: #4a3415; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ds-hk-paper { left: 40px; top: 50px; width: 664px; height: 720px; rotate: 1deg; }
 .ds-hk-paper > .ds-lbl { position: absolute; left: 44px; top: 40px; }
-.ds-hk-head { position: absolute; left: 44px; right: 44px; top: 96px; max-height: 470px; font: 700 70px/1.12 var(--f-serif); letter-spacing: -0.5px; color: var(--ink); }
+.ds-hk-head { position: absolute; left: 44px; right: 44px; top: 96px; max-height: 470px; font: 700 70px/1.12 var(--f-serif); letter-spacing: 0; color: var(--ink); }
 .ds-brk { right: 40px; bottom: 48px; font-size: 58px; }
 .ds-hk-card { left: 640px; top: 210px; width: 900px; height: 640px; }
 .ds-hk-big { margin-top: 64px; font-size: 210px; }
@@ -204,7 +204,7 @@ html, body { background: #140e0a; }
 .ds-doc { position: absolute; inset: 0; }
 .ds-notes { left: 300px; top: 118px; width: 560px; height: 912px; background-image: repeating-linear-gradient(180deg, transparent 0 43px, rgba(70, 110, 170, 0.13) 43px 44px), radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, 0.55), transparent 55%); }
 .ds-notes-k { position: absolute; left: 40px; top: 34px; right: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ds-title { position: absolute; left: 40px; right: 34px; top: 74px; font: 700 56px/1.08 var(--f-serif); letter-spacing: -0.5px; color: var(--ink); isolation: isolate; }
+.ds-title { position: absolute; left: 40px; right: 34px; top: 74px; font: 700 56px/1.08 var(--f-serif); letter-spacing: 0; color: var(--ink); isolation: isolate; }
 .ds-body { position: absolute; left: 40px; right: 34px; font: 400 30px/1.42 var(--f-text); color: var(--ink); }
 .ds-body p { position: relative; isolation: isolate; margin-bottom: 16px; }
 .ds-vis { position: absolute; left: 890px; top: 122px; width: 980px; height: 900px; perspective: 1600px; }
@@ -304,7 +304,7 @@ html, body { background: #140e0a; }
   background-size: 100% 40px, 100% 40px, 100% 100%; background-repeat: repeat-y, repeat-y, no-repeat; }
 .ds-kit-trends, .ds-kit-drivers { grid-template-columns: 1fr; }
 .ds-kit .panel h6 { font: 700 15px var(--f-mono); letter-spacing: 2px; color: var(--red); }
-.ds-kit .bignum { font-family: var(--f-serif); font-weight: 700; letter-spacing: -1px; }
+.ds-kit .bignum { font-family: var(--f-serif); font-weight: 700; letter-spacing: 0; }
 .ds-kit .sym { font: 700 18px var(--f-mono); letter-spacing: 2px; }
 .ds-kit .symsub, .ds-kit .chartnote { font-family: var(--f-mono); }
 .ds-kit .barrow { font-family: var(--f-mono); font-size: 18px; }

@@ -1,4 +1,5 @@
 import type { Brief, Line } from "./brief.js";
+import { applyPronunciation } from "./pronounce.js";
 
 /**
  * Voice director: turns the script into a *performance* before it reaches the speech engine.
@@ -38,6 +39,10 @@ export const VOICE_PROFILES: Record<string, { voice: string; long: number; short
   en: { voice: "jean", long: 0, short: 3, maxPause: 0.8 },
   hi: { voice: "hi-IN-MadhurNeural", long: 2, short: 8, maxPause: 0.45 },
 };
+// The Daily Brief Kids (kids plan §6, 2026-12-20): the exact news voice and speed (the same objects, so they can never
+// drift apart). Kids need pauses, not slow speech: the think / do-it waits are scripted silences (line.pause).
+VOICE_PROFILES["en-kids"] = VOICE_PROFILES.en;
+VOICE_PROFILES["hi-kids"] = VOICE_PROFILES.hi;
 
 export interface VoiceGroup {
   id: string;
@@ -140,7 +145,9 @@ export function directVoice(b: Brief, lines: Line[], lang: string, baseRate: str
     const w = where.get(l.id);
     const mood = moodOf(l, w);
     const block = w?.block || "?";
-    const spoken = shapeForSpeech((l as any).say || l.text, lang);
+    // config/pronunciation/<lang>.json respellings: the spoken text only (captions keep the display words)
+    const shaped = shapeForSpeech((l as any).say || l.text, lang);
+    const spoken = lang === "en" || lang === "hi" ? applyPronunciation(shaped, lang) : shaped;
     // a new request when the scene or the delivery changes, or the paragraph gets long (keeps retries cheap)
     if (!cur || block !== curBlock || mood !== cur.mood || cur.lines.length >= 6 || chars + spoken.length > 650) {
       const p: Prosody = MOODS[mood];

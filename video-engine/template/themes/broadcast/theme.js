@@ -292,7 +292,7 @@
       fitLater(tt, { min: 20, max: 34, maxH: 170 });
       const src = h("div", "bc-src", lc);
       mono(lead.source || B.channel, src);
-      h("span", "", src, `${esc(lead.source || "")} · ${esc(lead.ago || "")}`);
+      h("span", "", src, `${esc(lead.ago || "")}`);
       const cov = card(pg, x, 306, colW, 170, "bc-cov");
       h("div", "bc-h6", cov, esc(upper(tr("Coverage"))));
       const cn = h("div", "bc-cov-n", cov, `<b>0</b><span>${esc(upper(tr("outlets")))}</span>`);
@@ -326,7 +326,7 @@
       const lc = card(pg, 0, hh - capH, w, capH, "bc-lead");
       const src = h("div", "bc-src", lc);
       mono(lead.source || B.channel, src);
-      h("span", "", src, `${esc(lead.source || "")} · ${esc(lead.ago || "")}`);
+      h("span", "", src, `${esc(lead.ago || "")}`);
       const tt = box(h("div", "bc-lead-t", lc, esc(lead.title || s.summary || "")), 24, 66, w - 48, capH - 84);
       fitLater(tt, { min: 22, max: 40, maxH: capH - 84 });
       items.lead = mkItem(p.el, (t) => anim(p.el, [{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], t, 0.6, { ease: "inOut" }));
@@ -713,7 +713,7 @@
         const tx = box(h("div", "bc-gtx", c), 18, hh - txH + 6, cw - 36, txH - 20);
         const tt = h("b", "", tx, esc(it.title));
         fitLater(tt, { min: 17, max: 26, maxH: txH - 60 });
-        h("span", "", tx, `${esc(it.source)} · ${esc(it.ago)}`);
+        h("span", "", tx, `${esc(it.ago)}`);
         items[`pic-${k}`] = mkItem(c, (t) => {
           anim(c, [{ translate: "0 0" }, { translate: "0 -14px" }, { translate: "0 0" }], t - 0.1, 0.5, { ease: "out" });
           cue(t, "whoosh", 0.35);
@@ -729,7 +729,7 @@
         const tx = box(h("div", "bc-gtx", c), 24, hh - 190, w - 48, 176);
         const tt = h("b", "", tx, esc(it.title));
         fitLater(tt, { min: 22, max: 40, maxH: 126 });
-        h("span", "", tx, `${esc(it.source)} · ${esc(it.ago)}`);
+        h("span", "", tx, `${esc(it.ago)}`);
         items[`pic-${k}`] = mkItem(c, (t) => cue(t, "whoosh", 0.35));
         items[`pic-${k}`].slide = c;
       });
@@ -762,7 +762,7 @@
         tp = h("span", `bc-pill ${tone[0]}`, meta, `${icon(tone[1])}${esc(tr(tone[2]))}`);
         const tt = box(h("b", "bc-drv-t", c, esc(dv.title)), 18, 286, cw - 36, area - 286 - 52);
         fitLater(tt, { min: 17, max: 27, maxH: area - 286 - 52 });
-        box(h("span", "bc-drv-s", c, `${esc(dv.source)} · ${esc(dv.ago)}`), 18, area - 42, cw - 36, 28);
+        box(h("span", "bc-drv-s", c, `${esc(dv.ago)}`), 18, area - 42, cw - 36, 28);
       } else {
         const ch = (area - 14 * (n - 1)) / n;
         c = card(pg, 0, k * (ch + 14), w, ch, "bc-drv bc-drv-v");
@@ -1220,7 +1220,7 @@
       mono(f.source, it);
       const tt = h("b", "", it, esc(f.title));
       K.clampLines(tt, 2);
-      h("span", "", it, `${esc(f.source)} · ${esc(f.ago)}`);
+      h("span", "", it, `${esc(f.ago)}`);
       return it;
     });
     const stats = box(h("div", "bc-wstats", wire), 14, IH - 64, wireW - 28, 50);

@@ -1,0 +1,71 @@
+/* Pip's kids videos (kidsbook). Bright habitat scenes, real photo cut-outs with a white sticker border + soft shadow,
+   read-along text on solid light cards (dark ink, Baloo 2), Pip the pixel owl. Everything animates through the engine
+   (time-seeked); no CSS transitions or keyframes. Sentence case, no negative letter-spacing. */
+:root {
+  --ink: #23203a;
+  --card: #fffdf6;
+  --hi: #e8432e;
+  --kf: "Baloo2", "Satoshi", "Deva", ui-rounded, system-ui, sans-serif;
+}
+.t-kidsbook, .t-kidsbook body { background: #bfe6ff; }
+.t-kidsbook #stage { font-family: var(--kf); color: var(--ink); overflow: hidden; }
+
+/* ---------- habitats (drawn, no pictures): sky + ground shapes ---------- */
+.kb-hab { position: absolute; inset: 0; overflow: hidden; }
+.kb-hab .sky { position: absolute; inset: 0; }
+.kb-hab .ground { position: absolute; left: -10%; right: -10%; bottom: -8%; height: 34%; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
+.kb-hab .hill { position: absolute; width: 70%; height: 30%; bottom: 14%; border-radius: 50% 50% 0 0; opacity: 0.85; }
+.kb-hab .sun { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: #ffe169; box-shadow: 0 0 0 26px rgba(255, 225, 105, 0.35); }
+.kb-hab .cloud { position: absolute; width: 230px; height: 76px; border-radius: 50px; background: rgba(255, 255, 255, 0.92); }
+.kb-hab .cloud::before { content: ""; position: absolute; width: 104px; height: 104px; left: 36px; top: -46px; border-radius: 50%; background: inherit; }
+.kb-hab .cloud::after { content: ""; position: absolute; width: 80px; height: 80px; left: 118px; top: -30px; border-radius: 50%; background: inherit; }
+.kb-hab .fence { position: absolute; left: 0; right: 0; height: 70px; background: repeating-linear-gradient(90deg, #f6e2c0 0 26px, transparent 26px 90px); opacity: 0.8; }
+.kb-hab .fence::before { content: ""; position: absolute; left: 0; right: 0; top: 20px; height: 14px; background: #f6e2c0; }
+.kb-hab .wave { position: absolute; left: -5%; right: -5%; height: 60px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); }
+
+.h-meadow .sky { background: linear-gradient(#8fd3ff, #d4f0ff); } .h-meadow .ground { background: #7ccf5c; } .h-meadow .hill { background: #9ade73; }
+.h-sky .sky { background: linear-gradient(#6cc4ff, #c8ecff); } .h-sky .ground { background: #b8e4ff; } .h-sky .hill { background: #e3f5ff; }
+.h-pond .sky { background: linear-gradient(#a6e3d6, #e3fff5); } .h-pond .ground { background: #4fb3e8; } .h-pond .hill { background: #79c96b; }
+.h-home .sky { background: linear-gradient(#ffe7c7, #fff4e3); } .h-home .ground { background: #d9a26a; } .h-home .hill { background: #ffd6a3; }
+.h-jungle .sky { background: linear-gradient(#7fd8a6, #d3f7c9); } .h-jungle .ground { background: #3f9f4f; } .h-jungle .hill { background: #5cbf5a; }
+.h-savanna .sky { background: linear-gradient(#ffc977, #ffeec2); } .h-savanna .ground { background: #e0b04f; } .h-savanna .hill { background: #f0c96a; }
+.h-sea .sky { background: linear-gradient(#5ec8f2, #c5efff); } .h-sea .ground { background: #2f8fd6; } .h-sea .hill { background: #ffe6a8; }
+.h-barn .sky { background: linear-gradient(#ffd0c2, #fff0e6); } .h-barn .ground { background: #c9844f; } .h-barn .hill { background: #f2a88a; }
+.h-party .sky { background: linear-gradient(#c9b6ff, #f1ebff); } .h-party .ground { background: #ffb3d1; } .h-party .hill { background: #ffd56b; }
+
+/* ---------- zones (exact boxes from config/kids.json; overflow hidden) ---------- */
+.kb-z { position: absolute; }
+.kb-scene { position: absolute; inset: 0; }
+
+/* picture: a real photo cut-out with its white sticker border baked in (PNG with alpha) + soft shadow */
+.kb-pic { position: absolute; display: flex; align-items: center; justify-content: center; }
+.kb-pic img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 18px 18px rgba(20, 20, 40, 0.28)); }
+.kb-pic.flat img { border: 12px solid #fff; border-radius: 34px; box-sizing: border-box; }
+.kb-icon { position: absolute; }
+.kb-icon img { width: 100%; height: 100%; object-fit: contain; }
+
+/* the "?" box of the clue beat (drawn; fills the picture zone) */
+.kb-box { position: absolute; border-radius: 48px; background: linear-gradient(#ffb547, #ff8c2b); border: 10px solid #fff; box-shadow: 0 20px 0 rgba(20, 20, 40, 0.18); display: flex; align-items: center; justify-content: center; }
+.kb-box b { font: 800 300px/1 var(--kf); color: #fff; }
+.kb-box .lid { position: absolute; left: -24px; right: -24px; top: -40px; height: 90px; border-radius: 30px; background: #ff6f3c; border: 10px solid #fff; }
+.kb-dots { position: absolute; display: flex; gap: 34px; justify-content: center; }
+.kb-dots i { width: 54px; height: 54px; border-radius: 50%; background: #fff; border: 8px solid var(--ink); display: block; }
+
+/* text card: solid light card, dark text, read-along (colour + 6 % growth only: nothing reflows) */
+.kb-card { position: absolute; background: var(--card); border-radius: 40px; box-shadow: 0 12px 0 rgba(20, 20, 40, 0.16); display: flex; align-items: center; justify-content: center; }
+.kb-text { padding: 22px 34px; text-align: center; font-weight: 700; line-height: 1.18; color: var(--ink); letter-spacing: 0; }
+.kb-text .w { display: inline-block; transform-origin: 50% 60%; }
+.kb-name { position: absolute; display: flex; align-items: center; justify-content: center; font-weight: 800; line-height: 1; color: var(--ink); background: var(--card); border-radius: 40px; box-shadow: 0 12px 0 rgba(20, 20, 40, 0.16); }
+.kb-name .ch { display: inline-block; }
+.kb-name .ch.first { color: var(--hi); }
+
+/* quiz cards */
+.kb-qcard { position: absolute; background: #fff; border-radius: 40px; box-shadow: 0 14px 0 rgba(20, 20, 40, 0.18); display: flex; align-items: center; justify-content: center; }
+.kb-qcard .ring { position: absolute; inset: -14px; border-radius: 52px; border: 14px solid #36c26b; opacity: 0; }
+.kb-qcard .num { position: absolute; left: 22px; top: 18px; width: 70px; height: 70px; border-radius: 50%; background: var(--ink); color: #fff; font: 800 48px/70px var(--kf); text-align: center; }
+
+/* chant words bounce in place */
+.kb-chant .w { display: inline-block; }
+
+/* sparkles */
+.kb-spark { position: absolute; width: 26px; height: 26px; border-radius: 50%; }

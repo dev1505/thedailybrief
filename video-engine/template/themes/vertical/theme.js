@@ -1,8 +1,15 @@
 /*
  * Vertical: the shared 9:16 "hype reel" for YouTube Shorts and Reels. It renders the vertical editions of every
  * template that has no 9:16 layout of its own, in the brief's accent colour. Built for K.VERTICAL editions only.
- * Zones (1080×1920): progress + beat chip on top, the beat visual in the middle, big karaoke captions under it,
- * the owl's pod in the lower middle, and nothing important in the platform-covered edges.
+ * Zones (1080×1920, fix plan step 3; numbers from K.zones("short") = config/design-gates.json zones.short):
+ *   top margin 0–220      progress bar + beat chip only (centred)
+ *   picture zone 220–1080 the picture, whole and sharp, x 60–1020 (its blurred copy stays inside the picture's box)
+ *   text zone 1080–1450   one solid panel; captions, the hook headline, the number sticker and stamps sit on it,
+ *                         centred in x 140–940 (symmetric, and clear of the right button strip)
+ *   mascot zone 1450–1650 the owl, centred (K.mascotSpot)
+ *   bottom 1650–1920 and the right 140 px from y=900 stay clear of text, faces and the owl.
+ * Text-bearing beat visuals (number tiles, fact cards, lists) use the centred column x 140–940 inside the picture
+ * zone; nothing with text ever sits on a picture.
  */
 (async function () {
   const { anim, set, loop, hook, cue, clamp, lerp, easeInOut, easeOut, prog, rand } = E;
@@ -10,15 +17,20 @@
   // vertical-only template: a long edition never reaches it, but keep the page in 9:16 if it ever does
   if (!K.VERTICAL) document.body.classList.add("v");
   const TOTAL = K.total;
-  const X0 = 60;
-  const X1 = 940;
+  const Z = K.zones("short");
+  const PZ = Z.picture; // the picture zone (60, 220, 960×860)
+  const TZ = Z.text_col; // the centred text column of the text zone (140–940, 1080–1450)
+  const X0 = TZ.x; // text-bearing visuals: the centred column
+  const X1 = TZ.x + TZ.w;
   const VW = X1 - X0;
-  const CX = (X0 + X1) / 2;
-  const VY = 342;
-  const VB = 1062;
-  const CAP = { y: 1088, h: 258 };
-  const POD = { x: CX, y: 1516 };
-  const MS = 230;
+  const CX = Z.frame.w / 2;
+  const VY = PZ.y + 12;
+  const VB = PZ.y + PZ.h - 12;
+  const PX0 = PZ.x; // pictures: the full picture zone
+  const PW = PZ.w;
+  const CAP = { y: TZ.y + 16, h: TZ.h - 32 };
+  const MS = Math.min(230, Z.mascot.h - 16); // the owl (with its halo) fits the 200 px mascot zone
+  const POD = K.mascotSpot([PZ, Z.text], { format: "short", size: 200 });
 
   /* ---------- colours from the brief's accent ---------- */
   const rgb = (hex) => {
@@ -49,11 +61,25 @@
     aurora: "glass", keynote: "glass", deck: "glass", workspace: "glass", expo: "glass", social: "glass", cover: "glass",
     atlas: "neon", premiere: "neon", streamer: "neon",
     trailer: "trailer",
+    fanpulse: "fanpulse",
+    firstday: "firstday",
   };
   const SKIN = (B.theme && B.theme.skin && SKIN_OF[B.theme.skin]) || K.pick("skin", ["neon", "glass", "broadcast", "paper", "terminal"]);
   document.documentElement.classList.add("skin-" + SKIN);
 
   const pick = (...slots) => slots.find((k) => k && IMG[k]) || null;
+  /* pictures per spoken line: line.pics from the pipeline (src/shortpics.ts: own picture numbers first, then the run's
+     matching pictures, a new one every ~3 s), else the line's own [n] */
+  const PICS = {};
+  [...(B.hook || []), ...B.sections.flatMap((s) => s.lines || []), ...(B.outro || [])].forEach((l) => {
+    PICS[l.id] = [].concat(l.pics && l.pics.length ? l.pics : l.slot || []).filter((k) => k && IMG[k]);
+  });
+  const picsOf = (id) => PICS[id] || [];
+  /** where a cover crop keeps the subject: portraits keep the head (upper part), wide shots stay a little above centre */
+  const focusPos = (slot) => {
+    const ar = K.imageAR(slot);
+    return ar < 0.95 ? "50% 18%" : ar < 1.25 ? "50% 28%" : "50% 40%";
+  };
   const place = (el, x, y, w, hh) => {
     if (x != null) el.style.left = Math.round(x) + "px";
     if (y != null) el.style.top = Math.round(y) + "px";
@@ -120,7 +146,10 @@
   K.particles(stage, { n: 26, kind: "bokeh", min: 8, max: 26, colors: [css(ACC), "#ffffff", css(HI)], period: 9, drift: 220, rise: 260, seed: "vt-bokeh" });
   K.particles(stage, { n: 30, kind: "spark", min: 3, max: 7, colors: ["#ffffff", css(HI)], period: 5, drift: 120, rise: 420, seed: "vt-spark" });
   const shakeEl = h("div", "vt-shake", stage);
+  // the text zone's solid panel: every caption, the hook headline, the number sticker and the stamps sit on it
+  place(h("div", "vt-panel", shakeEl), Z.text.x, Z.text.y + 10, Z.text.w, Z.text.h - 16);
   const visLayer = h("div", "vt-visl", shakeEl);
+  const picLayer = h("div", "vt-picl", shakeEl);
   const stampLayer = h("div", "vt-stl", shakeEl);
   const tcLayer = h("div", "vt-tcl", shakeEl);
   const capLayer = h("div", "vt-capl", shakeEl);
@@ -194,7 +223,7 @@
   function captionLine(line) {
     chunkTokens(line.tokens).forEach((idx, c) => {
       const box = h("div", "vt-cap", capLayer);
-      place(box, X0 - 10, CAP.y, VW + 20, CAP.h);
+      place(box, X0, CAP.y, VW, CAP.h);
       const inn = h("div", "vt-cap-in", box);
       const hl = h("div", "vt-cap-hl see-through", inn);
       const toks = idx.map((i) => line.tokens[i]);
@@ -204,7 +233,7 @@
         if (k < toks.length - 1) inn.appendChild(document.createTextNode(" "));
         return sp;
       });
-      caps.push({ box, inn, hl, spans, toks, tIn: c === 0 ? line.start - 0.14 : toks[0].s - 0.06 });
+      caps.push({ box, inn, hl, spans, toks, line, tIn: c === 0 ? line.start - 0.14 : toks[0].s - 0.06 });
     });
   }
   /** a highlight pill that glides from word to word as it is spoken */
@@ -269,21 +298,21 @@
     scenes.push(e);
     return e;
   }
-  function backdrop(slot) {
-    if (!slot) return null;
-    const im = image(slot, bdLayer, "vt-bd", { fit: "cover", credit: false });
-    return im;
+  // no full-frame blurred backdrop any more (fix plan step 3: a blurred copy only fills the rest of its own
+  // picture's box); the frame shows the skin's background
+  function backdrop() {
+    return null;
   }
 
   /* ---------- hook: flash, hero punch-in, headline slam, number sticker, owl bursts in ---------- */
   const hk = scene("vt-hook");
-  const heroSlot = pick("story", "topic", "portrait", "gallery-0", "trends");
+  const heroSlot = pick((HK.lines[0] && picsOf(HK.lines[0].id)[0]) || null, "story", "topic", "portrait", "gallery-0", "trends");
   const hero = heroSlot ? image(heroSlot, hk, "vt-hero", { position: "center 34%" }) : null;
-  h("div", "vt-hero-shade", hk);
+  const heroMark = h("div", "vt-hero-end", hk); // later hook pictures go in before this (the old shade's place)
   const L1 = HK.lines[0];
   const L2 = HK.lines[1];
   const L3 = HK.lines[2];
-  const headBox = place(h("div", "vt-head", hk), X0 + 10, 330, VW - 20, 530); // below the chip (232–302)
+  const headBox = place(h("div", "vt-head", hk), X0, CAP.y, VW, CAP.h); // on the text panel, never on the picture
   const headIn = h("div", "vt-head-in", headBox);
   const headHl = h("div", "vt-head-hl see-through", headIn);
   const headSpans = L1 ? words(headIn, L1, "vt-hw") : [];
@@ -291,7 +320,7 @@
   let stk = null;
   if (fact && fact.big) {
     stk = h("div", "vt-stk " + (fact.tone || "flat"), hk);
-    place(stk, 540, 888, 400, 176);
+    place(stk, CX - 320, TZ.y + 14, 640, 168); // top of the text panel while the number is spoken
     stk.innerHTML = `<div class="vt-stk-big"></div><div class="vt-stk-small">${esc(fact.small || "")}</div>`;
   }
   const stkBig = stk && K.$(".vt-stk-big", stk);
@@ -302,6 +331,34 @@
   tape.innerHTML = `<svg width="1400" height="120" viewBox="0 0 1400 120"><g class="tp"><text x="0" y="82">${esc(tapeTxt)}</text><text x="1400" y="82">${esc(tapeTxt)}</text></g></svg>`;
   const hookChip = chip(`${tr("LIVE")} · ${B.dateShort || ""}`.replace(/ · $/, ""), "bolt");
   hookChip.c.classList.add("live");
+
+  /* ---------- fanpulse skin: a compact match scoreboard in the chip row (team A | LIVE · beat + FAN PULSE meter |
+     team B), the meter swinging toward the team each line names (K.fanPulse, same logic as the 16:9 fanpulse);
+     opens with a VS beat. The beat chip moves into the scoreboard's centre. No numbers, no scores. ---------- */
+  const FPV = SKIN === "fanpulse" ? K.fanPulse() : null;
+  const CHIP_LB_W = FPV ? 236 : 560;
+  const VS_END = 1.3; // the VS beat in the scoreboard's centre, then the LIVE chip + meter take over
+  let fpb = null;
+  if (FPV) {
+    const sbx = place(h("div", "vt-fp", topLayer), X0, 222, VW, 86);
+    const team = (k) => {
+      const el = h("div", "vt-fp-team " + (k ? "b" : "a"), sbx);
+      h("i", "vt-fp-crest see-through qa-skip", el);
+      const n = h("div", "vt-fp-tn", el, esc(FPV.SHORT[k]));
+      return { el, n };
+    };
+    const A = team(0);
+    const Bt = team(1);
+    const live = h("div", "vt-fp-live see-through qa-skip", sbx);
+    const liveDot = h("i", "", live);
+    const meter = h("div", "vt-fp-meter see-through qa-skip", sbx);
+    const mA = h("div", "vt-fp-mfill a", meter);
+    const mB = h("div", "vt-fp-mfill b", meter);
+    const knot = h("div", "vt-fp-knot", meter);
+    h("div", "vt-fp-mtick", meter);
+    const vs = h("div", "vt-fp-vs", sbx, "VS");
+    fpb = { sbx, A, B: Bt, live, liveDot, meter, mA, mB, knot, vs };
+  }
   if (heroSlot) backdrop(heroSlot);
 
   /* ---------- beats ---------- */
@@ -413,8 +470,8 @@
       const lb = h("div", "vt-fl", c, esc(tr(f.label)));
       const val = h("div", "vt-fv", c, esc(f.value));
       o.fits.push(() => {
-        K.fit(lb, { min: 16, max: 24, maxH: 30 });
-        K.fit(val, { min: 22, max: side ? 50 : 56, maxH: ch - 30 - lb.offsetHeight - 6 });
+        K.fit(lb, { min: 42, max: 44, maxH: 54 });
+        K.fit(val, { min: 42, max: side ? 50 : 56, maxH: ch - 30 - lb.offsetHeight - 6 });
       });
       return c;
     });
@@ -463,8 +520,8 @@
       const nm = h("b", "", capEl, esc(p.name));
       const rl = h("span", "", capEl, esc(p.role || ""));
       o.fits.push(() => {
-        K.fit(nm, { min: 26, max: 46, maxH: 104 });
-        K.fit(rl, { min: 18, max: 28, maxH: 36 });
+        K.fit(nm, { min: 42, max: 52, maxH: 110 });
+        K.fit(rl, { min: 42, max: 44, maxH: 54 });
       });
       return { c, im, capEl };
     });
@@ -540,7 +597,7 @@
       const small = h("div", "vt-nsmall", c, esc(tr(st.small || "")));
       o.fits.push(() => {
         K.fit(big, { min: 44, max: Math.min(190, hh * 0.5), maxH: hh * 0.56, maxW: w - 56 });
-        K.fit(small, { min: 18, max: 38, maxH: hh * 0.28, maxW: w - 56 });
+        K.fit(small, { min: 42, max: 48, maxH: Math.max(56, hh * 0.3), maxW: w - 56 });
       });
       return { c, big, st, rot: `${k % 2 ? 1.6 : -1.6}deg` };
     });
@@ -667,10 +724,10 @@
       f.style.width = `${Math.max(18, ((th.count || 0) / max) * 100)}%`;
       const lb = h("span", "vt-bl", r, (k === 0 ? icon("fire") : "") + `<em>${esc(th.term)}</em>`);
       const nn = h("b", "vt-bn", r, String(th.count || 0));
-      o.fits.push(() => K.fit(K.$("em", lb), { min: 22, max: 40, maxH: 56, maxW: VW - 250 - (k === 0 ? 52 : 0) }));
+      o.fits.push(() => K.fit(K.$("em", lb), { min: 42, max: 44, maxH: 60, maxW: VW - 200 - (k === 0 ? 52 : 0) }));
       return { r, f, nn, count: th.count || 0 };
     });
-    o.fits.push(() => K.fit(sq, { min: 24, max: 44, maxH: 60, maxW: VW - 140 }));
+    o.fits.push(() => K.fit(sq, { min: 42, max: 48, maxH: 64, maxW: VW - 140 }));
     let typed = false;
     o.reveal.search = (t) => {
       if (typed) return;
@@ -844,7 +901,7 @@
       const bd = h("div", "vt-wb", r, esc(it.body || ""));
       o.fits.push(() => {
         K.fit(tt, { min: 26, max: 44, maxH: rh * 0.42, maxW: VW - 170 });
-        K.fit(bd, { min: 18, max: 28, maxH: rh - 36 - tt.offsetHeight, maxW: VW - 170 });
+        K.fit(bd, { min: 42, max: 44, maxH: Math.max(54, rh - 36 - tt.offsetHeight), maxW: VW - 170 });
       });
       return { r, ck };
     });
@@ -896,7 +953,7 @@
     o.fits.push(() => {
       const bh = VB - bigY;
       K.fit(big, { min: 50, max: slot ? 170 : 220, maxH: bh * 0.5, maxW: VW - 60 });
-      K.fit(small, { min: 22, max: 40, maxH: bh * 0.24, maxW: VW - 60 });
+      K.fit(small, { min: 42, max: 48, maxH: Math.max(110, bh * 0.28), maxW: VW - 40 });
     });
     let done = false;
     o.reveal.twist = (t) => {
@@ -941,13 +998,14 @@
     bt.i = i;
     bt.sc = sc;
     bt.blk = secBlocks[i];
-    bt.bd = bt.backdrop ? backdrop(bt.backdrop) : null;
+    const secPic = s.lines.map((l) => picsOf(l.id)[0]).find(Boolean);
+    bt.bd = secPic || bt.backdrop ? backdrop(secPic || bt.backdrop) : null;
     bt.chip = chip(s.label || s.kind, K.KIND_ICON[s.kind] || "news", `${i + 1}/${B.sections.length}`);
     // title card: the spoken kicker slams in on a full-screen wipe
     const tc = h("div", `vt-tc vt-tc${i % 4}` + (s.kind === "twist" ? " vt-tc-twist" : ""), tcLayer);
     h("div", "vt-tc-stripes see-through", tc);
     tc.insertAdjacentHTML("beforeend", `<svg class="vt-tc-num" viewBox="0 0 1080 700"><text x="540" y="560" text-anchor="middle">${String(i + 1).padStart(2, "0")}</text></svg>`);
-    const tt = place(h("div", "vt-tt", tc), X0 + 10, 380, VW - 20, 560);
+    const tt = place(h("div", "vt-tt", tc), X0, 380, VW, 560);
     const ttIn = h("div", "vt-tt-in", tt);
     const ttHl = h("div", "vt-tt-hl see-through", ttIn);
     const tl = LINES[s.title.id];
@@ -962,7 +1020,8 @@
   /* ---------- outro: the shared CTA in this look ---------- */
   const ouSc = scene("vt-out");
   const endHead = h("div", "vt-endhead", ouSc, `<i>${icon("bellring")}</i><span>${esc(tr("New brief every weekday"))}</span>`);
-  const cta = K.cta(ouSc, { x: 120, y: 470, w: 760 });
+  const CTA_X = X0;
+  const cta = K.cta(ouSc, { x: CTA_X, y: 470, w: VW });
   const outChip = chip(B.channel, "play");
 
   /* ---------- captions for every spoken line not already shown as big type ---------- */
@@ -980,7 +1039,7 @@
     s.lines.forEach((l, k) => {
       if (l.cue !== "punch" && l.cue !== "next") return;
       const L = LINES[l.id];
-      const st = place(h("div", "vt-stamp " + l.cue, stampLayer), X0 - 20, 430, VW + 40, 520);
+      const st = place(h("div", "vt-stamp " + l.cue, stampLayer), X0, CAP.y, VW, CAP.h); // on the text panel
       const inn = h("div", "vt-stamp-in", st);
       if (l.cue === "next") h("div", "vt-stamp-k", inn, esc(tr("Up next")));
       const tx = h("div", "vt-stamp-tx", inn);
@@ -994,28 +1053,35 @@
   await K.ready();
   K.setRoot(stage);
 
-  K.fit(headIn, { min: 54, max: 124, maxH: 530 });
+  K.fit(headIn, { min: 54, max: 96, maxH: CAP.h - 10, maxW: VW - 140 });
   if (stk) {
-    K.fit(stkBig, { min: 40, max: 112, maxH: 112, maxW: 360 });
-    K.fit(stkSmall, { min: 16, max: 26, maxH: 36, maxW: 360 });
+    K.fit(stkBig, { min: 60, max: 104, maxH: 104, maxW: 600 });
+    K.fit(stkSmall, { min: 42, max: 44, maxH: 52, maxW: 600 });
   }
   beats.forEach((bt) => {
     bt.fits.forEach((f) => f());
-    K.fit(bt.ttIn, { min: 64, max: 150, maxH: 560 });
-    K.fit(bt.chip.lb, { min: 20, max: 30, maxH: 40, maxW: 560 });
+    K.fit(bt.ttIn, { min: 64, max: 130, maxH: 560 - 80, maxW: VW - 80 });
+    K.fit(bt.chip.lb, { min: 42, max: 44, maxH: 56, maxW: CHIP_LB_W });
   });
-  K.fit(hookChip.lb, { min: 20, max: 30, maxH: 40, maxW: 640 });
-  K.fit(outChip.lb, { min: 20, max: 30, maxH: 40, maxW: 640 });
-  caps.forEach((c) => K.fit(c.inn, { min: 54, max: 84, maxH: CAP.h, maxW: VW + 20 }));
-  stamps.forEach((p) => K.fit(p.tx, { min: 56, max: p.cue === "next" ? 96 : 132, maxH: p.cue === "next" ? 300 : 380, maxW: 760 }));
+  K.fit(hookChip.lb, { min: 42, max: 44, maxH: 56, maxW: FPV ? CHIP_LB_W + 50 : 640 });
+  K.fit(outChip.lb, { min: 42, max: 44, maxH: 56, maxW: FPV ? CHIP_LB_W + 50 : 640 });
+  if (fpb) [fpb.A, fpb.B].forEach((tm) => K.fit(tm.n, { min: 42, max: 44, maxH: 56, maxW: 178 }));
+  // the hook's second line shares the panel with the number sticker: it takes the panel's lower half
+  const stkCap = (c) => stk && L2 && c.line === L2;
+  caps.forEach((c) => {
+    if (stkCap(c)) place(c.box, X0, TZ.y + 190, VW, TZ.h - 200);
+    K.fit(c.inn, { min: 46, max: stkCap(c) ? 64 : 80, maxH: stkCap(c) ? TZ.h - 204 : CAP.h, maxW: VW - 40 }); // room for the highlight padding inside the column
+  });
+  stamps.forEach((p) => K.fit(p.tx, { min: 46, max: p.cue === "next" ? 76 : 96, maxH: p.cue === "next" ? CAP.h - 120 : CAP.h - 70, maxW: VW - 100 }));
   // outro layout: header + CTA stack centred in the visual zone
   const ehH = endHead.offsetHeight;
   const ctaH = cta.el.offsetHeight;
   const blockTop = VY + Math.max(0, (VB - VY - (ehH + 34 + ctaH)) / 2);
+  place(endHead, X0, null, VW);
   endHead.style.top = blockTop + "px";
   cta.el.style.top = blockTop + ehH + 34 + "px";
   const ctaTop = blockTop + ehH + 34;
-  const btnCenter = (b) => ({ x: 120 + b.el.offsetLeft + b.el.offsetWidth / 2, y: ctaTop + b.el.offsetTop + b.el.offsetHeight / 2 });
+  const btnCenter = (b) => ({ x: CTA_X + b.el.offsetLeft + b.el.offsetWidth / 2, y: ctaTop + b.el.offsetTop + b.el.offsetHeight / 2 });
 
   /* ================= schedule ================= */
   // ambient motion
@@ -1023,7 +1089,6 @@
   loop(glowB, [{ translate: "140px 80px", scale: 1.15 }, { translate: "-160px -140px", scale: 0.9 }], 0, 11, { direction: "alternate" });
   set(redGlow, { opacity: 0 }, 0);
   loop(floor, [{ backgroundPosition: "0px 0px" }, { backgroundPosition: "0px 120px" }], 0, 2.4, { ease: "linear" });
-  loop(bdLayer, [{ translate: "-24px 0px", scale: 1.04 }, { translate: "24px -30px", scale: 1.1 }], 0, 14, { direction: "alternate" });
   loop(podRing1, [{ rotate: "0deg" }, { rotate: "360deg" }], 0, 14, { ease: "linear" });
   loop(podRing2, [{ rotate: "360deg" }, { rotate: "0deg" }], 0, 9, { ease: "linear" });
   loop(podGlow, [{ opacity: 0.45, scale: 0.94 }, { opacity: 0.8, scale: 1.06 }], 0, 1.6, { direction: "alternate" });
@@ -1058,14 +1123,46 @@
   hook((t) => sceneWin.forEach((w) => (w.sc.style.display = t >= w.a && t < w.z ? "" : "none")));
   const chips = [[hookChip, HK], ...beats.map((bt) => [bt.chip, bt.blk]), [outChip, OU]];
   chips.forEach(([c, b], k) => {
+    // fanpulse: the chip sits between the team names, so it drops in (never slides over team A) after the VS beat
+    const st = FPV && k === 0 ? Math.max(b.start + 0.05, VS_END) : b.start + 0.05;
     set(c.c, { visibility: "hidden" }, 0);
-    set(c.c, { visibility: "visible" }, b.start + 0.05);
-    anim(c.c, [{ opacity: 0, translate: "-60px 0", scale: 0.8 }, { opacity: 1, translate: "0 0", scale: 1 }], b.start + 0.05, 0.35, { ease: "spring" });
+    set(c.c, { visibility: "visible" }, st);
+    anim(c.c, [{ opacity: 0, translate: FPV ? "0 -22px" : "-60px 0", scale: 0.8 }, { opacity: 1, translate: "0 0", scale: 1 }], st, 0.35, { ease: "spring" });
     const nx = chips[k + 1];
     if (nx) set(c.c, { visibility: "hidden" }, nx[1].start + 0.05);
   });
+  /* fanpulse scoreboard: teams slide in from their sides, VS slams in the centre, then LIVE + the meter */
+  if (fpb) {
+    const { A, B: Bt, live, liveDot, meter, mA, mB, knot, vs } = fpb;
+    set(A.el, { opacity: 0 }, 0);
+    set(Bt.el, { opacity: 0 }, 0);
+    anim(A.el, [{ opacity: 0, translate: "-180px 0" }, { opacity: 1, translate: "0 0" }], 0.08, 0.34, { ease: "out" });
+    anim(Bt.el, [{ opacity: 0, translate: "180px 0" }, { opacity: 1, translate: "0 0" }], 0.08, 0.34, { ease: "out" });
+    set(vs, { opacity: 0 }, 0);
+    anim(vs, [{ opacity: 0, scale: 2.6 }, { opacity: 1, scale: 1 }], 0.36, 0.24, { ease: "out" });
+    anim(vs, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.6 }], VS_END - 0.22, 0.2, { ease: "in", fill: "forwards" });
+    cue(0.38, "pop", 0.5);
+    [live, meter].forEach((el) => {
+      set(el, { opacity: 0 }, 0);
+      anim(el, [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], VS_END, 0.3, { ease: "out" });
+    });
+    loop(liveDot, [{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], VS_END, 1.1, { ease: "linear" });
+    hook((t) => {
+      const d = t < VS_END ? "" : "none";
+      if (vs.style.display !== d) vs.style.display = d;
+      const m = FPV.meterAt(t);
+      const pa = 100 - (50 + m * 46); // m < 0 → team A ahead: A's bar grows, knot moves toward B
+      mA.style.width = pa.toFixed(2) + "%";
+      mB.style.width = (100 - pa).toFixed(2) + "%";
+      knot.style.left = pa.toFixed(2) + "%";
+      const lead = t < VS_END || Math.abs(m) < 0.2 ? "" : m < 0 ? "a" : "b";
+      A.el.classList.toggle("lead", lead === "a");
+      Bt.el.classList.toggle("lead", lead === "b");
+    });
+  }
   // backdrops crossfade
-  const bdOf = [{ b: HK, el: bdLayer.children[0] && heroSlot ? bdLayer.children[0] : null }, ...beats.map((bt) => ({ b: bt.blk, el: bt.bd ? bt.bd.el : null })), { b: OU, el: null }];
+  const ouBd = OU.lines[0] ? backdrop(picsOf(OU.lines[0].id)[0]) : null;
+  const bdOf = [{ b: HK, el: bdLayer.children[0] && heroSlot ? bdLayer.children[0] : null }, ...beats.map((bt) => ({ b: bt.blk, el: bt.bd ? bt.bd.el : null })), { b: OU, el: ouBd ? ouBd.el : null }];
   bdOf.forEach((x, k) => {
     if (!x.el) return;
     set(x.el, { opacity: 0 }, 0);
@@ -1075,7 +1172,8 @@
   });
 
   /* ---------- mascot: bursts in, lives in its pod ---------- */
-  host.place(0, 0.001, POD.x, POD.y, 1);
+  host.place(0, 0.001, K.mascotSpot([PZ, Z.text], { format: "short", size: 200 }).x, POD.y, 1);
+  place(pod, POD.x - 170, POD.y - 170);
   set(pod, { opacity: 0 }, 0);
   anim(pod, [{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], 0.2, 0.45, { ease: "spring" });
   host.assemble(0.18);
@@ -1083,30 +1181,12 @@
   anim(mwrap, [{ scale: 0.2, rotate: "-40deg" }, { scale: 1.25, rotate: "8deg", offset: 0.6 }, { scale: 1, rotate: "0deg" }], 0.18, 0.6, { ease: "out" });
   react(0.62, "wow", true);
 
-  /* ---------- the host travels: a new spot in its band every beat (never into the caption or the safe edges) ----
-   * The pod band (y ≈ 1350–1690) belongs to the host, so moving left/right/centre with a hop can never cover text.
-   * Spots are seeded per video; the twist gets a spin, the outro brings the host back to the centre. */
-  {
-    const SPOTS = [250, CX, 800];
-    const r = rand(K.S.seed ^ 0x51ed);
-    let cur = CX;
-    const travel = (t, x, o = {}) => {
-      if (Math.abs(x - cur) < 4) return;
-      const dur = o.dur ?? 0.55;
-      host.place(t, dur, x, POD.y, 1, "inOut");
-      anim(pod, [{ translate: `${x - CX}px 0px` }], t, dur, { ease: "inOut", fill: "forwards" });
-      host.hop(t + dur * 0.15);
-      cur = x;
-    };
-    beats.forEach((bt, i) => {
-      const twist = bt.s && bt.s.kind === "twist";
-      let x = SPOTS[Math.floor(r() * SPOTS.length)];
-      if (x === cur) x = SPOTS[(SPOTS.indexOf(x) + 1 + (r() < 0.5 ? 0 : 1)) % SPOTS.length];
-      travel(bt.blk.start + 0.35, twist ? CX : x);
-      if (twist) anim(host.el, [{ rotate: "0deg" }, { rotate: "360deg" }], bt.blk.start + 0.95, 0.7, { ease: "inOut" });
-    });
-    travel(OU.start + 0.05, CX, { dur: 0.45 });
-  }
+  /* ---------- the host stays centred in the mascot zone (fix plan step 3: K.mascotSpot; a 9:16 row with the owl
+   * alone must be centred). Moving around is the step-6 mascot solver's job; until then the owl hops, reacts and
+   * morphs in place. The twist still gets its spin. */
+  beats.forEach((bt) => {
+    if (bt.s && bt.s.kind === "twist") anim(host.el, [{ rotate: "0deg" }, { rotate: "360deg" }], bt.blk.start + 0.95, 0.7, { ease: "inOut" });
+  });
 
   /* ---------- captions ---------- */
   caps.sort((a, b) => a.tIn - b.tIn);
@@ -1120,8 +1200,8 @@
     anim(c.box, [{ opacity: 0, scale: 0.82, translate: "0 24px" }, { opacity: 1, scale: 1, translate: "0 0" }], c.tIn, 0.16, { ease: "out" });
     c.spans.forEach((sp, i) => {
       const tk = c.toks[i];
-      anim(sp, [{ opacity: 0.46 }, { opacity: 1 }], tk.s - 0.03, 0.08, { ease: "linear" });
-      anim(sp, [{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], tk.s - 0.03, 0.24, { ease: "out" });
+      anim(sp, [{ opacity: 0.74 }, { opacity: 1 }], tk.s - 0.03, 0.08, { ease: "linear" });
+      anim(sp, [{ scale: 1 }, { scale: 1.08 }, { scale: 1 }], tk.s - 0.03, 0.24, { ease: "out" });
     });
     glide(c.hl, c.spans, c.toks, c.tIn, c.tOut);
   });
@@ -1134,11 +1214,40 @@
     kenBurns(hero, 0, HK.end + 0.6);
   }
   shake(0.05, 18, 0.45);
+  // every hook line brings its own picture (full-bleed like the hero; dimmed while the number sticker is up)
+  {
+    const stkOn = stk && L2 ? [L2.start - 0.12, L3 ? L3.start - 0.2 : HK.end] : null;
+    let lastHero = heroSlot;
+    const heroShot = (slot, t0) => {
+      const im = image(slot, hk, "vt-hero vt-herox", { position: focusPos(slot) });
+      if (!im) return;
+      hk.insertBefore(im.el, heroMark);
+      set(im.el, { visibility: "hidden" }, 0);
+      set(im.el, { visibility: "visible" }, t0 - 0.02);
+      const dim = "brightness(1) saturate(1)"; // never darkened (the sticker sits on the text panel, not on the picture)
+      anim(im.el, [{ opacity: 0, scale: 1.12, filter: dim }, { opacity: 1, scale: 1, filter: dim }], t0, 0.35, { ease: "out" });
+      if (stkOn && t0 < stkOn[1] && dim !== "brightness(1) saturate(1)") anim(im.el, [{ filter: dim }, { filter: "brightness(1) saturate(1)" }], stkOn[1], 0.35, { fill: "forwards" });
+      kenBurns(im, t0, HK.end - t0 + 0.6);
+      cue(t0, "whoosh", 0.3);
+    };
+    HK.lines.forEach((L, i) => {
+      const nx = HK.lines[i + 1];
+      const a = L.start - 0.08;
+      const b = nx ? nx.start - 0.1 : HK.end;
+      const pics = picsOf(L.id).filter((p, k) => !(k === 0 && p === lastHero));
+      const n = Math.min(pics.length, Math.max(i === 0 ? 0 : 1, Math.round((b - a) / 3.2) - (i === 0 ? 1 : 0)));
+      for (let k = 0; k < n; k++) {
+        const t0 = i === 0 ? a + ((k + 1) * (b - a)) / (n + 1) : a + (k * (b - a)) / n;
+        heroShot(pics[k], t0);
+        lastHero = pics[k];
+      }
+    });
+  }
   if (L1) {
     headSpans.forEach((sp, i) => {
       const tk = L1.tokens[i];
       // slam-in size scales down for long hooks so a word mid-slam never leaves the frame
-      const slam = headSpans.length > 8 ? 1.3 : 1.5;
+      const slam = 1.12; // small: a word mid-slam stays inside the text column (zones)
       anim(sp, [{ opacity: 0, scale: slam, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], tk.s - 0.06, 0.2, { ease: "out" });
       if (tk.em) cue(tk.s, "pop", 0.4);
     });
@@ -1147,22 +1256,20 @@
     anim(headBox, [{ opacity: 1, scale: 1, translate: "0 0" }, { opacity: 0, scale: 0.7, translate: "0 -240px" }], outT, 0.3, { ease: "in", fill: "forwards" });
   }
   if (stk) {
-    const t1 = 0.5;
+    // the number lands on the text panel when the line that says it starts (the headline has left the panel)
+    const t1 = L2 ? L2.start - 0.12 : 0.5;
     set(stk, { opacity: 0 }, 0);
-    anim(stk, [{ opacity: 0, scale: 3, rotate: "-20deg" }, { opacity: 1, scale: 1, rotate: "5deg" }], t1, 0.28, { ease: "out" });
+    anim(stk, [{ opacity: 0, scale: 2.4, rotate: "-14deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], t1, 0.3, { ease: "out" });
     cue(t1, "pop", 0.8);
-    const runs = [[t1 + 0.05, 1.0]];
+    const runs = [[t1 + 0.05, 0.9]];
     if (L2) {
-      const t2 = L2.start - 0.12;
-      runs.push([t2 + 0.05, 0.9]);
-      anim(stk, [{ translate: "-240px -330px", scale: 2.05, rotate: "-3deg" }], t2, 0.32, { ease: "out", fill: "forwards" });
-      if (hero) anim(hero.el, [{ filter: "brightness(1) saturate(1)" }, { filter: "brightness(0.42) saturate(0.5)" }], t2, 0.35, { fill: "forwards" });
-      flashAt(t2, 0.7, 0.4);
+      const t2 = t1;
+      flashAt(t2, 0.5, 0.4);
       shake(t2 + 0.18, 22, 0.45);
       cue(t2, "boom", 1);
       react(t2 + 0.1, fact.tone === "down" ? "oops" : fact.tone === "up" ? "money" : "fire", true);
       const outT = L3 ? L3.start - 0.2 : HK.end - 0.3;
-      anim(stk, [{ opacity: 0, translate: "-240px -900px", scale: 1.4, rotate: "-12deg" }], outT, 0.32, { ease: "in", fill: "forwards" });
+      anim(stk, [{ opacity: 0, translate: "0 -120px", scale: 0.8, rotate: "-6deg" }], outT, 0.3, { ease: "in", fill: "forwards" });
     }
     counter(stkBig, fact.big, runs);
   }
@@ -1176,6 +1283,46 @@
     react(L3.start + 0.1, "hmm", true);
     anim(tape, [{ opacity: 1 }, { opacity: 0 }], HK.end - 0.15, 0.2, { fill: "forwards" });
   }
+
+  /* ---------- picture track: one shot = the picture cover-cropped (head kept) in a card shaped like it, over a
+     blurred copy filling the whole visual zone (so the beat underneath never peeks out), gentle Ken Burns ---------- */
+  const PIC_IN = [
+    [{ opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1 }],
+    [{ opacity: 0, translate: "0 60px" }, { opacity: 1, translate: "0 0" }],
+    [{ opacity: 0, translate: "90px 0" }, { opacity: 1, translate: "0 0" }],
+    [{ opacity: 0, translate: "-90px 0" }, { opacity: 1, translate: "0 0" }],
+  ];
+  let picN = 0;
+  const picShot = (slot, t0, t1) => {
+    // the picture zone: a blurred copy of the picture fills it (inside the zone only, < 50% of the frame) and the
+    // picture itself, sharp, sits in a card shaped like it; nothing is drawn over it
+    const PH = PZ.h;
+    const box = place(h("div", "vt-frame vt-picbox", picLayer), PX0, PZ.y, PW, PH);
+    image(slot, box, "vt-picbg", { fit: "cover", credit: false });
+    const ZA = PW / PH;
+    const ar = clamp(K.imageAR(slot), 0.75, 1.8);
+    let w = PW;
+    let hh = w / ar;
+    if (hh > PH) ((hh = PH), (w = hh * ar));
+    if (Math.abs(Math.log(ar / ZA)) < 0.2) ((w = PW), (hh = PH));
+    const card = place(h("div", "vt-piccard", box), (PW - w) / 2, (PH - hh) / 2, w, hh);
+    const im = image(slot, card, "vt-fimg", { fit: "cover", position: focusPos(slot), credit: false });
+    set(box, { visibility: "hidden" }, 0);
+    set(box, { visibility: "visible" }, t0 - 0.02);
+    anim(box, PIC_IN[picN++ % PIC_IN.length], t0, 0.32, { ease: "out" });
+    if (im) kenBurns(im, t0, t1 - t0 + 0.6, { from: 1.12, to: 1.04, dx: 1, dy: 0.6 });
+    anim(box, [{ opacity: 1 }, { opacity: 0 }], t1, 0.22, { fill: "forwards" });
+    set(box, { visibility: "hidden" }, t1 + 0.24);
+    if (picN > 1) cue(t0, "whoosh", 0.25);
+  };
+  /** the line's pictures over [a, b), a new one every ~3 s (never shorter than ~1.6 s each) */
+  const picRun = (pics, a, b) => {
+    if (!pics.length || b - a < 1.4) return 0;
+    const n = Math.min(pics.length, Math.max(1, Math.round((b - a) / 3)), Math.max(1, Math.floor((b - a) / 1.6)));
+    const per = (b - a) / n;
+    for (let k = 0; k < n; k++) picShot(pics[k], a + k * per, k === n - 1 ? b : a + (k + 1) * per + 0.12);
+    return n;
+  };
 
   /* ---------- beats ---------- */
   const burstAt = (t, el, tone) => {
@@ -1217,7 +1364,7 @@
     anim(num, [{ translate: "0 0" }, { translate: "0 -40px" }], S, Math.max(0.5, tOut - S), { ease: "linear" });
     bt.ttSpans.forEach((sp, k) => {
       const tk = tl.tokens[k];
-      anim(sp, [{ opacity: 0, scale: 2.2, translate: "0 50px" }, { opacity: 1, scale: 1, translate: "0 0" }], tk.s - 0.06, 0.2, { ease: "out" });
+      anim(sp, [{ opacity: 0, scale: 1.15, translate: "0 30px" }, { opacity: 1, scale: 1, translate: "0 0" }], tk.s - 0.06, 0.2, { ease: "out" });
     });
     glide(bt.ttHl, bt.ttSpans, tl.tokens, tl.start - 0.1, tOut, [12, 0]);
     if (twist) {
@@ -1258,6 +1405,23 @@
       last = l.cue;
     });
     bt.bursts.forEach((b) => burstAt(b[0], b[1], b[2]));
+    // picture track: every spoken line shows its pictures, except while the beat's own visual lands (entrance and
+    // cued reveals keep ~1.9 s on screen), on punch / up-next stamp lines, and in beats that are pictures already
+    if (s.kind !== "gallery" && s.kind !== "people") {
+      const holds = [[tV - 0.3, tV + 1.9], ...[...cued.values()].map((t) => [t - 0.1, t + 1.9])];
+      s.lines.forEach((l, k) => {
+        if (l.cue === "punch" || l.cue === "next") return;
+        const L = LINES[l.id];
+        const nx = s.lines[k + 1] ? LINES[s.lines[k + 1].id] : null;
+        const b = nx ? nx.start - 0.12 : Eend - 0.1;
+        let a = L.start - 0.08;
+        for (let pass = 0; pass < 2; pass++) holds.forEach(([h0, h1]) => h0 < b && h1 > a && (a = Math.max(a, h1)));
+        // the beat's own picture (twist / profile frame) was just on screen: never show it again right after
+        const own = [(s.visual || {}).slot, (s.visual || {}).image].filter(Boolean);
+        const ps = picsOf(l.id).filter((p) => !own.includes(p));
+        picRun(ps.length ? ps : picsOf(l.id), a, b);
+      });
+    }
   });
 
   /* ---------- punch stamps ---------- */
@@ -1270,18 +1434,17 @@
     set(p.st, { visibility: "visible" }, t0);
     anim(p.inn, [{ opacity: 0, scale: 3.2, rotate: "-16deg" }, { opacity: 1, scale: 1, rotate: p.cue === "next" ? "-2deg" : "-5deg" }], t0, 0.22, { ease: "out" });
     set(p.st, { visibility: "hidden" }, end);
-    anim(bt.sc, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0.2, filter: "blur(6px)" }], t0, 0.25, { fill: "forwards" });
-    if (p.tEnd != null) anim(bt.sc, [{ opacity: 1, filter: "blur(0px)" }], end, 0.25, { fill: "forwards" });
+    // (the stamp sits on the text panel; the beat above stays as it is: no blur, no dimming)
     p.spans.forEach((sp, k) => {
       const tk = L.tokens[k];
-      anim(sp, [{ opacity: 0.4 }, { opacity: 1 }], tk.s - 0.03, 0.08, { ease: "linear" });
+      anim(sp, [{ opacity: 0.74 }, { opacity: 1 }], tk.s - 0.03, 0.08, { ease: "linear" });
       anim(sp, [{ scale: 1 }, { scale: 1.15 }, { scale: 1 }], tk.s - 0.03, 0.25, { ease: "out" });
     });
     if (p.cue === "punch") {
       shake(L.start + 0.1, 20, 0.45);
       flashAt(L.start + 0.02, 0.35, 0.3);
       cue(L.start, "boom", 0.9);
-      K.burst(stage, CX, 690, L.start + 0.12, { n: 30, dist: 380, size: 18, sound: false });
+      K.burst(stage, CX, CAP.y + CAP.h / 2, L.start + 0.12, { n: 30, dist: 380, size: 18, sound: false });
       react(L.start + 0.1, sadWords.test(L.tokens.map((x) => x.w).join(" ")) || p.s.visual.tone === "down" ? "oops" : "fire", true);
     } else {
       cue(L.start, "whoosh", 0.8);

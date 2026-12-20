@@ -1,0 +1,7 @@
+# Vision checks (design-check, later rembg cut-outs, OCR). CPU only, free. Install:
+#   ~/.local/bin/uv venv video-engine/python/.venv && ~/.local/bin/uv pip install --python video-engine/python/.venv/bin/python -r video-engine/python/requirements-vision.txt
+opencv-python-headless>=4.9
+numpy>=1.26
+# thumbnail cut-outs (news plan §11.2): rembg with the small u2netp model on CPU (model downloads once to ~/.rembg/models)
+rembg[cpu]>=2.0.94
+pillow>=10

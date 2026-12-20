@@ -8,12 +8,15 @@
   },
   "scripts": {
     "build": "tsc",
-    "create": "node dist/index.js"
+    "create": "node dist/index.js",
+    "test": "tsc && node --test test/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "typescript": "^5.4.0"
   },
   "dependencies": {},
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

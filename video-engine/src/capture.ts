@@ -127,7 +127,14 @@ export class Browser {
       if (st) {
         const s = JSON.parse(st);
         if (s.err) throw new Error(`page error: ${s.err}`);
-        if (s.ready) return;
+        if (s.ready) {
+          // news plan §6.1: the self-hosted fonts must be loaded before the first frame (pages built before the
+          // check have no __fonts and pass through)
+          const bad = await this.eval(`JSON.stringify(Object.entries(window.__fonts || {}).filter(([, ok]) => !ok).map(([f]) => f))`).catch(() => "[]");
+          const miss = JSON.parse(bad || "[]");
+          if (miss.length) throw new Error(`fonts not loaded before capture: ${miss.join(", ")}`);
+          return;
+        }
       }
       await new Promise((r) => setTimeout(r, 150));
     }
@@ -151,6 +158,13 @@ export class Browser {
     await this.eval(`window.__seek(${t.toFixed(4)})`, true);
     // PNGs compress harder (smaller message), JPEG video frames stay fast
     const r = await this.send("Page.captureScreenshot", { format, quality: format === "jpeg" ? quality : undefined, optimizeForSpeed: format === "jpeg" });
+    return Buffer.from(r.data, "base64");
+  }
+
+  /** a small JPEG of the frame at t (scale of the full frame), for pixel statistics such as the flat-colour check */
+  async smallShot(t: number, scale = 0.1): Promise<Buffer> {
+    await this.eval(`window.__seek(${t.toFixed(4)})`, true);
+    const r = await this.send("Page.captureScreenshot", { format: "jpeg", quality: 90, clip: { x: 0, y: 0, width: this.size.w, height: this.size.h, scale } });
     return Buffer.from(r.data, "base64");
   }
 

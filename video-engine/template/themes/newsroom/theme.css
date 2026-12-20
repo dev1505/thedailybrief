@@ -34,7 +34,7 @@ body { background: var(--bg); }
 .ident { position: absolute; inset: 0; display: grid; place-items: center; }
 .bars { position: absolute; inset: 0; overflow: hidden; }
 .bars i { position: absolute; left: -10%; width: 120%; height: 18px; background: var(--accent); transform-origin: 0 50%; }
-.idname { font: 600 150px/1 var(--f-display); letter-spacing: -3px; color: #fff; text-align: center; }
+.idname { font: 600 150px/1 var(--f-display); letter-spacing: 0; color: #fff; text-align: center; }
 .idname .ch { display: inline-block; white-space: pre; }
 .idsub { position: absolute; top: 640px; left: 0; right: 0; text-align: center; font: 500 26px var(--f-text); color: var(--muted); letter-spacing: 6px; text-transform: uppercase; }
 .airframe { position: absolute; left: 960px; top: 470px; width: 520px; height: 520px; margin: -260px 0 0 -260px; }
@@ -141,9 +141,9 @@ body { background: var(--bg); }
 .m-halo { background: #111725; box-shadow: 0 0 0 3px var(--accent), 0 20px 60px rgba(0,0,0,0.6); }
 .ripple { border-color: #fff; }
 
-.hk-head { letter-spacing: -0.5px; }
-.hk-big { letter-spacing: -4px; }
-.hk-promise { letter-spacing: -0.5px; }
+.hk-head { letter-spacing: 0; }
+.hk-big { letter-spacing: 0; }
+.hk-promise { letter-spacing: 0; }
 .idname { letter-spacing: 0; }
 
 /* ---------- rundown for 6–9 segments ---------- */
@@ -175,7 +175,7 @@ body { background: var(--bg); }
 .seg .stat-tile { position: relative; background: #0f1524; border: 1.5px solid var(--line-2); border-radius: 14px; box-shadow: none; border-left: 6px solid var(--c); }
 .seg .stat-tile.up { border-left-color: var(--up); }
 .seg .stat-tile.down { border-left-color: var(--down); }
-.seg .stat-tile .big { color: #fff; font-family: var(--f-display); font-weight: 600; letter-spacing: -1px; font-size: 52px; }
+.seg .stat-tile .big { color: #fff; font-family: var(--f-display); font-weight: 600; letter-spacing: 0; font-size: 52px; }
 .seg .stat-tile.up .big { color: var(--up); }
 .seg .stat-tile.down .big { color: var(--down); }
 .seg .stat-tile .small { color: var(--muted); }
@@ -185,7 +185,7 @@ body { background: var(--bg); }
 .seg .pic-body span { color: var(--muted); }
 .seg .d-vis .twist-card { width: 640px; border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 40%, #0f1524), #070910 75%); border: 2px solid var(--c); box-shadow: 0 0 60px color-mix(in srgb, var(--c) 35%, transparent); padding: 30px 34px 34px; }
 .seg .tw-kicker { color: #ffd24d; }
-.seg .tw-big { font-family: var(--f-display); font-weight: 600; font-size: 92px; letter-spacing: -2px; white-space: normal; line-height: 1; }
+.seg .tw-big { font-family: var(--f-display); font-weight: 600; font-size: 92px; letter-spacing: 0; white-space: normal; line-height: 1; }
 .seg .tw-img { margin: 22px auto 0; border-radius: 10px; }
 
 /* ---------- story beats ---------- */

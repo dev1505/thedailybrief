@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mascot sketches</title>
+<style>
+  :root { --ink:#1b1916; --muted:#6f6b66; --line:#e5e2de; --bg:#faf9f7; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.35 system-ui, "Segoe UI", Roboto, sans-serif; }
+  body { width: 2000px; padding: 22px 28px; }
+  h1 { font-size: 26px; margin: 0 0 2px; } .sub { color: var(--muted); margin: 0 0 12px; }
+  section { border-top: 2px solid var(--line); padding: 10px 0 6px; }
+  header { display: flex; align-items: baseline; gap: 12px; }
+  header h2 { margin: 0; font-size: 22px; white-space: nowrap; } header small { font-weight: 500; color: var(--muted); font-size: 16px; }
+  header p { margin: 0; color: var(--ink); }
+  .tag { background: #2f62e6; color: #fff; font-weight: 800; border-radius: 8px; padding: 2px 10px; font-size: 18px; }
+  .row { display: flex; gap: 18px; align-items: center; margin-top: 4px; }
+  .poses { display: grid; grid-template-columns: repeat(9, 180px); gap: 6px; }
+  figure { margin: 0; text-align: center; } figure img { display: block; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .sizes { display: flex; flex-direction: column; gap: 8px; }
+  .tile { width: 230px; height: 176px; border-radius: 12px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding: 14px 10px 30px; position: relative; }
+  .tile span { position: absolute; bottom: 7px; left: 0; right: 0; text-align: center; font-size: 12px; }
+  .light { background: #ffffff; border: 1px solid var(--line); } .light span { color: var(--muted); }
+  .dark { background: #0b0b0d; } .dark span { color: #a19e99; }
+</style></head><body>
+<h1>The Daily Brief: mascot sketches, pick one</h1>
+<p class="sub">Three original characters in the brand palette (blue #2f62e6, yellow #ffd24d / amber #ffb020, ink #1b1916). Each is layered SVG with the same part ids (head, eye-l/r, pupil-l/r, brow-l/r, mouth with open and closed shapes, arm-l/r, body) so the chosen one can be animated on CPU. Right: the neutral pose at 128 px and 64 px on light and dark.</p>
+
+  <section>
+    <header><span class="tag">A</span><h2>Bubbo <small>· a talking speech bubble</small></h2><p>Fast-talking, cheeky explainer who can't keep a fact to himself; the headline literally comes out of his head.</p></header>
+    <div class="row">
+      <div class="poses"><figure><img src="bubble/neutral.svg" width="180" height="195" alt=""><figcaption>neutral</figcaption></figure><figure><img src="bubble/talking.svg" width="180" height="195" alt=""><figcaption>talking</figcaption></figure><figure><img src="bubble/point-left.svg" width="180" height="195" alt=""><figcaption>point-left</figcaption></figure><figure><img src="bubble/point-right.svg" width="180" height="195" alt=""><figcaption>point-right</figcaption></figure><figure><img src="bubble/shocked.svg" width="180" height="195" alt=""><figcaption>shocked</figcaption></figure><figure><img src="bubble/laughing.svg" width="180" height="195" alt=""><figcaption>laughing</figcaption></figure><figure><img src="bubble/thinking.svg" width="180" height="195" alt=""><figcaption>thinking</figcaption></figure><figure><img src="bubble/thumbs-up.svg" width="180" height="195" alt=""><figcaption>thumbs-up</figcaption></figure><figure><img src="bubble/facepalm.svg" width="180" height="195" alt=""><figcaption>facepalm</figcaption></figure></div>
+      <div class="sizes">
+        <div class="tile light"><img src="bubble/neutral.svg" style="height:128px" alt=""><img src="bubble/neutral.svg" style="height:64px" alt=""><span>128 px · 64 px</span></div>
+        <div class="tile dark"><img src="bubble/neutral.svg" style="height:128px" alt=""><img src="bubble/neutral.svg" style="height:64px" alt=""><span>128 px · 64 px</span></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <header><span class="tag">B</span><h2>Gyani <small>· a round newsroom owl (the current owl, grown up)</small></h2><p>Calm, wise-cracking know-it-all who has read everything twice; loves a big number and a raised eyebrow.</p></header>
+    <div class="row">
+      <div class="poses"><figure><img src="owl/neutral.svg" width="180" height="195" alt=""><figcaption>neutral</figcaption></figure><figure><img src="owl/talking.svg" width="180" height="195" alt=""><figcaption>talking</figcaption></figure><figure><img src="owl/point-left.svg" width="180" height="195" alt=""><figcaption>point-left</figcaption></figure><figure><img src="owl/point-right.svg" width="180" height="195" alt=""><figcaption>point-right</figcaption></figure><figure><img src="owl/shocked.svg" width="180" height="195" alt=""><figcaption>shocked</figcaption></figure><figure><img src="owl/laughing.svg" width="180" height="195" alt=""><figcaption>laughing</figcaption></figure><figure><img src="owl/thinking.svg" width="180" height="195" alt=""><figcaption>thinking</figcaption></figure><figure><img src="owl/thumbs-up.svg" width="180" height="195" alt=""><figcaption>thumbs-up</figcaption></figure><figure><img src="owl/facepalm.svg" width="180" height="195" alt=""><figcaption>facepalm</figcaption></figure></div>
+      <div class="sizes">
+        <div class="tile light"><img src="owl/neutral.svg" style="height:128px" alt=""><img src="owl/neutral.svg" style="height:64px" alt=""><span>128 px · 64 px</span></div>
+        <div class="tile dark"><img src="owl/neutral.svg" style="height:128px" alt=""><img src="owl/neutral.svg" style="height:64px" alt=""><span>128 px · 64 px</span></div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <header><span class="tag">C</span><h2>Tikku <small>· a pocket newsroom TV-bot</small></h2><p>Upbeat little live-wire who switches on for every breaking story; his antenna lights up when the news drops.</p></header>
+    <div class="row">
+      <div class="poses"><figure><img src="bot/neutral.svg" width="180" height="195" alt=""><figcaption>neutral</figcaption></figure><figure><img src="bot/talking.svg" width="180" height="195" alt=""><figcaption>talking</figcaption></figure><figure><img src="bot/point-left.svg" width="180" height="195" alt=""><figcaption>point-left</figcaption></figure><figure><img src="bot/point-right.svg" width="180" height="195" alt=""><figcaption>point-right</figcaption></figure><figure><img src="bot/shocked.svg" width="180" height="195" alt=""><figcaption>shocked</figcaption></figure><figure><img src="bot/laughing.svg" width="180" height="195" alt=""><figcaption>laughing</figcaption></figure><figure><img src="bot/thinking.svg" width="180" height="195" alt=""><figcaption>thinking</figcaption></figure><figure><img src="bot/thumbs-up.svg" width="180" height="195" alt=""><figcaption>thumbs-up</figcaption></figure><figure><img src="bot/facepalm.svg" width="180" height="195" alt=""><figcaption>facepalm</figcaption></figure></div>
+      <div class="sizes">
+        <div class="tile light"><img src="bot/neutral.svg" style="height:128px" alt=""><img src="bot/neutral.svg" style="height:64px" alt=""><span>128 px · 64 px</span></div>
+        <div class="tile dark"><img src="bot/neutral.svg" style="height:128px" alt=""><img src="bot/neutral.svg" style="height:64px" alt=""><span>128 px · 64 px</span></div>
+      </div>
+    </div>
+  </section>
+</body></html>

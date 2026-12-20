@@ -34,7 +34,7 @@ node ~/Desktop/Projects/latestvids/bin/video-maker --script script.md           
 ```markdown
 ---
 topic: Avengers: Doomsday          # required
-genre: movie                       # no template: line → the genre's first template the last 3 videos did not use (movie starts with trailer)
+genre: movie                       # no template: line → the genre's first template the last 3 videos did not use (movie starts with trailer; also series, comparison, bollywood → firstday)
 # template: premiere               # or pick any template by name
 accent: "#c8872e"                  # main colour (optional)
 title: Avengers Doomsday Box Office: …        # long video title (A)
@@ -46,7 +46,8 @@ short_length: 60                   # seconds, 15–90
 question: Doomsday or Dune, which one first?   # the comment question
 original: Box office vs reviews: the first Avengers that broke records AND went Rotten   # what this video adds
 anchors: Robert Downey Jr., Chris Evans        # the famous faces viewers search for (thumbnail + first 5 s)
-sources: Box Office Mojo, Variety, Deadline
+hero: Doctor Doom | 1, 4                       # the title's subject; optional picture numbers of it (design-check: on screen in the first 5 s, ≥40% of the time, in the thumbnail)
+sources: Box Office Mojo, Variety, Deadline   # for the record only: never on screen, never said, never in the description
 tags: Avengers Doomsday, Doomsday box office, Doctor Doom, Marvel
 research: on                       # off = don't fetch headlines (works offline)
 cover: 1                           # picture used as the cover / cold-open background
@@ -159,6 +160,17 @@ viewers already search for. The run prints `WARN originality: …` / `WARN ancho
 
 `BRIEF_STRICT_ORIGINAL=1` stops the run on these instead of warning. The result is in `status.json` ("originality").
 
+**`hero:` (checked by `video-maker design-check`).** The one person, character or product the title is about, then
+optionally `|` and the picture numbers that show it: `hero: Shah Rukh Khan | 1, 6`. Without numbers, the hero's
+pictures are `images/hero.jpg` or the `# IMAGES` lines whose description names the hero. Without `hero:`, design-check
+guesses it from the title (the text before " vs " or ":") and says so. The check fails when no picture of the hero is
+on screen in the first 5 s, is on screen less than 40% of the time, or is not in the thumbnail.
+
+**No source names (checked in the script step).** Never name a news site, tracker or outlet (Sacnilk, Deadline,
+Rotten Tomatoes, CinemaScore, Box Office Mojo, …) in a line, a `[say:]`, a fact card, a title or a thumbnail. Say
+"early reports", "trade estimates", "critics' scores" instead. The script step stops with the names it found
+(`BRIEF_ALLOW_SOURCE_NAMES=1` skips it). Picture licence credits go in the description's Image credits block only.
+
 **Blocks.** Each block starts with a heading: `# HOOK`, `# INTRO`, `# BOARD`, `# SECTION …`, `# RECAP`, `# OUTRO`, `# FACTS` and `# IMAGES`.
 
 - Put `SHORT` in front of a heading for the Short's own words, e.g. `# SHORT HOOK` or `# SHORT SECTION …`.
@@ -180,15 +192,31 @@ viewers already search for. The run prints `WARN originality: …` / `WARN ancho
 |---|---|
 | `[3]`, `[3, 4]` | Picture 3 (then 4) fills the screen while the line is spoken. |
 | `[vs: Endgame \| Doomsday]` | With two pictures `[8, 9]`: a split screen with names and a VS badge. |
-| `[pause 0.8]` | Holds 0.8 s of silence after the line (a beat before a reveal). |
+| `[pause 0.8]` | Holds 0.8 s of room tone after the line (a beat before a reveal); overrides the mark's pause. |
 | `[say: …]` | Exactly what the voice says, when it should differ from the text. |
 | `[cue 2]` | Highlights the 2nd card of the section (`[cue -]` = none). By default cards follow the lines in order. |
 | `🎯` at the start, or `[punch]` | A joke or reaction line: a beat before the last part (the tag), which is said a little faster. |
 
-**Pauses and beats.** The voice breathes after every `.` `?` `!` (about half a second), and a `…` is a longer beat (about 0.7 s). Write the pause into the line:
+**Pauses and beats.** Every pause is built to a set length after the voice is made, then measured in the audio (see "Voice gaps" below). The lengths live in `config/design-gates.json` → `gaps.lengths_ms`:
+
+| Where | Pause |
+|---|---|
+| after `.` (and the Hindi `।`) | 400 ms |
+| after `?` or `!` | 500 ms |
+| after `…` (or `...`) | 700 ms |
+| at a new scene (between sections or blocks) | at least 900 ms |
+| after `,` (and a dash, said as a comma) | 150 ms |
+| after `:` / `;` | 300 / 320 ms |
+| `~` between two sentences: a quick pickup | 60–90 ms (75) |
+| `[pause N]` at the end of a line | exactly N seconds after the line (overrides all of the above) |
+
+Write the pause into the line:
 
 - `₹131 crore on day one… and it's still not number one.` gives a beat before the turn.
-- In a 🎯 line, put the setup, a `…` or "hmm," and then the tag: `🎯 Doom has the armour… hmm, Pushpa has the swag.` The setup is said normally, then comes a beat, then the tag a little quicker ("it's fresh… hmm, just a little less fresh").
+- In a 🎯 line, put the setup, a `…` or "hmm," and then the tag: `🎯 Doom has the armour… hmm, Pushpa has the swag.` The setup is said normally, then comes a beat (at least the `…` length), then the tag a little quicker ("it's fresh… hmm, just a little less fresh").
+- A lone `~` (with spaces around it) asks for a quick pickup instead of the full stop: `One film. ~ One weekend.`. At the end of a line it joins the next line quickly, at the start of a line it joins the line before. It is not shown on screen. Use it rarely: two sentences that are one thought.
+
+**Voice gaps (a hard gate).** After the voice is made, every word is timed again with faster-whisper on the CPU and every pause is measured in the voice track as the video places it. `<edition>/voice/gaps.json` lists every pause (kind, planned and measured ms), `voice/gaps.md` sums it up and `voice/gap-check.m4a` (about 30 s) plays the 3 tightest sentence joins with ~3 s around each, to check by ear. A sentence or scene gap under 300 ms, or more than 80 ms off its plan, fails: that paragraph is made again with a correction (at most 2 times), then the run stops with the list of failing lines, before any render. Captions follow the measured word times, so a caption never runs on through a pause.
 
 **Drawn-out words.** Put a word between tildes: `~what~` or `~No~`. The caption shows "whaaaat" or "Nooooo", the word visibly stretches on screen, and the voice draws it out. Use it once or twice per video, on a reaction ("So is it a flop? ~No~.").
 
@@ -212,7 +240,7 @@ The kinds and their `>` rows:
 | `watch` | `title \| body \| icon` (bolt, check, star, film, heart, bell) | |
 | `gallery` | `picture number \| caption` | |
 
-**Shorts.** Number the Short's section titles (`1. The money`). The voice says "One. The money".
+**Shorts.** Number the Short's section titles (`1. The money`). The voice says "One. The money". Give every Short line its own picture numbers (`[3]`, two for a long line: `[3, 7]`), different from the line before: the Short shows a new picture every ~3 s (each spoken line, long lines cut to a second picture). A line without numbers borrows the run's best-matching picture (by its `# IMAGES` description), so a Short with few numbers repeats pictures.
 
 **Pictures (`# IMAGES`).** Each entry is `n. description | wide/tall | link | file: … | query: … | must: word, word`.
 
@@ -222,6 +250,24 @@ The kinds and their `>` rows:
 - **Neither.** An openly licensed picture is searched for using `query:` (or the description). `must:` words must appear in the found picture's title (use it for people).
 - **Changing a line re-picks it.** Edit a picture's `query:`, `must:` or `file:` and re-run: only that picture is searched again.
 - **`images/IMAGES.md`.** It shows every number, where it appears and whether it is ready.
+
+## Fact ids (traceability)
+
+Every claim in the script points to its evidence in `facts.json`. Put the fact ids in an HTML comment at the end of the line, after the other tags:
+
+```markdown
+- It made **$1.2 billion** worldwide in five days. [4] <!-- F001 -->
+- Endgame or Doomsday? Same number, **six years apart**. [8, 9] [vs: Endgame | Doomsday] <!-- F001, F007 -->
+> $1.2B | worldwide, 5 days | up <!-- F001 -->
+```
+
+- **Not spoken, not shown.** The parser drops comments, so the ids never reach the voice or the screen. Do not write them as `[F001]`: an unknown `[…]` tag stays in the spoken text.
+- **What needs ids.** Every spoken line, `title:`, `>` card and `# FACTS` row with a number, a date or a factual claim. Jokes (🎯) and calls to action need none. Keep the comment on the same line.
+- **The story's spine (optional).** Use `central_question:` and `central_facts: F001, F004` in the front matter. The render ignores both. The fact check treats these facts, and every fact cited in a HOOK, as central claims, so a rumour, opinion, disputed or outdated fact there fails.
+- **Check.** Run `node bin/video-maker check-facts RUN`, which writes `RUN/fact-check.json` (code: `src/evidence.ts`):
+  - once a script uses ids, a spoken line with a number or date but no id is a FAIL;
+  - an id that is not in `facts.json` is a FAIL;
+  - a rumour said as fact is a FAIL.
 
 ## Retention checklist (read before writing)
 

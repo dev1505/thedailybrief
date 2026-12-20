@@ -222,7 +222,7 @@
   }
   const clips = h("div", "clips", press);
   const clipEls = B.prepFeed.slice(0, 6).map((f, k) => {
-    const c = h("div", "clip", clips, `${esc(f.title)}<span>${esc(f.source)} · ${esc(f.ago)}</span>`);
+    const c = h("div", "clip", clips, `${esc(f.title)}<span>${esc(f.ago)}</span>`);
     c.style.top = `${k * 104}px`;
     c.style.rotate = `${((k * 37) % 7) - 3}deg`;
     return c;

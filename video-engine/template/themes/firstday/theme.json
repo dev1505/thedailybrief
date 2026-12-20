@@ -1,0 +1,49 @@
+{
+  "extends": "premiere",
+  "genre": "bollywood",
+  "about": "Bollywood / desi box office: release-day clashes, opening numbers, Hindi film vs Hollywood in India. First day first show at a single-screen cinema: hand-painted poster colours (hot pink, saffron, turquoise, gold), a chalk HOUSEFULL board, marigold strings, paper ticket stubs, confetti at the reveals. The host wears aviators pushed up on its head and a filmy muffler.",
+  "vertical": "shared",
+  "labels": {
+    "Reel": "Show",
+    "reels": "shows",
+    "Scene": "Reel",
+    "Take": "Show",
+    "Premiere night": "First day first show",
+    "Now showing": "Housefull",
+    "Tonight's program": "Show timings",
+    "Program": "Show timings",
+    "Premiere": "First day",
+    "Tonight": "Housefull",
+    "Now open": "Advance booking",
+    "Get tickets": "Book your seat",
+    "Admit one": "Balcony",
+    "Coming soon": "Releasing soon",
+    "Plot twist": "Climax",
+    "Up next": "After the interval",
+    "Recap": "Interval",
+    "The End": "The End",
+    "Before you go": "Your verdict?",
+    "LIVE": "Housefull",
+    "Type a movie, a series or a star…": "Search a film, a star, a release date…"
+  },
+  "mascot": {
+    "acc": "filmy",
+    "accColors": {
+      "Y": ["#ffc23a", "#ffd36b"],
+      "S": ["#141628", "#262a44"],
+      "W": ["#ffffff", "#e8f6ff"],
+      "M": ["#ff2e88", "#ff5aa5"],
+      "N": ["#ffb020", "#ffc94d"]
+    }
+  },
+  "frame": "fdfs",
+  "style": {
+    "frame": "sharp",
+    "emphasis": "marker",
+    "motion": "bouncy",
+    "titleCase": "upper",
+    "titleWeight": 800,
+    "titleAlign": "center",
+    "reveal": "word"
+  }
+}

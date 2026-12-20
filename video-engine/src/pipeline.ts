@@ -1,3 +1,5 @@
+import { themeForRun } from "./streettheme.js";
+import { voiceWithGaps } from "./gaps.js";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -7,14 +9,19 @@ import { Brief, writeBrief, allLines, TEMPLATES } from "./brief.js";
 import { toHindi } from "./translate.js";
 import { checkVoice, synthesize, voiceCredit } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
-import { buildTimeline } from "./schedule.js";
+import { buildTimeline, Timeline } from "./schedule.js";
 import { themeFiles, writeProject } from "./project.js";
 import { resolveImages, ResolvedImage } from "./images.js";
+import { fillFromOpenverse, ownerDir, pickImages, storyPeople } from "./imagepick.js";
+import { cacheDirFor, checkLayoutEdition } from "./layoutcheck.js";
+import { checkShotsEdition } from "./shotcheck.js";
+import { assignShortPictures } from "./shortpics.js";
 import { makeShort, trimShort, MAX_SHORT } from "./short.js";
 import { makeThumbnails } from "./thumbs.js";
 import { restyle } from "./category.js";
 import { makeStyle } from "./style.js";
 import { checkAnchors, checkOriginality, recentTemplates } from "./script-checks.js";
+import { enterRun } from "./runfolder.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { soundDesign } from "./sounddesign.js";
@@ -22,6 +29,7 @@ import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
 import { beGentle, cleanLeftovers, safeWorkers, waitForRoom } from "./health.js";
+import { scriptSourceHits } from "./evidence.js";
 import { applyScript, bareDraft, fetchSceneLinks, loadScript, ScriptDoc, scriptTemplate, writeImageSheet } from "./script.js";
 import { FFMPEG, PYTHON, expandHome, log, mediaDuration, py, rmrf, sh, slugify } from "./util.js";
 
@@ -75,8 +83,13 @@ export async function run(o: Options) {
       script = loadScript(sf).doc;
       const m = script.meta;
       if (!m.topic) throw new Error(`${sf}: the front matter needs "topic: …"`);
-      root = path.resolve(expandHome(o.out || path.dirname(sf)));
-      fs.mkdirSync(root, { recursive: true });
+      // news plan §13: the engine works in ~/.cache/dailybrief/<run>; the run folder gets only the owner outputs
+      fs.mkdirSync(path.resolve(expandHome(o.out || path.dirname(sf))), { recursive: true });
+      root = enterRun(path.resolve(expandHome(o.out || path.dirname(sf))));
+      // the owner's rule: never name a news site, tracker or outlet in the video (BRIEF_ALLOW_SOURCE_NAMES=1 skips this)
+      const named = process.env.BRIEF_ALLOW_SOURCE_NAMES === "1" ? [] : scriptSourceHits(root, sf);
+      if (named.length)
+        throw new Error(`${sf} names a news site or tracker, which the video must never do:\n${named.slice(0, 12).map((h) => `  ${h.where}: ${h.names.join(", ")}`).join("\n")}\nSay "early estimates" / "reports say" instead; the sources stay in facts.json.`);
       // no "template:" in the script: take the genre's first template the last 3 videos did not use (fixed once chosen)
       if (!m.template && !o.template) {
         const prev = fs.existsSync(path.join(root, "brief.json")) ? JSON.parse(fs.readFileSync(path.join(root, "brief.json"), "utf-8")).theme?.template : undefined;
@@ -129,11 +142,38 @@ export async function run(o: Options) {
         fs.writeFileSync(sf2, JSON.stringify(sb, null, 2));
         editions.push({ brief: sb, file: sf2 });
       }
+      if (!o.langs.includes("en")) editions.length = 0;
+      if (o.langs.includes("hi")) {
+        // Hindi editions of a master script: the hindi-adapter's Hinglish cache (.translate-cache.hinglish.json) is used first
+        st.stage("translate", "running");
+        const cf = path.join(root, ".translate-cache.json");
+        const hi = await toHindi(long, cf);
+        const hf = path.join(root, "brief.hi.json");
+        keepStyle(hf, hi);
+        fs.writeFileSync(hf, JSON.stringify(hi, null, 2));
+        if (formats.includes("long")) editions.push({ brief: hi, file: hf });
+        if (formats.includes("short")) {
+          const en = JSON.parse(fs.readFileSync(path.join(root, "brief.short.json"), "utf-8")) as Brief;
+          const hs = await toHindi(en, cf);
+          const hsf = path.join(root, "brief.hi.short.json");
+          keepStyle(hsf, hs);
+          fs.writeFileSync(hsf, JSON.stringify(hs, null, 2));
+          editions.push({ brief: hs, file: hsf });
+        }
+        st.stage("translate", "done");
+        log("BRIEF", `Hindi edition(s) → brief.hi.json${formats.includes("short") ? " + brief.hi.short.json" : ""}`);
+      }
       st.stage("brief", "done", { template: long.theme.template, sections: long.sections.length, short: !!script.short });
       log("BRIEF", `script → brief.json (${long.sections.length} sections)${formats.includes("short") ? " + brief.short.json" : ""}, template "${long.theme.template}"`);
       fetchSceneLinks(script, root, PYTHON);
     } else if (o.brief) {
-      const bf = path.resolve(expandHome(o.brief));
+      let bf = path.resolve(expandHome(o.brief));
+      {
+        // a brief in a run folder (old runs) is read from the run's work dir (news plan §13)
+        const RF = require("./runfolder.js") as typeof import("./runfolder.js");
+        if (RF.isWorkDir(path.dirname(bf))) enterRun(path.dirname(bf));
+        else if (RF.looksLikeRun(path.dirname(bf))) bf = path.join(enterRun(path.dirname(bf)), path.basename(bf));
+      }
       const b: Brief = JSON.parse(fs.readFileSync(bf, "utf-8"));
       if (o.variant || !b.style) {
         restyle(b, `${b.topic}|${b.date}|${b.theme.template}|${o.variant ?? ""}`);
@@ -156,8 +196,8 @@ export async function run(o: Options) {
     } else {
       if (!o.topic) throw new Error("--topic or --brief is required");
       const stamp = new Date().toISOString().slice(0, 10);
-      root = path.resolve(expandHome(o.out || `~/Videos/${slugify(o.topic)}-${stamp}`));
-      fs.mkdirSync(root, { recursive: true });
+      fs.mkdirSync(path.resolve(expandHome(o.out || `~/Videos/${slugify(o.topic)}-${stamp}`)), { recursive: true });
+      root = enterRun(path.resolve(expandHome(o.out || `~/Videos/${slugify(o.topic)}-${stamp}`)));
       st = new RunState(root, o.topic);
       st.stage("research", "running");
       log("RESEARCH", `Collecting coverage for "${o.topic}"`);
@@ -216,7 +256,18 @@ export async function run(o: Options) {
       st.stage("originality", "done", { ok: !issues.length, issues });
     }
     st.stage("images", "running");
-    const img = resolveImages(root, editions[0].brief, { auto: o.images, refresh: o.refreshImages, allowWeb: o.allowWebImages });
+    const od = script ? ownerDir(root, script.meta) : null;
+    if (od) log("IMAGES", `owner pictures: ${od} (they win over searched pictures)`);
+    let img = resolveImages(root, editions[0].brief, { auto: o.images, refresh: o.refreshImages, allowWeb: o.allowWebImages, ownerDir: od });
+    // news plan §8.3: Openverse is the second free source for what Commons did not give
+    const still = Object.keys(editions[0].brief.images || {}).filter((k) => !img.images[k] && !editions[0].brief.images[k].owner);
+    if (o.images && still.length) {
+      const got = await fillFromOpenverse(root, editions[0].brief.images, still, script ? storyPeople(script) : []).catch(() => [] as string[]);
+      if (got.length) {
+        log("IMAGES", `Openverse filled picture(s) ${got.join(", ")}`);
+        img = resolveImages(root, editions[0].brief, { auto: false, refresh: false, allowWeb: o.allowWebImages, ownerDir: od });
+      }
+    }
     img.needs.forEach((n) =>
       st!.need({ id: `image:${n.slot}`, kind: "image", severity: n.status === "review" ? "required" : "optional", file: n.file, message: n.message, suggestion: n.suggestion })
     );
@@ -231,6 +282,26 @@ export async function run(o: Options) {
       if (missing) st.need({ id: "images:scenes", kind: "image", severity: "optional", file: "images/IMAGES.md", message: `${missing} scene picture(s) missing; drop them in images/ as <number>.jpg and re-run` });
     }
     st.stage("images", "done", { filled: Object.keys(img.images).length });
+    // news plan §7.2/§8.5: pageviews hero, scoring, contact sheet → index.md ## Images; the hero line follows it
+    if (script && script.images.length) {
+      try {
+        const pk = await pickImages(root);
+        log("IMAGES", `pick-images ${pk.verdict}: hero ${pk.hero || "—"} (${pk.ranked.map((r) => `${r.name} ${r.views}`).join(", ") || "no pageviews"}); ${pk.problems.length} note(s) → index.md ## Images`);
+        if (pk.hero && pk.heroSlots.length) for (const e of editions) e.brief.hero = `${pk.hero} | ${pk.heroSlots.join(", ")}`;
+      } catch (e) {
+        log("WARN", `pick-images did not run (${e instanceof Error ? e.message.slice(0, 160) : e})`);
+      }
+    }
+    // Pip's Street: one seeded, history-checked look per video (world, time of day, palette from the hero picture,
+    // fonts, signs, Pip's outfit), shared by the long video and the Short, logged in ~/Videos/_history.md
+    if (editions.some((e) => e.brief.theme?.template === "street")) {
+      const heroKey = (script && (script.meta.cover || script.images.map((i) => i.n).find((n) => img.images[n]))) || "story";
+      const hero = img.images[heroKey] ? path.join(root, img.images[heroKey].src) : null;
+      const b0 = editions[0].brief;
+      const sth = themeForRun(root, { topic: b0.topic, date: (script && script.meta.date) || new Date().toISOString().slice(0, 10), genre: (script && (script.meta.genre || script.meta.category)) || b0.theme?.category, heroImage: hero, fresh: !!o.variant });
+      for (const e of editions) if (e.brief.theme?.template === "street") e.brief.theme = { ...e.brief.theme, street: sth, accent: sth.palette.accent } as Brief["theme"];
+      log("THEME", `street: ${sth.world}, ${sth.time}, ${sth.fonts.head}/${sth.fonts.body}, ${sth.sign} signs, Pip in ${sth.outfit}`);
+    }
 
     for (const e of editions) {
       const v = validateBrief(e.file);
@@ -259,7 +330,7 @@ export async function run(o: Options) {
 }
 
 /** Templates whose own 9:16 layout is kept for Shorts/Reels (QA-passed). Override with BRIEF_OWN_VERTICAL=a,b. */
-const OWN_VERTICAL = ["premiere", "streamer", "trader", "broadcast", "cover"];
+const OWN_VERTICAL = ["premiere", "streamer", "trader", "broadcast", "cover", "kids", "kidsbook", "street"];
 
 async function renderEdition(brief: Brief, root: string, images: Record<string, ResolvedImage>, credits: string[], o: Options, st: RunState): Promise<string> {
   const fmt = brief.format || "long";
@@ -278,7 +349,9 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const own = (process.env.BRIEF_OWN_VERTICAL || OWN_VERTICAL.join(",")).split(",").map((x) => x.trim());
     const tfs = themeFiles(brief.theme.template);
     const hasOwn = fs.readFileSync(tfs.js, "utf-8").includes("K.VERTICAL");
-    if (brief.theme.template !== "vertical" && !(hasOwn && (own.includes(brief.theme.template) || own.includes(tfs.base)))) {
+    // a genre theme may ask for the shared engine in its own skin (theme.json "vertical": "shared") over its base's 9:16
+    const shared = tfs.meta?.vertical === "shared";
+    if (brief.theme.template !== "vertical" && (shared || !(hasOwn && (own.includes(brief.theme.template) || own.includes(tfs.base))))) {
       log("TEMPLATE", `9:16 on the shared vertical engine in the "${brief.theme.template}" skin`);
       brief.theme = { ...brief.theme, skin: brief.theme.template, template: "vertical" };
     }
@@ -291,9 +364,28 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const voice = o.voices[lang];
     const lines = allLines(brief);
     log("VOICE", `[${ed}] ${lines.length} lines with ${voice}`);
-    const prof = VOICE_PROFILES[lang] || VOICE_PROFILES.en;
-    const base = vertical ? o.rates[`${lang}-short`] || `+${prof.short}%` : o.rates[lang] || `${prof.long >= 0 ? "+" : ""}${prof.long}%`;
-    const clips = synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause, pauseScale: vertical ? 0.9 : 1 });
+    // kids channel: its own slower, warmer preset (director.ts "<lang>-kids")
+    const prof = (brief.kids && VOICE_PROFILES[`${lang}-kids`]) || VOICE_PROFILES[lang] || VOICE_PROFILES.en;
+    const pct = (n: number) => `${n >= 0 ? "+" : ""}${n}%`;
+    const base = vertical ? o.rates[`${lang}-short`] || pct(prof.short) : o.rates[lang] || pct(prof.long);
+    // fix plan step 2: speak, build every pause to plan with room tone, align the words (faster-whisper), place the
+    // lines, MEASURE every pause in the placed voice track and gate it (redo max 2 times, then stop: no render
+    // without a passing <ed>/voice/gaps.json). The Short's trimming happens inside, so the gate sees the final timeline.
+    const limit = Math.min(MAX_SHORT, (brief.length || 45) + 4);
+    const placed = voiceWithGaps({
+      brief,
+      lines,
+      voiceDir: path.join(dir, "voice"),
+      edition: ed,
+      lang,
+      synth: (gapFix) => synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause, gapFix }),
+      build: (cl) => {
+        let t = buildTimeline(brief, cl, o.fps);
+        if (vertical && !brief.scripted) while (t.duration > limit && trimShort(brief)) t = buildTimeline(brief, cl, o.fps);
+        return t;
+      },
+    });
+    const clips = placed.clips;
     // listen back: every line transcribed and compared with the script (report only)
     const heard = checkVoice(lines, clips, path.join(dir, "voice"));
     if (heard) {
@@ -302,16 +394,18 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     }
     st.stage(`voice:${ed}`, "done", { lines: lines.length, ...(heard ? { check: heard.ok ? "ok" : `${heard.flagged.length} flagged`, wpm: heard.wpm } : {}) });
 
-    let tl = buildTimeline(brief, clips, o.fps);
+    const tl = placed.tl;
     if (vertical) {
-      // never longer than the target (+ a little air), and never over 90 s
-      const limit = Math.min(MAX_SHORT, (brief.length || 45) + 4);
+      // never longer than the target (+ a little air), and never over 90 s (trimmed inside voiceWithGaps)
       const bfile = lang === "en" ? `brief.${fmt}.json` : `brief.${lang}.${fmt}.json`;
       // a master script's sections are the author's promise (the hook sets up the last one): keep them all and only warn
       if (brief.scripted) {
         if (tl.duration > limit) log("WARN", `[${ed}] ${tl.duration.toFixed(0)}s, over short_length ${brief.length}s; kept every section (raise short_length or cut lines in script.md)`);
-      } else while (tl.duration > limit && trimShort(brief)) tl = buildTimeline(brief, clips, o.fps);
+      }
       if (tl.duration > MAX_SHORT) throw new Error(`${fmt} is ${tl.duration.toFixed(0)}s, over the ${MAX_SHORT}s limit; shorten the lines in ${bfile}`);
+      // a picture for every spoken line, a new one every ~3 s on long lines (src/shortpics.ts → line.pics)
+      const shots = assignShortPictures(brief, tl, images);
+      log("IMAGES", `[${ed}] ${shots} picture shots over ${new Set(allLines(brief).flatMap((l: any) => l.pics || [])).size} different pictures`);
       fs.writeFileSync(path.join(root, bfile), JSON.stringify(brief, null, 2));
     }
     fs.writeFileSync(path.join(dir, "timeline.json"), JSON.stringify(tl, null, 2));
@@ -335,27 +429,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     }
     const B = tl.blocks;
     const mid = (id: string, f = 0.5) => B[id].start + (B[id].end - B[id].start) * f;
-    const hook2 = B.hook.lines[1];
-    const stills: Array<[string, number]> = vertical ? [
-      ["00-hook-a", mid("hook", 0.3)],
-      ["00-hook-b", hook2 ? hook2.start + 0.6 : mid("hook", 0.75)],
-      ...brief.sections.map((s, i) => [`${String(1 + i).padStart(2, "0")}-${s.id}`, (B[`sec-${i}`].lines[1]?.start ?? B[`sec-${i}`].start + 1.5) + 0.8] as [string, number]),
-      ...B.outro.lines.map((l, k) => [`9${k}-cta`, l.end - 0.2] as [string, number]),
-      ["99-end", tl.duration - 0.6],
-    ] : [
-      ["00-hook-a", mid("hook", 0.2)],
-      ["00-hook-b", hook2 ? hook2.start + 0.9 : mid("hook", 0.55)],
-      ["00-hook-c", mid("hook", 0.85)],
-      ["01-start", B.boot.start + 1.6],
-      ["02-host", mid("intro", 0.4)],
-      ["03-typing", (B.workspace.typing || [])[Math.floor((B.workspace.typing || []).length * 0.7)] || mid("workspace")],
-      ["03b-typed", ((B.workspace.typing || []).slice(-1)[0] ?? mid("workspace")) + 0.3],
-      ["04-prep", mid("prep")],
-      ["05-board", B.board.end - 0.5],
-      ...brief.sections.map((s, i) => [`${String(6 + i).padStart(2, "0")}-${s.id}`, (B[`sec-${i}`].lines[2]?.start ?? B[`sec-${i}`].start + 5) + 1.2] as [string, number]),
-      ["90-recap", B.recap.end - 0.8],
-      ["99-end", tl.duration - 1.5],
-    ];
+    const stills = stillPlan(brief, tl, vertical);
     if (!checkDone) {
       await waitForRoom("check", { minMemGB: 2 });
       log("CHECK", `[${ed}] Loading page, collecting cues and stills`);
@@ -414,10 +488,11 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     st.stage(`audio:${ed}`, audioDone ? "skipped" : "running");
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
     const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
-    const reactions = soundDesign(brief, tl, cues, { level: o.sfx ? "full" : "off", music: !!o.music });
+    // kids: the template schedules every sound itself (pop, sparkle, drumroll…); the news reaction layer stays off
+    const reactions = soundDesign(brief, tl, cues, { level: o.sfx && !brief.kids ? "full" : "off", music: !!o.music });
     fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions }, null, 1));
     if (!audioDone) {
-      mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt });
+      mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt: brief.kids ? undefined : twistAt, bright: !!brief.kids });
       save("audio.json", { key: audioKey });
       st.stage(`audio:${ed}`, "done");
     } else log("AUDIO", `[${ed}] mix unchanged, reused`);
@@ -453,6 +528,19 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       log("PREVIEW", `[${ed}] open ${html}`);
       ok = true;
       return "";
+    }
+    // news plan §0/§12: the full render starts only after the layout check and the shot-list check both PASS
+    if (!brief.kids) {
+      const lay = await checkLayoutEdition(dir, { edition: ed, framesDir: path.join(cacheDirFor(root), "frames") });
+      const shots = await checkShotsEdition(dir, { edition: ed, runDir: root });
+      const bad = [
+        ...lay.scenes.filter((x) => x.verdict === "FAIL").map((x) => `layout ${x.scene}`),
+        ...shots.rules.filter((x) => x.verdict === "FAIL").map((x) => `shot list ${x.id}: ${x.measured}`),
+      ];
+      st.stage(`gate:${ed}`, bad.length ? "failed" : "done", { layout: lay.verdict, shots: shots.verdict, fails: bad.slice(0, 20) });
+      if (bad.length)
+        throw new Error(`[${ed}] full render blocked: check-layout / shot list FAIL (${bad.length}): ${bad.slice(0, 6).join("; ")}${bad.length > 6 ? " …" : ""}. Fix the input and run \`video-maker check-layout ${root}\`; --preview-only still works.`);
+      log("CHECK", `[${ed}] layout + shot list PASS: full render allowed`);
     }
     const video = path.join(dir, "video.mp4");
     const videoKey = hashOf([pageKey, audioKey, String(o.fps)]);
@@ -506,4 +594,54 @@ function hashOf(parts: string[]): string {
 function voiceSig(dir: string): string {
   const f = path.join(dir, "cache.json");
   return fs.existsSync(f) ? crypto.createHash("sha1").update(fs.readFileSync(f)).digest("hex") : "";
+}
+
+/** The stills the layout check saves (and design-check measures): name and time in seconds, per format. */
+export function stillPlan(brief: Brief, tl: Timeline, vertical: boolean): Array<[string, number]> {
+  const B = tl.blocks;
+  const mid = (id: string, f = 0.5) => B[id].start + (B[id].end - B[id].start) * f;
+  const hook2 = B.hook.lines[1];
+  if (brief.kids) {
+    // kids: hello, every beat at its reveal (or its middle), the goodbye
+    const at = (i: number) => {
+      const b = B[`sec-${i}`];
+      const rev = (b.lines.find((l) => /(^|-)reveal-\d+$/.test(l.id)) || b.lines.find((l) => /(^|-)name-\d+$/.test(l.id))) || b.lines[2] || b.lines[1];
+      return rev ? Math.min(b.end - 0.2, rev.end + 0.3) : mid(`sec-${i}`, 0.6);
+    };
+    return [
+      ["00-hook-a", mid("hook", 0.35)],
+      ["00-hook-b", mid("hook", 0.8)],
+      ...brief.sections.flatMap((s, i) => {
+        const b = B[`sec-${i}`];
+        const ask = b.lines.find((l) => /(^|-)ask-\d+$/.test(l.id));
+        const out: Array<[string, number]> = [];
+        if (ask) out.push([`${String(1 + i).padStart(2, "0")}-${s.id}-wait`, ask.end + 1.2]);
+        else out.push([`${String(1 + i).padStart(2, "0")}-${s.id}-in`, b.start + 1.0]);
+        out.push([`${String(1 + i).padStart(2, "0")}-${s.id}`, at(i)]);
+        return out;
+      }),
+      ...B.outro.lines.map((l, k) => [`9${k}-outro`, l.end - 0.2] as [string, number]),
+      ["99-end", tl.duration - 0.6],
+    ];
+  }
+  return vertical ? [
+    ["00-hook-a", mid("hook", 0.3)],
+    ["00-hook-b", hook2 ? hook2.start + 0.6 : mid("hook", 0.75)],
+    ...brief.sections.map((s, i) => [`${String(1 + i).padStart(2, "0")}-${s.id}`, (B[`sec-${i}`].lines[1]?.start ?? B[`sec-${i}`].start + 1.5) + 0.8] as [string, number]),
+    ...B.outro.lines.map((l, k) => [`9${k}-cta`, l.end - 0.2] as [string, number]),
+    ["99-end", tl.duration - 0.6],
+  ] : [
+    ["00-hook-a", mid("hook", 0.2)],
+    ["00-hook-b", hook2 ? hook2.start + 0.9 : mid("hook", 0.55)],
+    ["00-hook-c", mid("hook", 0.85)],
+    ["01-start", B.boot.start + 1.6],
+    ["02-host", mid("intro", 0.4)],
+    ["03-typing", (B.workspace.typing || [])[Math.floor((B.workspace.typing || []).length * 0.7)] || mid("workspace")],
+    ["03b-typed", ((B.workspace.typing || []).slice(-1)[0] ?? mid("workspace")) + 0.3],
+    ["04-prep", mid("prep")],
+    ["05-board", B.board.end - 0.5],
+    ...brief.sections.map((s, i) => [`${String(6 + i).padStart(2, "0")}-${s.id}`, (B[`sec-${i}`].lines[2]?.start ?? B[`sec-${i}`].start + 5) + 1.2] as [string, number]),
+    ["90-recap", B.recap.end - 0.8],
+    ["99-end", tl.duration - 1.5],
+  ];
 }

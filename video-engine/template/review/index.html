@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review before publishing</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<header>
+  <h1>Review before publishing: <span id="slug"></span></h1>
+  <p id="mode" class="muted"></p>
+  <div id="status"></div>
+</header>
+<main>
+  <section id="items-sec"><h2>Needs your attention</h2><p class="muted">Every FAIL must be fixed (in the video or the kit, then run <code>review-publish</code> again). Tick each WARNING and REVIEW once you have looked at it.</p><ul id="items"></ul></section>
+  <section id="outputs"></section>
+  <section id="drive-sec"><h2>Google Drive backup</h2><div id="drive"></div></section>
+  <section id="manual-sec"><h2>Stays manual (after publishing)</h2><div id="manual"></div></section>
+  <section id="approve-sec">
+    <h2>Approve</h2>
+    <p>Approval covers exactly these files and texts for 48 hours. Any later change (one byte of a video, one word of a title) cancels it.</p>
+    <ul id="blockers"></ul>
+    <label>Type the run name to approve: <input id="typed" autocomplete="off" spellcheck="false"></label>
+    <button id="save" type="button">Save edits</button>
+    <button id="approve" type="button" disabled>Approve</button>
+    <p id="msg" role="status"></p>
+  </section>
+</main>
+<script>window.__STATE__ = /*__STATE__*/null;</script>
+<script>/*__JS__*/</script>
+</body>
+</html>

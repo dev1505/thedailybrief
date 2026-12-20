@@ -37,8 +37,23 @@ const SFX: Record<string, string> = {
   swoosh: "aevalsrc='0.4*(random(0)*2-1)*sin(PI*t/0.38)':d=0.38,bandpass=f=1600:w=2600,highpass=f=300",
   // soft heartbeat thump pair: suspense
   thump: "aevalsrc='0.9*sin(2*PI*52*t)*(exp(-22*t)+0.65*exp(-22*(t-0.24))*gte(t,0.24))':d=0.6,lowpass=f=200",
+  /* The Daily Brief Kids palette (template/themes/kids): soft, playful, never harsh */
+  // three rising bell sparkles: the reveal
+  sparkle: "aevalsrc='0.16*(sin(2*PI*2637*t)*exp(-8*t)+0.8*sin(2*PI*3136*(t-0.07))*exp(-8*(t-0.07))*gte(t,0.07)+0.65*sin(2*PI*3951*(t-0.14))*exp(-8*(t-0.14))*gte(t,0.14))':d=0.8",
+  // soft snare roll that grows for 2.5 s: the think-and-wait pause
+  drumroll: "aevalsrc='0.32*(random(0)*2-1)*(0.55+0.45*sin(2*PI*16*t))*(0.35+0.65*t/2.5)':d=2.5,bandpass=f=1800:w=2400,lowpass=f=5000",
+  // cartoon spring: jumps and the side character's wrong guess
+  boing: "aevalsrc='0.35*sin(2*PI*(220*t+14*sin(2*PI*11*t)*exp(-3*t)))*exp(-4.5*t)':d=0.65",
+  // a small crowd "yay" swell: right answers
+  cheer: "aevalsrc='0.26*(random(0)*2-1)*sin(PI*t/1.4)*(0.7+0.3*sin(2*PI*6*t))':d=1.4,bandpass=f=1400:w=2200",
+  // one hand clap
+  clap: "aevalsrc='0.8*(random(0)*2-1)*(exp(-70*t)+0.4*exp(-70*abs(t-0.012))*gte(t,0.01))':d=0.12,bandpass=f=1500:w=2200",
+  // one tick and one tock (one second): the clock during the wait
+  ticktock: "aevalsrc='0.26*sin(2*PI*1800*t)*exp(-80*t)+0.26*sin(2*PI*1250*(t-0.5))*exp(-80*(t-0.5))*gte(t,0.5)':d=1",
+  // crayon on paper: the letter tracing itself
+  trace: "aevalsrc='0.12*(random(0)*2-1)*(0.6+0.4*sin(2*PI*7*t))':d=1.2,bandpass=f=3200:w=2400",
 };
-const SFX_GAIN: Record<string, number> = { bass: 0.55, scratch: 0.32, ding: 0.26, cash: 0.28, shutter: 0.3, glitch: 0.22, swoosh: 0.3, thump: 0.5,  boom: 0.75, morph: 0.3, riser: 0.3, key: 0.32, click: 0.5, enter: 0.45, whoosh: 0.32, pop: 0.28, tick: 0.3, blip: 0.22, chime: 0.35, rise: 0.25 };
+const SFX_GAIN: Record<string, number> = { sparkle: 0.3, drumroll: 0.22, boing: 0.3, cheer: 0.3, clap: 0.35, ticktock: 0.25, trace: 0.22, bass: 0.55, scratch: 0.32, ding: 0.26, cash: 0.28, shutter: 0.3, glitch: 0.22, swoosh: 0.3, thump: 0.5,  boom: 0.75, morph: 0.3, riser: 0.3, key: 0.32, click: 0.5, enter: 0.45, whoosh: 0.32, pop: 0.28, tick: 0.3, blip: 0.22, chime: 0.35, rise: 0.25 };
 
 function decode(file: string): Float32Array {
   const r = spawnSync(FFMPEG, ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1024 * 1024 * 1024 });
@@ -68,7 +83,7 @@ function addAt(dst: Float32Array, src: Float32Array, t: number, gain: number) {
  * a heartbeat pulse under the cold open, a riser into the twist, a beat of silence right before it, and a lift
  * at the end.
  */
-function synthBed(n: number, tl: Timeline, twistAt?: number): Float32Array {
+function synthBed(n: number, tl: Timeline, twistAt?: number, bright = false): Float32Array {
   const out = new Float32Array(n);
   const blocks = Object.values(tl.blocks).sort((a, b) => a.start - b.start);
   const CH = [
@@ -78,7 +93,19 @@ function synthBed(n: number, tl: Timeline, twistAt?: number): Float32Array {
     [98, 123.47, 146.83], // G
   ];
   const TENSE = [82.41, 116.54, 146.83]; // E · A# · D — unresolved
+  // kids: a sunny major loop (C · F · G · C), never the tense chord
+  const BRIGHT = [
+    [130.81, 164.81, 196],
+    [174.61, 220, 261.63],
+    [196, 246.94, 293.66],
+    [130.81, 164.81, 196],
+  ];
   const chordAt = (t: number) => {
+    if (bright) {
+      let k = 0;
+      for (let i = 0; i < blocks.length; i++) if (blocks[i].start <= t) k = i;
+      return BRIGHT[k % BRIGHT.length];
+    }
     if (twistAt !== undefined && t >= twistAt - 2.5 && t < twistAt + 4) return TENSE;
     let k = 0;
     for (let i = 0; i < blocks.length; i++) if (blocks[i].start <= t) k = i;
@@ -142,17 +169,42 @@ function processF32(buf: Float32Array, filter: string, workDir: string, name: st
   return out;
 }
 
-export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number }) {
+/** Fix plan step 2: a pause is never digital silence. Inside a clip tts.py fills built pauses with the voice's own
+ *  room tone; between two placed lines of a scene the voice track would be exact zeros, so a very low noise floor
+ *  (about -72 dBFS, the same level as gapcore.NOISE_AMP) runs under every narrated block, from its first line's
+ *  clip start to its last line's end. It only adds where the voice track is exactly zero. */
+export function roomBed(voice: Float32Array, tl: Timeline, amp = 8 / 32768) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+  for (const b of Object.values(tl.blocks)) {
+    if (!b.lines.length) continue;
+    const a = Math.max(0, Math.floor(b.lines[0].clipStart * RATE));
+    const e = Math.min(voice.length, Math.ceil((b.lines[b.lines.length - 1].end + 0.3) * RATE));
+    for (let i = a; i < e; i++) if (voice[i] === 0) voice[i] = amp * rnd();
+  }
+}
+
+export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean }) {
   const n = Math.ceil(tl.duration * RATE) + RATE;
   const voice = new Float32Array(n);
   for (const b of Object.values(tl.blocks)) for (const l of b.lines) addAt(voice, decode(l.file), l.clipStart, 1);
+  roomBed(voice, tl);
   const voiced = processF32(voice, VOICE_CHAIN, workDir, "voice");
   voice.set(voiced);
 
   const fx = new Float32Array(n);
   if (opts.sfx) {
     const bank = synthSfx(path.join(workDir, "sfx"));
+    const files = new Map<string, Float32Array>();
     for (const c of cues) {
+      // kids plan §6: a real recording (animal / vehicle sound, already levelled to -16 LUFS when fetched) as "file:<path>"
+      if (c.type.startsWith("file:")) {
+        const f = c.type.slice(5);
+        if (!files.has(f) && fs.existsSync(f)) files.set(f, decode(f));
+        const s = files.get(f);
+        if (s) addAt(fx, s, c.t, c.gain ?? 1);
+        continue;
+      }
       const s = bank.get(c.type);
       if (s) addAt(fx, s, c.t, (SFX_GAIN[c.type] ?? 0.3) * (c.gain ?? 1));
     }
@@ -164,7 +216,7 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
     music = new Float32Array(n);
     for (let i = 0; i < n; i++) music[i] = m[i % m.length];
   } else if (opts.bed !== false) {
-    music = synthBed(n, tl, opts.twistAt);
+    music = synthBed(n, tl, opts.twistAt, !!opts.bright);
     for (let i = 0; i < n; i++) music[i] *= 8; // the mix below scales music by 0.12
   }
 
@@ -183,7 +235,8 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
   for (let i = 0; i < n; i++) {
     const duck = 1 - Math.min(0.55, env[i] * 4);
     let v = voice[i] + fx[i] * duck;
-    if (music) v += music[i] * 0.12 * (1 - Math.min(0.7, env[i] * 6));
+    // kids plan §6: music ducked by 12 dB under the voice (0.75 → −12 dB); news keeps −10.5 dB
+    if (music) v += music[i] * 0.12 * (1 - Math.min(opts.bright ? 0.75 : 0.7, env[i] * 6));
     mix[i] = v;
   }
   let peak = 0;

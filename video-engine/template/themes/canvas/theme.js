@@ -210,7 +210,7 @@
   const res = h("div", "frame", camEl);
   res.style.cssText = `left:${RES.x}px;top:${RES.y}px;width:${RES.w}px;height:${RES.h}px;--c:#a1a1a6`;
   const resNotes = B.prepFeed.slice(0, 9).map((f, k) => {
-    const s = h("div", "sticky", res, `${esc(f.title)}<div style="margin-top:12px;font:600 18px var(--f-text);color:var(--muted)">${esc(f.source)} · ${esc(f.ago)}</div>`);
+    const s = h("div", "sticky", res, `${esc(f.title)}<div style="margin-top:12px;font:600 18px var(--f-text);color:var(--muted)">${esc(f.ago)}</div>`);
     const col = k % 3;
     const row = Math.floor(k / 3);
     s.style.cssText = `left:${50 + col * 440}px;top:${50 + row * 310}px;width:400px;height:270px;font-size:23px;background:${STICKY[k % STICKY.length]};rotate:${((k * 47) % 7) - 3}deg`;
@@ -222,6 +222,7 @@
   progNum.style.cssText = "font:700 110px/1.4 var(--f-display);margin-top:20px";
   h("div", "", progSticky, esc(tr("Preparing"))).style.cssText = "font:600 24px var(--f-text);color:#a1a1a6";
   const srcSticky = h("div", "sticky", res);
+  if (!(B.sources || []).length) srcSticky.style.display = "none"; // no sources on screen (owner's rule)
   srcSticky.style.cssText = "left:1400px;top:420px;width:340px;height:520px;background:var(--v);rotate:-2deg;font-size:22px;line-height:1.7";
   srcSticky.innerHTML = `<div style="font:700 18px var(--f-text);letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">${esc(tr("Sources"))}</div>` + B.sources.slice(0, 8).map((s) => `<div>• ${esc(s)}</div>`).join("");
   const conn = h("div", "connector", res);

@@ -10,6 +10,6 @@
 - Pictures: only owned or openly licensed (CC0, CC BY, CC BY-SA, public domain, official press kits marked for press use).
   Credits go in the description only, never on screen. Never move or rename files the owner put in `images/`.
 - Privacy: never put the owner's name, email or repo URL into searches, User-Agents or forms.
-- Never upload, post or publish anything. Never clone a real person's voice.
+- Never upload, post or publish anything yourself (only the owner runs `video-maker publish`, after approving the run). Never clone a real person's voice.
 - Browsing goes through BrowserOS neo (MCP server `browseros-neo`). If it is not reachable, say so in your output and
   fall back to WebSearch/WebFetch only if the orchestrator's prompt allows it; never silently switch browsers.

@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import * as rs from "./runstate.js";
 
 /**
  * Machine-readable run state for a watcher (person, script or small model):
@@ -32,11 +33,18 @@ export class RunState {
     this.status.command = "video-maker " + process.argv.slice(2).map((a) => (/[\s"'$]/.test(a) ? JSON.stringify(a) : a)).join(" ");
     this.status.pid = process.pid;
     this.save();
+    // run-state.json (runstate.ts): how this run was started and in which mode, for resume; never breaks the run
+    quiet(() => rs.recordRun(root, { topic, mode: (process.env.BRIEF_MODE as rs.Mode) || undefined, command: this.status.command, argv: process.argv.slice(2) }));
   }
   stage(name: string, state: StageState, extra: Record<string, unknown> = {}) {
     this.status.stage = name;
     this.status.stages[name] = { state, at: new Date().toISOString(), ...extra };
     this.save();
+    // a rerun must not replace files the user chose by hand (manual-overrides.json): put them back
+    quiet(() => rs.restoreOverrides(this.root).forEach((f) => console.log(`kept manual override ${f} (video-maker override RUN ${f} --clear to let runs replace it)`)));
+    // mirror into run-state.json; "render:<ed> running" waits for the one-render-at-a-time lock (that error must stop the render)
+    if (name.startsWith("render:") && state === "running") rs.mirrorPipelineStage(this.root, name, state, extra);
+    else quiet(() => rs.mirrorPipelineStage(this.root, name, state, extra));
   }
   output(lang: string, data: Record<string, unknown>) {
     this.status.outputs[lang] = { ...(this.status.outputs[lang] || {}), ...data };
@@ -50,10 +58,20 @@ export class RunState {
     this.status.error = error || null;
     this.status.needs = this.needs.length;
     this.save();
+    quiet(() => rs.restoreOverrides(this.root));
+    quiet(() => rs.finishPipeline(this.root, ok, error));
   }
   save() {
     this.status.updated = new Date().toISOString();
     fs.writeFileSync(path.join(this.root, "status.json"), JSON.stringify(this.status, null, 2));
     fs.writeFileSync(path.join(this.root, "needs.json"), JSON.stringify(this.needs, null, 2));
+  }
+}
+
+function quiet(f: () => unknown) {
+  try {
+    f();
+  } catch (e) {
+    console.error(`run-state: ${e instanceof Error ? e.message : e}`);
   }
 }

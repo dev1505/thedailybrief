@@ -1,0 +1,141 @@
+{
+  "$comment": "Angle scoring for `video-maker score-angles RUN` (src/novelty.ts). Spec 2.2-2.5 and 3.2-3.4. Editorial heuristics, not YouTube ranking factors. Agents supply a 0-10 rating per factor with a one-line why; the engine only weighs them, applies the saturation and repeat-topic penalties and the hard rejection rules below. Recalibrate after enough channel data exists, never from one video.",
+  "version": 1,
+  "rating_scale": { "min": 0, "max": 10 },
+
+  "factors": {
+    "audience_fit": { "weight": 20, "label": "Audience fit", "aliases": ["audience", "fit"] },
+    "novelty": { "weight": 20, "label": "Angle novelty / knowledge gap", "aliases": ["angle_novelty", "knowledge_gap", "gap"] },
+    "timeliness": { "weight": 15, "label": "Timeliness", "aliases": ["timely", "now"] },
+    "curiosity": { "weight": 15, "label": "Curiosity and strength of the central question", "aliases": ["central_question", "question"] },
+    "evidence": { "weight": 15, "label": "Evidence quality", "aliases": ["evidence_quality", "sources"] },
+    "story": { "weight": 10, "label": "Story and emotional potential", "aliases": ["emotion", "story_potential", "emotional"] },
+    "visual": { "weight": 5, "label": "Visual potential", "aliases": ["visual_potential", "visuals"] }
+  },
+
+  "saturation": {
+    "$comment": "Penalty taken after the raw score, both kept visible. Basis: the measured share of the coverage sample that already makes this angle's main point (covering / sample_size), else the agent's 0-10 saturation rating. Unknown = 0 penalty and a warning.",
+    "max_penalty": 20,
+    "min_sample_for_share": 5
+  },
+
+  "timeliness": {
+    "$comment": "An event older than stale_after_days with no NEW/UNDERREPORTED information has its timeliness rating capped (the cap is shown in the breakdown).",
+    "fresh_days": 7,
+    "stale_after_days": 30,
+    "stale_rating_cap": 3
+  },
+
+  "velocity": {
+    "$comment": "Growth is computed only from two comparable observations (interest_now vs interest_prev); otherwise trend stays as recorded or 'unknown'. Reported, not scored.",
+    "rising_pct": 15,
+    "declining_pct": -15
+  },
+
+  "memory": {
+    "$comment": "Repeat-topic memory: sibling run folders of RUN (normally ~/Videos/*/) with a script.md, brief.json or upload title count as previous videos. Similarities are word-overlap shares (0-1).",
+    "videos_dir": null,
+    "skip_prefixes": ["_", "."],
+    "subject_match": 0.6,
+    "angle_repeat": 0.5,
+    "min_angle_words": 3,
+    "recent_days": 45,
+    "repeat_penalty": 15,
+    "follow_up_penalty": 5,
+    "same_subject_recent_penalty": 5
+  },
+
+  "thresholds": {
+    "$comment": "80-100 strong (produce if the gates pass), 65-79 possible (research), 50-64 hold (normally reject), below 50 reject.",
+    "produce": 80,
+    "research": 65,
+    "hold": 50,
+    "hold_decision": "reject"
+  },
+
+  "produce_gates": {
+    "$comment": "Popularity alone never reaches produce: novelty and evidence must each clear a floor, every factor must be rated, and the angle needs evidence links.",
+    "require_all_factors": true,
+    "min_rating": { "novelty": 5, "evidence": 6 },
+    "min_evidence_urls": 2
+  },
+
+  "hard_rejections": [
+    {
+      "id": "overcovered_main_angle",
+      "reason": "The main angle is already widely covered (KNOWN, or most of the coverage sample already makes this point). A popular topic does not save an overcovered angle.",
+      "any": [
+        { "signal": "novelty_label", "op": "in", "value": ["KNOWN"] },
+        { "signal": "coverage_share", "op": ">=", "value": 0.6 },
+        { "signal": "saturation_rating", "op": ">=", "value": 8 }
+      ]
+    },
+    {
+      "id": "no_new_information",
+      "reason": "No NEW or UNDERREPORTED information with a source: no meaningful story beyond a repeated headline.",
+      "any": [{ "signal": "has_new_info", "op": "==", "value": false }]
+    },
+    {
+      "id": "old_development_no_new_angle",
+      "reason": "The key development is old and no new angle exists.",
+      "any": [
+        { "signal": "novelty_label", "op": "in", "value": ["OUTDATED"] },
+        { "all": [
+          { "signal": "event_age_days", "op": ">", "value": 30 },
+          { "signal": "has_new_info", "op": "!=", "value": true }
+        ] }
+      ]
+    },
+    {
+      "id": "rumour_only",
+      "reason": "The story depends on rumour or unsupported speculation.",
+      "any": [
+        { "signal": "rumour_only", "op": "==", "value": true },
+        { "signal": "novelty_label", "op": "in", "value": ["RUMOUR"] }
+      ]
+    },
+    {
+      "id": "unverifiable_central_claim",
+      "reason": "No verifiable central claim (unverified, contradicted or evidence rated 2/10 or lower). A strong score never compensates for this.",
+      "any": [
+        { "signal": "central_claim_verifiable", "op": "==", "value": false },
+        { "signal": "novelty_label", "op": "in", "value": ["CONTRADICTED"] },
+        { "signal": "ratings.evidence", "op": "<=", "value": 2 }
+      ]
+    },
+    {
+      "id": "no_payoff",
+      "reason": "No satisfying payoff: the video cannot answer its own question.",
+      "any": [{ "signal": "has_payoff", "op": "==", "value": false }]
+    },
+    {
+      "id": "outside_audience",
+      "reason": "Outside The Daily Brief's audience without a strong reason (audience fit rated 2/10 or lower).",
+      "any": [{ "signal": "ratings.audience_fit", "op": "<=", "value": 2 }]
+    },
+    {
+      "id": "does_not_fit_runtime",
+      "reason": "Cannot be explained accurately in about three minutes (and a one-idea Short).",
+      "any": [{ "signal": "fits_runtime", "op": "==", "value": false }]
+    },
+    {
+      "id": "near_duplicate_of_previous_video",
+      "reason": "Repeats the angle of a previous Daily Brief video with no new development since it (a follow-up needs a genuinely new development).",
+      "any": [{ "signal": "repeat_without_new_development", "op": "==", "value": true }]
+    }
+  ],
+
+  "novelty_labels": ["NEW", "UNDERREPORTED", "CONTEXT", "KNOWN", "RUMOUR", "CONTRADICTED", "OUTDATED", "OPINION"],
+
+  "categories": {
+    "$comment": "Spec 1.2 subject areas, split by the 8.3 story types. 'other' is allowed but needs a strong audience-fit reason.",
+    "movie_entertainment": "Movies, series, trailers and entertainment",
+    "box_office": "Box-office developments",
+    "celebrity_public_figure": "Celebrities and public figures",
+    "stocks_company": "Business, companies, markets and notable stock movements",
+    "technology_ai": "Technology, AI and product developments",
+    "public_interest": "Major public-interest stories and breaking developments",
+    "internet_culture": "Internet and culture topics with a strong, verifiable angle",
+    "other": "Outside the usual subject areas"
+  }
+}

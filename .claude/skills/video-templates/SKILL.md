@@ -25,13 +25,13 @@ video-engine/template/
 |---|---|---|
 | news / general | workspace, newsroom, magazine, terminal, canvas, keynote, atlas, timeline, deck, aurora | the classic ten |
 | stock, index, currency, crypto (`stock`) | broadcast, trader, arena | live markets TV, trading desk, bull-vs-bear stadium |
-| movie, series, entertainment (`movie`) | premiere, streamer, comic, marquee, trailer, cover, keynote | red carpet, streaming app, comic book, film trailer (letterbox, countdown, chapter cards; its own layout, not a premiere skin), film-magazine cover, keynote stage |
+| movie, series, entertainment (`movie`) | premiere, streamer, comic, marquee, trailer, fanpulse, cover, keynote | red carpet, streaming app, comic book, film trailer (letterbox, countdown, chapter cards; its own layout, not a premiere skin), fanpulse (fan reactions as a live match: two team colours, FAN PULSE tug-of-war meter, player cards, score dials, ROUND cards, VERDICT end card; own layout, "fanpulse" vertical skin; teams come from "A vs B" in the topic, else Fans vs Critics), film-magazine cover, keynote stage |
 | company (`company`) | dossier, expo | investigation board, launch stage |
 | person, celebrity (`person`) | cover, social | magazine shoot, social feed |
 | Shorts / Reels (all) | `vertical` (shared engine) in the source template's skin | see below |
 
 **Genre themes** (skins over a base template, no own JS; see the `genre-themes` skill to make one):
-`marquee` (movie), `binge` (web series), `faceoff` (comparisons, split screens), all over `premiere`. A master
+`marquee` (movie), `binge` (web series), `faceoff` (comparisons, split screens), `firstday` (Bollywood / desi box office, its Short on the shared engine in the `firstday` skin), all over `premiere`. A master
 script's `genre:` picks them.
 
 `BRIEF_TEMPLATES=a,b,c` limits the automatic picker (e.g. to the ones you've signed off).
@@ -86,14 +86,37 @@ broadcast, arena), `terminal` (terminal, trader), `glass` (aurora, keynote, deck
 cover), `neon` (atlas, premiere, streamer, default). Inside a skin, `.bg-0…3`, `.frame-*`, `.emph-*`, `--hue`
 vary per video. Add a skin = one CSS block `.skin-<name> …` + an entry in `SKIN_OF` in theme.js.
 
-Zones (1080×1920) — from 2026 platform safe areas (YouTube/IG/FB/TikTok UI):
-| zone | y | notes |
+Zones (1080×1920) — fix plan step 3. **The numbers live in `video-engine/config/design-gates.json` → `zones.short`**
+(reach the page through data.js; kit.js keeps an identical fallback, `test/zones.test.mjs` checks they agree).
+Never hard-code them in a theme: use `K.zones("short")` in JS and the `--z-<zone>-<x|y|w|h>` CSS variables.
+| zone | rect | what goes there |
 |---|---|---|
-| progress bar + chip | 204–302 | under the platform's top UI |
-| visual (picture, card, number) | 342–1062 | x 60–940; the right 132 px carry the like/comment buttons |
-| karaoke captions | 1088–1346 | 1–2 lines, 54–84 px, 900 weight, dark stroke, active word highlighted |
-| mascot band | ~1350–1690 | the host's home; it travels left/centre/right here |
-| bottom ~300 px | — | platform caption/handle: nothing important |
+| top margin | y 0–220 | progress bar + beat chip only, centred |
+| picture | x 60–1020, y 220–1080 | the picture whole and **sharp**; its blurred copy only inside this box |
+| text | x 90–990, y 1080–1450 (max 900 wide) | one solid light panel; captions, hook headline, number sticker, stamps — centred in `text_col` x 140–940 |
+| mascot | y 1450–1650 | the owl, centred (`K.mascotSpot`), sized to fit (≤ 214 px with halo) |
+| keep clear | y 1650–1920, and x 940–1080 from y 900 down | platform caption/handle and the like/comment buttons: no text, no faces, no mascot |
+The old numbers (chip 204–302, visual 342–1062, captions 1088–1346, mascot band 1350–1690) are obsolete.
+Text sits on a picture only on a solid or ≥ 85 %-opaque panel, never over a face or the picture's centre; contrast
+≥ 4.5:1; font ≥ 42 px (9:16) / ≥ 36 px (16:9), no exemptions — `K.finalize()` runs `K.fontFloor()` which raises
+anything smaller (skip a node only with `data-font-floor="off"` for SVG art that isn't text; the kids channel is exempt).
+
+16:9 (1920×1080) — `zones.long`: picture x 80–1260, y 120–930 (≥ 45 % of the frame), text x 1300–1840, y 120–730,
+mascot x 1300–1840, y 760–1020, inside the safe rect 60 px from each edge. Each layout declares where its picture,
+text and host go; text goes beside the picture or on a panel below it. No full-frame spotlight, haze, vignette,
+blackout or dark overlay over a picture; blur only on a second copy of the picture behind it, inside its own box.
+(Premiere's theatre screen is 1588×744, so its section pictures are still ~30 % of the frame: the step-7 kits take
+over the 45 % rule there.)
+
+**Zones API (kit.js)** — steps 6 (mascot solver) and 7 (kits) build on it:
+- `K.zones(fmt)` → a copy of `{frame, top, picture, text, text_col, mascot, bottom, right_strip, …}` for
+  `"short"`/`"reel"` (9:16) or `"long"` (16:9); no argument = the page's format.
+- `K.freeRects(used, {format, area, min})` → the free rects of the format's usable area (9:16: between the margins,
+  minus the right strip; 16:9: the safe rect) after cutting out `used` (rects `{x,y,w,h}` or elements), biggest first.
+- `K.mascotSpot(used, {format, size, zone})` → `{x, y, rect}`: the centre of the mascot zone if nothing covers it,
+  else the centre of the largest free rect that holds `size`; falls back to the zone when nothing is free.
+- `K.fontFloor(root)` / `K.FONT_FLOOR` → the floor above; `K.fit()` never goes below it either (`floor: false` to opt out).
+- `K.photoScreen(..., {back})`: `back` is gone — a picture always comes to the front for its line.
 
 Pacing rules: visual change every 1.5–3 s, a pattern interrupt (stamp, title card, shake, flash) every 5–8 s, hook
 visual on frame 1 (no logo sting), one idea per screen, ≤ ~12 words visible.
@@ -110,8 +133,11 @@ narration speaks).
 the section's symbol and back; punchline → oops/yay/wow by tone; twist → eye + wow; money word → money; "Up next" →
 hop; final CTA → heart; and a silent hop/wiggle whenever ~5 s pass with nothing, so the host never freezes. It
 never stacks on an event the template already scheduled (`host.busy(t)`). Opt out per mascot with
-`{director: false}`, per video with `B.director = false`. In 9:16 the host also travels between three spots of its
-band every beat and spins on the twist.
+`{director: false}`, per video with `B.director = false`. In 9:16 the host stays centred in the mascot zone
+(`K.mascotSpot`) and spins on the twist. In 16:9 premiere/firstday the host's booth sits in the long mascot zone
+(right, y 760–1020) and every `host.place` takes its x/y from `K.mascotSpot` (centre stage for the intro and the
+bow); design-check's `mascot.hardcoded` flags any `.place(` with literal numbers. Moving it around is the step-6
+mascot solver's job.
 
 Ideas that keep it the star (do these in templates): it introduces each section (morph → point), reacts to the
 number before the caption says it, flies into the CTA, carries a sign for the twist, sits on a card edge, looks at
@@ -132,6 +158,47 @@ the picture being talked about. Keep it out of text boxes.
 5. One idea per screen; a caption and the same sentence as a headline never show together.
 6. Mark decorative layers `see-through qa-skip` so QA ignores them.
 
+## Layout recipes, text fitting and `check-layout` (news plan §5, §6)
+
+A news scene names a **recipe**. It never writes coordinates. The zone numbers are in `config/design-gates.json` (`recipes`, `text_fit`, `typography`, `layout_check`). `project.ts` writes them into `data.js` as `__DATA.layout`.
+
+- `K.recipe(name, fmt?)` returns `{ name, format, centred, zones, meta }`. Each zone is `{x, y, w, h}` in frame px.
+  - Long recipes: `hero-left`, `hero-right`, `poster-case` (image `meta.poster`), `face-off` (image + image2, small "vs" sign), `counter`, `pip-talk` (no picture), `reaction-wall` (sign holds 3 cards).
+  - Every long recipe also gets `brand` (96–420 × 40–90) and `caption` (96–1824 × 960–1040).
+  - Shorts (`fmt` short or reel) use the tower zones for every recipe: image 90–990 × 240–1100, sign 90–990 × 1120–1420, pip 340–740 × 1430–1640, plus `pip_walk` and `brand`. `pip-talk` and `reaction-wall` have no image.
+  - `face-off` throws in a Short. Show two floors in a row instead.
+- `K.recipes(fmt)` returns the names a format allows.
+- `K.zoneBox(parent, rcp, zone, cls)` returns `div.zone[data-zone][data-recipe]`, absolutely placed at the zone with `overflow: hidden`.
+  - The parent must sit at the frame origin.
+  - Put pictures inside as `<img>` with `object-fit: contain`. The check treats any cropped picture in an image zone as a FAIL.
+  - Drawn scenery that is not a picture can go in a `data-zone="bg"` element. The check ignores it.
+- `K.fitText(el, zoneElOrRect, "big"|"small"|{pref,min,max_words,line_height}, {pad})` does the §5.3 fit.
+  - It starts at the preferred size (long 88/40, short 96/44) and steps down by 4 px to the minimum (long 60/32, short 72/38). Line height is 1.1 for big text and 1.3 for small; `text-wrap: balance`.
+  - If the text is too long at the minimum, or has too many words (big 5, short big 4, small 6), it returns `{ok: false, reason}` and marks `data-fit-fail`. The layout check then fails the scene: shorten the line.
+  - It never shrinks below the minimum, never overflows and never adds an ellipsis.
+  - In 9:16 the sign text is padded by `sign_pad` (30 px), so it stays out of the right button strip.
+- `K.revealLine(el, t)` fades the whole line in, rising 12 px over 250 ms.
+- `K.revealWords(spans, tokens)` reveals word by word using opacity only, on a line that is already laid out. Never use a typing or growing reveal.
+- `K.fontsCheck()` / `window.__fonts` run `document.fonts.check` for every self-hosted face. `Browser.open` refuses to capture when one failed.
+- To place Pip: `K.mascotSpot(otherZoneRects, { zone: rcp.zones.pip, size: drawnPx })`. Face-off's pip zone touches the image and the vs board in the plan table, so subtract them.
+- Typography (§6), enforced by `test/layout.test.mjs`: **no** negative `letter-spacing`, **no** `word-spacing` declarations, **no** `-webkit-text-stroke`. Use a solid sign background or a soft `text-shadow` instead. Headlines go in title case or sentence case. ALL CAPS is allowed only on labels of 1–2 words.
+- Font faces measured with the §6.3 word-gap check (adjacent words ≥ 0.2 em, small signs): **Display, Serif and Satoshi pass**. Clash (0.15 em) and Text (0.19 em) **fail**, so don't use them for signs.
+
+`node bin/video-maker check-layout RUN|EDITION_DIR [--edition en,en-short]` loads each built page in Chrome (no render).
+- Frames: the first, middle and last frame of every scene (timeline block), plus the middle of every spoken line.
+- Checks (§5.4):
+  - zone overlaps: text on any picture (blurred included), text on Pip, Pip on a picture, pictures stacked;
+  - zone escape;
+  - safe area: 96 px sides in 16:9; in 9:16, x 90–990, plus the top, bottom and right-strip rules;
+  - balance: margins within 2 % for centred recipes; every 9:16 zone on x = 540 ± 10;
+  - font minimums and failed fits;
+  - typography: space/glyph ≥ 0.22, word gap ≥ 0.2 em, tracking, stroke, caps, fonts loaded;
+  - empty or broken image zones, frames > 85 % one flat colour;
+  - posters clipped.
+- Output: a PASS/FAIL line per scene in `RUN/index.md → ## QA` between the `layout-check` markers. Details, failing frames and `contact-sheet.html` go in `~/.cache/dailybrief/<run>/layout-check/`.
+- Exit code 1 on FAIL. A full render waits until every line passes.
+- Reference use of the API: `test/fixtures/recipes/theme.js`. Build it with `node video-engine/test/fixtures/recipes/build.mjs OUT [--bad] [--font Face]`.
+
 ## Adding a template for a new genre
 
 1. `themes/<name>/theme.js` + `theme.css`; copy the structure of a close one (async IIFE → build DOM → `await
@@ -143,3 +210,6 @@ the picture being talked about. Keep it out of text boxes.
    `Literal[TEMPLATES]` in `python/schema.py`; add its skin in `themes/vertical` (`SKIN_OF`).
 5. Check: `node bin/video-maker --topic "<topic>" --template <name> --preview-only --variant 1`, then `--variant 2`,
    look at `stills/`, `qa.json` must be 0. Then a full render.
+
+## Pip's Street (`street`, default for news genres)
+One side-scrolling street (16:9) / tower (9:16); look comes from `brief.theme.street` (src/streettheme.ts, seeded, re-rolled against ~/Videos/_history.md). Pip = `K.pipActor` + `K.pipDirector` in kit.js. Preview: `node test/fixtures/street/build.mjs OUT --pics DIR --world stadium:gates` then `node dist/index.js check-layout OUT`. Config: `config/street.json` (only add font pairs after they pass the 0.2 em word-gap check).

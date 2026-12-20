@@ -108,7 +108,19 @@ Nothing uploads automatically. The checks below run during every render.
 | Voice listen-back (`voice/report.json`) | Whisper hears each line against the script and flags dropped, extra or doubled words | WARN |
 | Originality and famous-face checks | — | WARN (set `BRIEF_STRICT_ORIGINAL=1` to make them stop the run) |
 
-Watch the video once, and read `en/upload/description.txt` (it holds the picture credits).
+Watch the video once. Then run `node bin/video-maker package ~/Videos/<run>` and open **`upload/PUBLISH.md`**: one page for publishing by hand, with every title, description, tag list, pinned comment and Instagram caption in its own copy block, the files to upload, the YouTube Studio settings to pick, and every item that needs your attention. It is rewritten each time `package` runs, so make final edits where you paste.
+
+To publish without copy-pasting (after the one-time setup in [docs/publishing-setup.md](docs/publishing-setup.md)):
+
+```bash
+node bin/video-maker review-publish ~/Videos/<run>     # review page on http://127.0.0.1:8765: edit, tick every warning, approve
+node bin/video-maker approve ~/Videos/<run>            # or approve in the terminal (type the run name)
+node bin/video-maker publish ~/Videos/<run> --dry-run  # all checks, nothing uploaded
+node bin/video-maker publish ~/Videos/<run>            # Drive backup → YouTube long → YouTube Short → Instagram Reel
+node bin/video-maker publish-status ~/Videos/<run>     # links, failures, what is left to do by hand
+```
+
+Nothing uploads without your approval of that exact run. Approval lasts 48 hours and any change to a file or text cancels it. A rerun never uploads a destination twice (`publish/receipt.json`); `--resume` continues a stopped run; `--only youtube` limits it to one platform.
 
 ## 5. The agent team (how a video is made professionally)
 
@@ -122,7 +134,7 @@ The main Claude session runs a team of subagents (`.claude/agents/`; the workflo
 | 4 | image-puller | Sonnet | `# IMAGES` + `images/manifest.json` (open licences only) |
 | 5–6 | render-runner | Haiku | runs the command above, watches load and logs, resumes once on a crash |
 | 7 | qa-reviewer | Opus | `qa/report.md`: stills checked for credits on screen, empty boxes, overlaps, cramped words |
-| 8 | publisher | Sonnet | `en/upload.json`: final title, description and tags (never uploads) |
+| 8 | publisher | Sonnet | `upload/*.json` + `upload/PUBLISH.md`: final title, description and tags (uploads nothing; publishing is the owner's step below) |
 
 Shared rules for all agents are in `video-engine/docs/agent-rules.md`. Progress is logged in `<run>/agents.json`.
 

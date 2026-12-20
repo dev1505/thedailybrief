@@ -1,0 +1,59 @@
+{
+  "$comment": "Pip's Street (docs/PLAN_NEWS_VIDEOS.md §4, §9, §10). Every number here is the plan's; the theme (template/themes/street) reads it through __DATA.street, the generator (src/streettheme.ts) reads the option lists. Fonts are self-hosted in template/fonts (OFL) and only faces that pass the §6.3 0.2 em word-gap test are listed (Text and Clash fail: never here).",
+  "camera": {
+    "pan_s": [1.2, 1.6],
+    "push_in_max": 0.04,
+    "parallax": { "sky": 0, "far": 0.22, "mid": 0.55, "street": 1 },
+    "tower_drop_s": [1.2, 1.6]
+  },
+  "pip": {
+    "long_px": [220, 300],
+    "short_px": [260, 340],
+    "long_size": 236,
+    "short_size": 260,
+    "walk_fps": 8,
+    "walk_lane_long": { "bottom": 1076, "scale": 0.91 },
+    "hop_per_station_max": 1,
+    "think_max_s": 3,
+    "poses": ["idle", "walk", "hop", "point-left", "point-right", "hold-sign", "think", "surprised", "cheer", "wave", "sit-on-sign"]
+  },
+  "worlds": {
+    "stadium": { "genre": "sports", "picture": "big screen", "sign": "scoreboard" },
+    "cinema": { "genre": "movie", "picture": "poster case / billboard", "sign": "marquee board" },
+    "boxoffice": { "genre": "box-office", "picture": "billboard", "sign": "flip counter" },
+    "market": { "genre": "business", "picture": "shop window", "sign": "price board" },
+    "workshop": { "genre": "tech", "picture": "kiosk screen", "sign": "glass sign" },
+    "square": { "genre": "public", "picture": "noticeboard", "sign": "placard" }
+  },
+  "genre_worlds": {
+    "$comment": "§4.5: the genre's world + 2 alternates (kit:variant). The generator alternates them.",
+    "sports": ["stadium:gates", "stadium:fanzone", "square:screening"],
+    "movie": ["cinema:single-screen", "cinema:backlot", "market:night-screens"],
+    "box-office": ["boxoffice:tower", "cinema:single-screen", "square:screening"],
+    "business": ["market:bazaar", "market:ticker", "square:bank"],
+    "tech": ["workshop:glass", "workshop:kiosk", "market:night-screens"],
+    "public": ["square:clock", "square:kiosk", "market:bazaar"],
+    "general": ["square:clock", "market:bazaar", "workshop:glass"]
+  },
+  "genre_alias": {
+    "cricket": "sports", "football": "sports", "sport": "sports", "film": "movie", "series": "movie", "web series": "movie", "entertainment": "movie",
+    "bollywood": "box-office", "boxoffice": "box-office", "stock": "business", "stocks": "business", "markets": "business", "company": "business",
+    "ai": "tech", "politics": "public", "celebrity": "movie", "person": "public", "comparison": "movie"
+  },
+  "time_of_day": ["dawn", "noon", "golden", "dusk", "night", "rain-night"],
+  "building": ["bazaar", "artdeco", "glass", "single-screen", "hilltown"],
+  "font_pairs_$comment": "Only pairs whose faces passed check-layout's 0.2 em word-gap test on the street fixture (2026-12-20). Fraunces (\"Gill's night\" 0.158 em) and Manrope (\"in 47.2\" 0.199 em) failed and are out; Text and Clash fail too. serif-display was removed 2026-12-20: on real numerals it failed (\"172 not\" 0.186 em, \"311 for\" 0.199 em). The brand mark is always Satoshi (Baloo2 and Serif measured 0.199 em on \"The Daily Brief\").",
+  "font_pairs": [
+    { "id": "bricolage-satoshi", "head": "Bricolage", "body": "Satoshi" },
+    { "id": "sora-display", "head": "Sora", "body": "Display" },
+    { "id": "spacegrotesk-satoshi", "head": "SpaceGrotesk", "body": "Satoshi" }
+  ],
+  "sign_style": ["wood", "enamel", "neon", "led", "chalk", "paper"],
+  "outfit": {
+    "sports": "cricketcap", "movie": "popcorn", "box-office": "popcorn", "business": "tie", "tech": "headphones", "public": "none", "general": "none",
+    "rain": "scarf"
+  },
+  "transition": ["pan", "pan+tram", "pan+birds", "pan+rain"],
+  "sound_pack": ["street-a", "street-b", "street-c"],
+  "history": { "file": "~/Videos/_history.md", "combo_window": 30, "palette_time_window": 7, "max_rerolls": 400 }
+}

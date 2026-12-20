@@ -315,10 +315,11 @@
     const it = h("div", "fitem", feed);
     mono(f.source, it);
     K.clampLines(h("b", "", it, esc(f.title)), 2);
-    h("span", "", it, `${esc(f.source)} · ${esc(f.ago)}`);
+    h("span", "", it, `${esc(f.ago)}`);
     return it;
   });
   const srcRow = h("div", "srcrow", vPrep);
+  if (!(B.sources || []).length) srcRow.style.display = "none"; // no sources on screen (owner's rule)
   const srcH = h("div", "h6", srcRow, esc(tr("Sources in this brief")));
   const srcChips = h("div", "srcchips", srcRow);
   const sChips = B.sources.slice(0, 9).map((s) => {

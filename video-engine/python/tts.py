@@ -31,11 +31,13 @@ import wave
 import edge_tts
 import edge_tts.communicate as _C
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gapcore  # noqa: E402  (shared with gaps.py: how a pause is found in the audio)
+
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 SR = 24000
 LEAD = 0.06  # seconds of room kept before the first word of a clip
 TAIL_MAX = 0.30  # most of the trailing room kept after the last word
-SLACK = 0.15  # a pause may run this much over its target before the dead air is taken out
 
 # ---------------------------------------------------------------------------------------------------------------
 # edge-tts at 96 kbps. The library hard-codes 48 kbps MP3 (audible "phone" artifacts); the service also accepts the
@@ -292,7 +294,7 @@ def phrases(text):
     for n, t in enumerate(ts):
         cur.append(t)
         core = re.sub(r"[\"”’')\]]+$", "", t)
-        if re.search(r"(\.\.\.|…|[.?!])$", core) and not _abbr(core, ts[n + 1] if n + 1 < len(ts) else ""):
+        if re.search(r"(\.\.\.|…|[.?!।])$", core) and not _abbr(core, ts[n + 1] if n + 1 < len(ts) else ""):
             out.append(" ".join(cur))
             cur = []
     if cur:
@@ -334,40 +336,23 @@ async def local_group(group, cfg, tmp_path):
         per = [[{**w, "start": round(w["start"] / f, 3), "end": round(w["end"] / f, 3)} for w in ws] for ws in per]
     return pcm_all, per
 
-
 # ---------------------------------------------------------------------------------------------------------------
-# Delivery for every voice: a real breath after each sentence (inside a line and between lines), a beat on "…",
-# and a punch line's tag said a little quicker ("Still fresh. (beat) Just a little less fresh." → setup, pause, quick
-# tag). Edge reads a paragraph in one go with ~0.1 s between sentences; this stretches those gaps to PAUSES.
+# Delivery for every voice: the pauses are BUILT after synthesis (docs/FIX_PLAN.md "Voice: sentence gaps as a hard
+# gate"). At every sentence end, comma and clause mark the natural quiet stretch in the audio is found (gapcore:
+# where the words' timings say, the longest quiet stretch near them), then cut or filled with the voice's own room
+# tone until it is exactly the planned length (config/design-gates.json voice_gaps.lengths_ms: full stop 400 ms,
+# ? ! 500, … 700, comma 150, a `~` quick pickup 75). A punch line's tag gets the "…" beat before it and is said a
+# little quicker ("Still fresh. (beat) Just a little less fresh."). gaps.py then measures the result with
+# faster-whisper word alignment; a sentence gap under 300 ms or > 80 ms off plan redoes the group with a correction
+# (line["fix"]: sentence ordinal → ms added to the build target).
 # ---------------------------------------------------------------------------------------------------------------
-PAUSES = {".": 0.46, "!": 0.42, "?": 0.52, "…": 0.66, ":": 0.3, ";": 0.32}
+DEFAULT_TABLE = {"full_stop": 400, "question": 500, "exclamation": 500, "ellipsis": 700, "comma": 150, "colon": 300, "semicolon": 320, "pickup": 75}
 TAG_TEMPO = 1.1  # how much quicker a punch line's tag is said
 
 
 def _marks(words, text):
     """The punctuation that closes each heard word in `text` (None inside a sentence)."""
-    toks = []
-    ts = text.split()
-    for x, t in enumerate(ts):
-        n = norm(t)
-        core = re.sub(r"[\"”’')\]]+$", "", t)
-        m = re.search(r"(\.\.\.|…|[.?!:;])$", core)
-        p = ("…" if m.group(1) in ("...", "…") else m.group(1)) if m and not _abbr(core, ts[x + 1] if x + 1 < len(ts) else "") else None
-        if n:
-            toks.append([n, p])
-        elif p and toks:
-            toks[-1][1] = p
-    out, ti, pos = [], 0, 0
-    for w in words:
-        need, mark = len(norm(w["text"])), None
-        while need > 0 and ti < len(toks):
-            left = len(toks[ti][0]) - pos
-            if need >= left:
-                need, mark, ti, pos = need - left, toks[ti][1], ti + 1, 0
-            else:
-                pos, need = pos + need, 0
-        out.append(mark if pos == 0 else None)
-    return out
+    return gapcore.marks(words, text)
 
 
 def quiet_point(pcm, a, b):
@@ -388,91 +373,88 @@ def quiet_point(pcm, a, b):
     return (at + win / 2) / SR
 
 
-def _levels(pcm):
-    """Mean loudness of every 10 ms of 16-bit PCM (every 4th sample: fast enough without numpy)."""
-    import array
+def inner_plan(ws, line, mood, table):
+    """The pauses inside one line: [(word index k, seconds, mark)] = the pause after word k. Sentence ends count in
+    order (ordinal 0, 1, …): line["pickups"] makes one a quick pickup, line["fix"] corrects one by ms."""
+    mk = _marks(ws, line["text"])
+    pickups = set(int(x) for x in line.get("pickups") or [])
+    fix = line.get("fix") or {}
+    out, sidx = [], 0
+    for k in range(len(ws) - 1):
+        m = mk[k]
+        want = gapcore.planned_ms(m, table) if m else None
+        if want is None:
+            continue
+        if m in gapcore.SENT:
+            if sidx in pickups:
+                want = table["pickup"]
+            want += float(fix.get(str(sidx), 0))
+            sidx += 1
+        out.append([k, max(0.03, want / 1000), m])
+    if mood == "punch":
+        heavy = [x for x in out if x[2] != ","]
+        if heavy:
+            heavy[-1][1] = max(heavy[-1][1], table["ellipsis"] / 1000)
+    return out, mk
 
-    x = array.array("h", pcm)
-    win = int(SR * 0.01)
-    return [sum(abs(v) for v in x[i:i + win:4]) * 4.0 / win for i in range(0, len(x) - win + 1, win)]
+
+def end_plan(line, mark, table):
+    """The pause after the line (seconds): [pause N] wins, then a quick pickup, then its last mark (none = full stop)."""
+    if line.get("pause"):
+        return float(line["pause"])
+    if line.get("pickupEnd"):
+        return table["pickup"] / 1000
+    return (gapcore.planned_ms(mark or ".", table) or table["full_stop"]) / 1000
 
 
-def _silence(lv, thr, at):
-    """(start, end) in seconds of the quiet stretch around `at` (empty when `at` is inside sound)."""
-    i = min(max(0, int(at / 0.01)), len(lv) - 1) if lv else 0
-    if not lv or lv[i] > thr:
-        return at, at
-    j, k = i, i
-    while j > 0 and lv[j - 1] <= thr:
-        j -= 1
-    while k < len(lv) - 1 and lv[k + 1] <= thr:
-        k += 1
-    return j * 0.01, (k + 1) * 0.01
-
-
-def perform(pcm, per, lines, mood, scale=1.0):
+def perform(pcm, per, lines, mood, table=None):
+    table = {**DEFAULT_TABLE, **(table or {})}
     dur = len(pcm) / 2 / SR
-    cuts = {}  # cut time → seconds of silence to add there
+    cuts = {}  # cut time → seconds of room tone to add there
     fast = []  # (from, to) said TAG_TEMPO× quicker
-    drops = []  # (from, to) of dead air taken out: a pause is at least its target and at most target + SLACK, so
-    # every voice breathes the same way (edge leaves up to 1.4 s at a full stop; Ryan read at 137 wpm because of it)
+    drops = []  # (from, to) of quiet taken out: every pause ends up exactly its planned length
+    lv = gapcore.levels(pcm)
+    thr = gapcore.threshold(lv)
+    room = gapcore.room_sample(pcm, lv, thr)
 
-    lv = _levels(pcm)
-    thr = max(160.0, sorted(lv)[int(len(lv) * 0.95)] * 0.06) if lv else 160.0
-
-    def gap_point(a, b):
-        """Where the pause between two words really is: the longest silence in the audio near their gap (word
-        timings are only a hint: Whisper stretches a last word to its phrase end or starts the next one late, and a
-        cut point picked from them alone could land inside a word, so a 0.6 s silence next to it was never seen).
-        Returns (cut point, silence start, silence end)."""
-        if not lv:
-            return (a + b) / 2, (a + b) / 2, (a + b) / 2
-        lo, hi = max(0, int((a - 0.15) / 0.01)), min(len(lv), int((b + 0.15) / 0.01) + 1)
-        best, i = None, lo
-        while i < hi:
-            if lv[i] <= thr:
-                sa, sb = _silence(lv, thr, i * 0.01 + 0.005)
-                if best is None or sb - sa > best[1] - best[0]:
-                    best = (sa, sb)
-                i = max(i + 1, int(round(sb / 0.01)))
-            else:
-                i += 1
-        if best is None:
+    def settle(want, a, b, force, q):
+        if q is None:
+            if not force:  # a comma said straight through: no pause is forced into the middle of the sound
+                return
             at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
-            return at, at, at
-        return round((best[0] + best[1]) / 2, 4), best[0], best[1]
-
-    def settle(at, want, sa, sb):
+            sa = sb = at
+        else:
+            sa, sb = q
+            at = round((sa + sb) / 2, 4)
         g = sb - sa
-        if g < want:
-            cuts[round(at, 4)] = want - g
-        elif g > want + SLACK:
-            ex = g - want - SLACK
-            lo, hi = sa + 0.05, sb - 0.05
+        if g < want - 0.005:
+            k = round(at, 4)
+            cuts[k] = cuts.get(k, 0.0) + want - g
+        elif g > want + 0.01:
+            ex = g - want
+            m = min(0.05, max(0.005, want / 2 - 0.005))
+            lo, hi = sa + m, sb - m
             x0 = min(max(lo, at - ex / 2), hi - ex)
-            if x0 >= lo - 1e-6 and ex > 0.02:
+            if x0 >= lo - 1e-6:
                 drops.append((round(x0, 4), round(x0 + ex, 4)))
+
+    jobs = []  # (want, a, b, force): every pause of the group, so each gets its own quiet stretch
     for i, ws in enumerate(per):
         if not ws:
             continue
-        marks = _marks(ws, lines[i]["text"])
-        inner = []
-        for k in range(len(ws) - 1):
-            m = marks[k]
-            if m in PAUSES:
-                at, sa, sb = gap_point(ws[k]["end"], ws[k + 1]["start"])
-                inner.append((at, PAUSES[m] * scale, (sa, sb), m))
-        if mood == "punch" and inner:
-            # the tag after the last breath: a beat before it, then a little quicker
-            at, _, g, m = inner[-1]
-            inner[-1] = (at, max(PAUSES["…"] * scale, PAUSES.get(m, 0)), g, m)
-            fast.append((at, min(dur, ws[-1]["end"] + 0.05)))
-        for at, want, (sa, sb), _ in inner:
-            settle(at, want, sa, sb)
+        inner, mk = inner_plan(ws, lines[i], mood, table)
+        if mood == "punch":
+            heavy = [x for x in inner if x[2] != ","]
+            if heavy:
+                fast.append((max(0.0, ws[heavy[-1][0] + 1]["start"] - 0.02), min(dur, ws[-1]["end"] + 0.05)))
+        for k, want, m in inner:
+            jobs.append((want, ws[k]["end"], ws[k + 1]["start"], m != ","))
         if i < len(per) - 1 and per[i + 1]:
-            want = PAUSES.get(marks[-1] or ".", PAUSES["."]) * scale
-            at, sa, sb = gap_point(ws[-1]["end"], per[i + 1][0]["start"])
-            settle(at, want, sa, sb)
+            jobs.append((end_plan(lines[i], mk[-1], table), ws[-1]["end"], per[i + 1][0]["start"], True))
+    for (want, a, b, force), q in zip(jobs, gapcore.assign_quiet(lv, thr, [(a, b) for _, a, b, _ in jobs])):
+        settle(want, a, b, force, q)
+    # the quick part must not overlap a cut or a drop (it is played at another speed)
+    fast = [r for r in fast if not any(r[0] < x < r[1] for x in cuts) and not any(r[0] < d[1] and d[0] < r[1] for d in drops)]
     if not any(cuts.values()) and not fast and not drops:
         return pcm, per
     pts = sorted({0.0, dur, *cuts.keys(), *(x for r in fast for x in r), *(x for r in drops for x in r)})
@@ -486,14 +468,15 @@ def perform(pcm, per, lines, mood, scale=1.0):
         f = TAG_TEMPO if any(r[0] <= a and b <= r[1] + 1e-6 for r in fast) else 1.0
         chunk = tempo_pcm(fade(pcm[int(a * SR) * 2:int(b * SR) * 2], 4), f) if f != 1.0 else pcm[int(a * SR) * 2:int(b * SR) * 2]
         if f == 1.0 and any(abs(b - r[0]) < 1e-6 or abs(a - r[1]) < 1e-6 for r in drops):
-            chunk = fade(chunk, 4)  # a join inside a silence: no click
+            chunk = fade(chunk, 4)  # a join inside a quiet stretch: no click
         segs.append((a, b, t_new, f))
         out += chunk
         t_new += len(chunk) / 2 / SR
         pad = cuts.get(round(b, 4), 0.0)
         if pad > 0:
-            out += b"\x00\x00" * int(SR * pad)
-            t_new += int(SR * pad) / SR
+            tone = gapcore.room_tone(room, pad)  # the voice's own room sound, never digital silence
+            out += tone
+            t_new += len(tone) / 2 / SR
 
     def remap(t):
         for a, b, n0, f in segs:
@@ -504,7 +487,6 @@ def perform(pcm, per, lines, mood, scale=1.0):
 
     per = [[{**w, "start": remap(w["start"]), "end": remap(w["end"])} for w in ws] for ws in per]
     return out, per
-
 
 PROVIDERS = {"edge": edge_group, "veena": veena_group, "pocket": local_group, "kokoro": local_group}
 
@@ -548,7 +530,7 @@ async def run_group(group, cfg, sem):
             try:
                 pcm, per = await provider(group, cfg, tmp)
                 if cfg.get("perform", True) and cfg.get("provider") != "veena":
-                    pcm, per = await asyncio.to_thread(perform, pcm, per, group["lines"], group.get("mood", "body"), float(cfg.get("pauseScale", 1.0)))
+                    pcm, per = await asyncio.to_thread(perform, pcm, per, group["lines"], group.get("mood", "body"), cfg.get("gapTable"))
                 break
             except ValueError:
                 # words could not be matched to lines: speak the lines one by one instead

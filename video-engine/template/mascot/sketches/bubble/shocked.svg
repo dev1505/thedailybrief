@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" width="240" height="260" data-concept="bubble" data-pose="shocked">
+  <title>Bubbo: shocked</title>
+  <g id="character">
+    <g id="body">
+      <path d="M96 166 Q92 226 100 232 L140 232 Q148 226 144 166 Z" fill="#2f62e6" stroke="#1b1916" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="98" y="228" width="16" height="18" rx="5" fill="#2450c4" stroke="#1b1916" stroke-width="4"/>
+      <rect x="126" y="228" width="16" height="18" rx="5" fill="#2450c4" stroke="#1b1916" stroke-width="4"/>
+      <path d="M90 250 h30 a4 4 0 0 0 -4 -8 h-22 a6 6 0 0 0 -4 8 Z" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+      <path d="M120 250 h30 a4 4 0 0 0 -4 -8 h-22 a6 6 0 0 0 -4 8 Z" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+      <circle cx="120" cy="190" r="7" fill="#ffd24d" stroke="#1b1916" stroke-width="3"/></g>
+    <g id="head" data-pivot="120 166" transform="rotate(0 120 166)">
+      <g id="head-shape">
+        <path d="M58 136 L26 166 L82 150 Z" fill="#ffffff" stroke="#1b1916" stroke-width="13" stroke-linejoin="round"/>
+        <ellipse cx="120" cy="98" rx="80" ry="68" fill="#ffffff" stroke="#1b1916" stroke-width="13"/>
+        <path d="M58 136 L26 166 L82 150 Z" fill="#ffffff" stroke="#2f62e6" stroke-width="6" stroke-linejoin="round"/>
+        <ellipse cx="120" cy="98" rx="80" ry="68" fill="#ffffff" stroke="#2f62e6" stroke-width="6"/>
+        <path d="M60 140 L78 147 L70 132 Z" fill="#ffffff"/>
+        <path d="M168 54 q14 10 18 26" fill="none" stroke="#dbe5ff" stroke-width="7" stroke-linecap="round"/></g>
+      <g id="eye-l" data-pivot="90 96" data-state="open">
+    <ellipse cx="90" cy="96" rx="28.3" ry="31.2" fill="#ffffff" stroke="#1b1916" stroke-width="4.5"/>
+    <g id="pupil-l" data-look="0 0"><circle cx="90" cy="96" r="6.6" fill="#1b1916"/><circle cx="92.5" cy="93.4" r="2.4" fill="#ffffff"/></g></g>
+      <g id="eye-r" data-pivot="150 96" data-state="open">
+    <ellipse cx="150" cy="96" rx="28.3" ry="31.2" fill="#ffffff" stroke="#1b1916" stroke-width="4.5"/>
+    <g id="pupil-r" data-look="0 0"><circle cx="150" cy="96" r="6.6" fill="#1b1916"/><circle cx="152.5" cy="93.4" r="2.4" fill="#ffffff"/></g></g>
+      <g id="brow-l" data-pivot="90 44"><path d="M75 46 Q90 40 105 46" transform="rotate(-8 90 44)" fill="none" stroke="#1b1916" stroke-width="8" stroke-linecap="round"/></g>
+      <g id="brow-r" data-pivot="150 44"><path d="M135 46 Q150 40 165 46" transform="rotate(8 150 44)" fill="none" stroke="#1b1916" stroke-width="8" stroke-linecap="round"/></g>
+      <g id="mouth" data-pivot="120 134" data-closed="flat" data-open="o">
+    <g id="mouth-closed" visibility="hidden"><path d="M111 136 H129" fill="none" stroke="#1b1916" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="mouth-open"><ellipse cx="120" cy="138" rx="11" ry="14" fill="#3a1a1f" stroke="#1b1916" stroke-width="5"/></g></g>
+    </g>
+    <g id="arm-l" data-pivot="100 182" data-pose="up">
+    <path d="M100 182 Q64 176 42 138" fill="none" stroke="#1b1916" stroke-width="15" stroke-linecap="round"/>
+    <path d="M100 182 Q64 176 42 138" fill="none" stroke="#2f62e6" stroke-width="9" stroke-linecap="round"/>
+    <path d="M42 138 L29.8 132.2" stroke="#1b1916" stroke-width="11" stroke-linecap="round"/><path d="M42 138 L29.8 132.2" stroke="#2f62e6" stroke-width="5" stroke-linecap="round"/><path d="M42 138 L35.2 126.3" stroke="#1b1916" stroke-width="11" stroke-linecap="round"/><path d="M42 138 L35.2 126.3" stroke="#2f62e6" stroke-width="5" stroke-linecap="round"/><path d="M42 138 L43 124.5" stroke="#1b1916" stroke-width="11" stroke-linecap="round"/><path d="M42 138 L43 124.5" stroke="#2f62e6" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="138" r="10" fill="#2f62e6" stroke="#1b1916" stroke-width="4" stroke-linejoin="round"/></g>
+    <g id="arm-r" data-pivot="140 182" data-pose="up">
+    <path d="M140 182 Q176 176 198 138" fill="none" stroke="#1b1916" stroke-width="15" stroke-linecap="round"/>
+    <path d="M140 182 Q176 176 198 138" fill="none" stroke="#2f62e6" stroke-width="9" stroke-linecap="round"/>
+    <path d="M198 138 L197 124.5" stroke="#1b1916" stroke-width="11" stroke-linecap="round"/><path d="M198 138 L197 124.5" stroke="#2f62e6" stroke-width="5" stroke-linecap="round"/><path d="M198 138 L204.8 126.3" stroke="#1b1916" stroke-width="11" stroke-linecap="round"/><path d="M198 138 L204.8 126.3" stroke="#2f62e6" stroke-width="5" stroke-linecap="round"/><path d="M198 138 L210.2 132.2" stroke="#1b1916" stroke-width="11" stroke-linecap="round"/><path d="M198 138 L210.2 132.2" stroke="#2f62e6" stroke-width="5" stroke-linecap="round"/><circle cx="198" cy="138" r="10" fill="#2f62e6" stroke="#1b1916" stroke-width="4" stroke-linejoin="round"/></g>
+  </g>
+</svg>

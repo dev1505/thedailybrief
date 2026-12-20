@@ -42,6 +42,213 @@
     const cls = [`emph-${S.emphasis}`, `case-${S.titleCase}`, `frame-${S.frame}`, `grid-${S.grid}`, `lay-${S.layout}`, `dens-${S.density}`, `cap-${S.captions}`, `motion-${S.motion}`, `bg-${S.bg}`, S.mirror ? "mirror" : "no-mirror"];
     document.documentElement.classList.add(...cls);
   }
+  /* ================= layout zones (fix plan step 3) =================
+   * The zone numbers live in config/design-gates.json → zones (project.ts writes them into data.js as __DATA.zones);
+   * the copy below is only the fallback for a page built without them. Every rect is {x, y, w, h} in frame pixels.
+   *   K.zones(fmt)              → { frame, picture, text, mascot, … } for "short"/"reel" (9:16) or "long" (16:9)
+   *   K.freeRects(used, o)      → the rects of the format's free area (o.area, default the whole frame minus the
+   *                               margins) left after subtracting `used` (rects or elements: picture and text placed)
+   *   K.mascotSpot(used, o)     → {x, y} centre for the host: the mascot zone when it is free, else the centre of
+   *                               the largest free rect that holds o.size (the step-6 solver replaces this)
+   * Kits (step 7) and the mascot solver (step 6) build on these; a theme never hard-codes a zone number. */
+  const ZONES_DEFAULT = {
+    short: {
+      frame: { w: 1080, h: 1920 }, top: { x: 0, y: 0, w: 1080, h: 220 }, picture: { x: 60, y: 220, w: 960, h: 860 },
+      text: { x: 90, y: 1080, w: 900, h: 370 }, text_col: { x: 140, y: 1080, w: 800, h: 370 }, mascot: { x: 140, y: 1450, w: 800, h: 200 },
+      bottom: { x: 0, y: 1650, w: 1080, h: 270 }, right_strip: { x: 940, y: 900, w: 140, h: 1020 }, text_max_w: 900, min_font_px: 42,
+    },
+    long: {
+      frame: { w: 1920, h: 1080 }, safe: { x: 60, y: 60, w: 1800, h: 960 }, picture: { x: 80, y: 120, w: 1180, h: 810 },
+      text: { x: 1300, y: 120, w: 540, h: 610 }, mascot: { x: 1300, y: 760, w: 540, h: 260 }, min_picture_share: 0.45, min_font_px: 36,
+    },
+  };
+  const ZONES = { short: { ...ZONES_DEFAULT.short, ...((D.zones || {}).short || {}) }, long: { ...ZONES_DEFAULT.long, ...((D.zones || {}).long || {}) } };
+  const zkey = (fmt) => (fmt === "short" || fmt === "reel" || fmt === "vertical" || fmt === "9x16" ? "short" : fmt === "long" || fmt === "16x9" ? "long" : VERTICAL ? "short" : "long");
+  /** the zone rects of a format (copies: callers may change them) */
+  function zones(fmt = FORMAT) {
+    return JSON.parse(JSON.stringify(ZONES[zkey(fmt)]));
+  }
+  const asRect = (r) => {
+    if (!r) return null;
+    if (r.getBoundingClientRect) {
+      const b = r.getBoundingClientRect();
+      const st = document.getElementById("stage");
+      const s = st ? st.getBoundingClientRect() : { left: 0, top: 0 };
+      const k = st && st.offsetWidth ? s.width / st.offsetWidth || 1 : 1;
+      return { x: (b.left - s.left) / k, y: (b.top - s.top) / k, w: b.width / k, h: b.height / k };
+    }
+    return { x: r.x ?? r.left ?? 0, y: r.y ?? r.top ?? 0, w: r.w ?? r.width ?? 0, h: r.h ?? r.height ?? 0 };
+  };
+  /** the usable area of a format: 9:16 = between the top and bottom margins, minus the right button strip from
+   *  its y down (kept as two rects); 16:9 = the safe rect */
+  function usable(fmt = FORMAT) {
+    const z = ZONES[zkey(fmt)];
+    if (zkey(fmt) === "long") return [{ ...z.safe }];
+    const top = z.top.y + z.top.h;
+    const bot = z.bottom.y;
+    const sy = z.right_strip.y;
+    return [{ x: 0, y: top, w: z.frame.w, h: sy - top }, { x: 0, y: sy, w: z.right_strip.x, h: bot - sy }];
+  }
+  /** rect a minus rect b → up to four rects (guillotine split: full-width bands above/below, side pieces between) */
+  function subRect(a, b) {
+    const ax2 = a.x + a.w, ay2 = a.y + a.h, bx2 = b.x + b.w, by2 = b.y + b.h;
+    if (b.x >= ax2 || bx2 <= a.x || b.y >= ay2 || by2 <= a.y) return [a];
+    const out = [];
+    if (b.y > a.y) out.push({ x: a.x, y: a.y, w: a.w, h: b.y - a.y });
+    if (by2 < ay2) out.push({ x: a.x, y: by2, w: a.w, h: ay2 - by2 });
+    const y0 = Math.max(a.y, b.y), y1 = Math.min(ay2, by2);
+    if (b.x > a.x) out.push({ x: a.x, y: y0, w: b.x - a.x, h: y1 - y0 });
+    if (bx2 < ax2) out.push({ x: bx2, y: y0, w: ax2 - bx2, h: y1 - y0 });
+    return out.filter((r) => r.w > 0 && r.h > 0);
+  }
+  /** free rects left in the format's usable area (or o.area) once `used` (rects or elements) are taken; pieces
+   *  thinner than o.min px (default 40) are dropped; biggest first */
+  function freeRects(used = [], o = {}) {
+    let free = (o.area ? [].concat(o.area).map(asRect) : usable(o.format)).map((r) => ({ ...r }));
+    for (const u of [].concat(used).map(asRect).filter(Boolean)) free = free.flatMap((r) => subRect(r, u));
+    const min = o.min ?? 40;
+    return free.filter((r) => r.w >= min && r.h >= min).sort((p, q) => q.w * q.h - p.w * p.h);
+  }
+  /** where the host stands: the centre of the mascot zone if nothing in `used` covers it, else the centre of the
+   *  largest free rect that holds a box of o.size (default 200) px; returns {x, y, rect} (x, y = box centre) */
+  function mascotSpot(used = [], o = {}) {
+    const z = ZONES[zkey(o.format)];
+    const size = o.size ?? 200;
+    const mz = o.zone ? asRect(o.zone) : z.mascot;
+    const inZone = freeRects(used, { area: mz, format: o.format, min: 1 });
+    const fitsZone = inZone.find((r) => r.w >= Math.min(size, mz.w) && r.h >= Math.min(size, mz.h));
+    const r = fitsZone || freeRects(used, { format: o.format }).find((q) => q.w >= size && q.h >= size) || mz;
+    return { x: Math.round(r.x + r.w / 2), y: Math.round(r.y + r.h / 2), rect: r };
+  }
+  {
+    // the zones as CSS variables too (--z-picture-y …) so a stylesheet never repeats a zone number
+    const ds = document.documentElement.style;
+    for (const [k, v] of Object.entries(ZONES[zkey(FORMAT)])) {
+      if (v && typeof v === "object") for (const [p, n] of Object.entries(v)) ds.setProperty(`--z-${k.replace(/_/g, "-")}-${p}`, n + "px");
+      else if (typeof v === "number") ds.setProperty(`--z-${k.replace(/_/g, "-")}`, String(v));
+    }
+  }
+  /** the smallest text allowed on screen (fix plan: 42 px in 9:16, 36 px in 16:9; the kids channel keeps its own) */
+  const KIDS = (B.theme && B.theme.template) === "kids";
+  const FONT_FLOOR = KIDS ? 0 : ZONES[zkey(FORMAT)].min_font_px || 0;
+  /* ================= layout recipes + text fitting (news plan §5, §6) =================
+   * The numbers live in config/design-gates.json → recipes / text_fit / typography (project.ts writes them into
+   * data.js as __DATA.layout). A scene names a recipe; it never writes coordinates.
+   *   K.recipe(name, fmt)          → { name, format, centred, zones: { image, image2?, sign, pip, brand, caption?, … } }
+   *                                  every zone {x, y, w, h} in frame px; 9:16 recipes all use the tower zones (§10.2);
+   *                                  throws for an unknown recipe or one the format forbids (face-off in a Short)
+   *   K.recipes(fmt)               → the recipe names of a format
+   *   K.zoneBox(parent, rcp, zone) → an absolutely placed div[data-zone][data-recipe] at the zone rect, overflow
+   *                                  hidden (pictures inside use object-fit: contain); parent must sit at the frame origin
+   *   K.fitText(el, zone, size)    → steps the font from the preferred size down by 4 px to the minimum (size = "big" |
+   *                                  "small" | {pref, min, max_words, line_height}); fails (data-fit-fail, ok: false)
+   *                                  when the text is still too big at the minimum or has too many words. Never
+   *                                  shrinks below the minimum, never overflows, never ellipsis. The layout check
+   *                                  fails every scene with a data-fit-fail element.
+   *   K.revealLine(el, t)          → the whole line fades in rising 12 px over 250 ms (§6.2)
+   *   K.revealWords(spans, toks)   → per word by opacity only; the line is laid out first so nothing re-flows
+   *   K.fontsCheck()               → { family: document.fonts.check() } for the self-hosted faces (run by K.ready)
+   */
+  /* recipes:begin (pure; test/recipes.test.mjs evaluates this block on its own) */
+  const LAYOUT = D.layout || null;
+  const zr = (z) => ({ x: z.x[0], y: z.y[0], w: z.x[1] - z.x[0], h: z.y[1] - z.y[0] });
+  function recipeNames(fmt = FORMAT) {
+    if (!LAYOUT) return [];
+    const L = LAYOUT.recipes;
+    const all = Object.keys(L.long.list);
+    return zkey(fmt) === "long" ? all : all.filter((n) => !(L.short.not_allowed || {})[n]);
+  }
+  function recipe(name, fmt = FORMAT) {
+    if (!LAYOUT) throw new Error("K.recipe: __DATA.layout is missing (build the page with project.ts)");
+    const L = LAYOUT.recipes;
+    const k = zkey(fmt);
+    if (!L.long.list[name]) throw new Error(`K.recipe: unknown recipe "${name}" (${Object.keys(L.long.list).join(", ")})`);
+    const out = { name, format: k, centred: false, zones: {}, meta: {} };
+    const add = (zn, z) => {
+      out.zones[zn] = zr(z);
+      const extra = Object.fromEntries(Object.entries(z).filter(([p]) => p !== "x" && p !== "y"));
+      if (Object.keys(extra).length) out.meta[zn] = extra;
+    };
+    if (k === "long") {
+      for (const [zn, z] of Object.entries(L.long.list[name])) add(zn, z);
+      for (const [zn, z] of Object.entries(L.long.common || {})) add(zn, z);
+      out.centred = (L.long.centred || []).includes(name);
+    } else {
+      const no = (L.short.not_allowed || {})[name];
+      if (no) throw new Error(`K.recipe: "${name}" is not allowed in a Short: ${no}`);
+      const noPic = (L.short.no_picture || []).includes(name);
+      for (const [zn, z] of Object.entries(L.short.tower)) if (!(noPic && zn === "image")) add(zn, z);
+      for (const [zn, z] of Object.entries(L.short.common || {})) add(zn, z);
+      const src = L.long.list[name];
+      for (const zn of Object.keys(out.zones)) if (src[zn]) out.meta[zn] = { ...(out.meta[zn] || {}), ...Object.fromEntries(Object.entries(src[zn]).filter(([p]) => p !== "x" && p !== "y")) };
+      out.centred = true;
+    }
+    return out;
+  }
+  function textSize(size, fmt = FORMAT) {
+    if (size && typeof size === "object") return { line_height: 1.2, max_words: 99, ...size };
+    const tf = LAYOUT && LAYOUT.text_fit;
+    if (!tf) throw new Error("K.fitText: __DATA.layout.text_fit is missing");
+    const s = tf[zkey(fmt)][size || "big"];
+    if (!s) throw new Error(`K.fitText: unknown size "${size}"`);
+    return { ...s, step: tf.step_px || 4 };
+  }
+  /* recipes:end */
+  function zoneBox(parent, rcp, zone, cls = "") {
+    const r = rcp.zones[zone];
+    if (!r) throw new Error(`K.zoneBox: recipe ${rcp.name} has no zone "${zone}"`);
+    const el = h("div", ("zone zone-" + zone + " " + cls).trim(), parent);
+    el.dataset.zone = zone;
+    el.dataset.recipe = rcp.name;
+    if (rcp.meta[zone] && rcp.meta[zone].poster) el.dataset.poster = "1";
+    Object.assign(el.style, { position: "absolute", left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px", overflow: "hidden", boxSizing: "border-box" });
+    return el;
+  }
+  const FIT_FAILS = (window.__fitFails = window.__fitFails || []);
+  function fitText(el, zone, size = "big", o = {}) {
+    const s = textSize(size, o.format);
+    const step = s.step || 4;
+    const pad = o.pad ?? (VERTICAL && LAYOUT ? LAYOUT.recipes.short.sign_pad || 0 : 0);
+    const zw = (zone && zone.getBoundingClientRect ? zone.clientWidth : zone.w) - 2 * pad;
+    const zh = (zone && zone.getBoundingClientRect ? zone.clientHeight : zone.h) - (o.padY ?? 0) * 2;
+    el.dataset.fontFloor = "off"; // the plan's §5.3 minimums, not the older floor, apply to a fitted sign
+    el.dataset.fitSize = typeof size === "string" ? size : "custom";
+    Object.assign(el.style, { lineHeight: String(s.line_height), textWrap: "balance", wordSpacing: "normal", overflowWrap: "normal", maxWidth: zw + "px" });
+    const words = (el.textContent || "").trim().split(/\s+/).filter(Boolean).length;
+    const fits = () => el.scrollWidth <= zw + 0.5 && el.offsetWidth <= zw + 0.5 && el.scrollHeight <= zh + 0.5;
+    let px = s.pref;
+    let ok = false;
+    for (; px >= s.min; px -= step) {
+      el.style.fontSize = px + "px";
+      if (fits()) {
+        ok = true;
+        break;
+      }
+    }
+    if (!ok) px = s.min, (el.style.fontSize = px + "px");
+    let reason = "";
+    if (words > s.max_words) reason = `${words} words, max ${s.max_words} for ${el.dataset.fitSize} text: shorten the line`;
+    else if (!ok) reason = `does not fit ${Math.round(zw)}×${Math.round(zh)} px at the ${s.min} px minimum: shorten the line`;
+    if (reason) {
+      el.dataset.fitFail = reason;
+      FIT_FAILS.push({ text: (el.textContent || "").trim().slice(0, 80), reason });
+    } else delete el.dataset.fitFail;
+    return { ok: !reason, size: px, words, reason };
+  }
+  function revealLine(el, t, o = {}) {
+    const R = (LAYOUT && LAYOUT.typography && LAYOUT.typography.reveal) || { rise_px: 12, ms: 250 };
+    anim(el, [{ opacity: 0, translate: `0 ${R.rise_px}px` }, { opacity: 1, translate: "0 0" }], t, (o.ms ?? R.ms) / 1000, { ease: "out" });
+  }
+  function revealWords(spans, toks, o = {}) {
+    // the whole line is laid out already; each word only changes opacity, so the line never re-flows
+    spans.forEach((sp, i) => anim(sp, [{ opacity: o.from ?? 0 }, { opacity: 1 }], Math.max(o.min ?? 0, (toks[i] || toks[toks.length - 1]).s - 0.04), o.dur ?? 0.12));
+  }
+  const FONT_FACES = ["Display", "Text", "Serif", "Clash", "Satoshi", "Mono", "Deva", "DevaSerif", "Bricolage", "Fraunces", "Sora", "SpaceGrotesk", "Baloo2", "Manrope"];
+  function fontsCheck() {
+    const out = {};
+    for (const f of FONT_FACES) out[f] = document.fonts.check(`400 40px "${f}"`, "Aa");
+    return out;
+  }
   /** deterministic 0..1 for a key (same video ⇒ same value; new variant ⇒ new value) */
   const vr = (key) => {
     let x = (S.seed ^ 2166136261) >>> 0;
@@ -164,7 +371,7 @@
     "Writing the brief": "ब्रीफ लिख रहे हैं", sections: "हिस्से", Preparing: "तैयारी", Ready: "तैयार", Incoming: "आ रही खबरें",
     "Sources in this brief": "इस ब्रीफ के सोर्स", "Daily brief": "डेली ब्रीफ", today: "आज", Live: "लाइव", Covered: "पूरा हुआ", outlets: "आउटलेट्स",
     "Before you go": "जाने से पहले", "things to remember": "बातें याद रखें", Subscribe: "सब्सक्राइब", Subscribed: "सब्सक्राइब्ड",
-    "New brief every weekday": "हर वर्किंग डे नई ब्रीफ", "Also reporting": "और कौन रिपोर्ट कर रहा है", Coverage: "कवरेज", "72h ago": "72 घंटे पहले", now: "अभी",
+    "New brief every weekday": "हर वर्किंग डे नई ब्रीफ", "Also reporting": "और कौन रिपोर्ट कर रहा है", "Also in the news": "खबरों में और", Coverage: "कवरेज", "72h ago": "72 घंटे पहले", now: "अभी",
     "Why it matters": "क्यों ज़रूरी है", "Story type": "स्टोरी टाइप", "Mentions across {n} headlines": "{n} हेडलाइंस में ज़िक्र", "What people search": "लोग क्या सर्च कर रहे हैं",
     "Today vs the market": "आज बनाम मार्केट", "52-week range": "52 हफ्तों की रेंज", "Today's range": "आज की रेंज", "Prev close": "पिछला क्लोज़",
     Volume: "वॉल्यूम", "30-day avg": "30 दिन का औसत", "Quarterly revenue": "तिमाही रेवेन्यू", Pressure: "दबाव", Support: "सपोर्ट", Unclear: "साफ नहीं",
@@ -249,6 +456,13 @@
     return (w[0][0] + w[1][0]).toUpperCase();
   }
   function mono(source, parent, cls = "mono") {
+    // the owner's rule: no outlet chips. The page's data has no outlet names (project.ts onScreen), so an outlet chip
+    // has nothing to show: it stays in the layout (animations target it) but is never drawn.
+    if (!String(source ?? "").trim()) {
+      const none = h("div", cls + " mono-none", parent, "");
+      none.style.display = "none";
+      return none;
+    }
     const el = h("div", cls, parent, esc(initials(source)));
     el.style.background = PALETTE[hash(source) % PALETTE.length];
     return el;
@@ -366,9 +580,9 @@
     // every picture stays up long enough to take in (≥ 2 s on a phone, 1.6 s on 16:9); extras are left out, not flashed
     const list = [].concat(slots || []).filter((sl) => IMG[sl]).slice(0, Math.max(1, Math.floor((b - a) / (VERTICAL ? 2 : 1.6))));
     if (!list.length || !(b > a)) return null;
-    const layer = h("div", "ps-layer" + (o.back ? " ps-back" : "") + (o.cls ? " " + o.cls : ""), parent);
-    // o.back: the picture sits dimmed behind the section's own cards (number boards stay readable)
-    if (o.back) parent.prepend(layer);
+    // zones (fix plan step 3): text never sits on a picture, so the old "back" mode (picture dimmed behind the
+    // section's number boards) is gone: the picture comes to the front for its line, the board returns after it
+    const layer = h("div", "ps-layer" + (o.cls ? " " + o.cls : ""), parent);
     set(layer, { visibility: "hidden" }, 0);
     set(layer, { visibility: "visible" }, a - 0.05);
     const per = (b - a) / list.length;
@@ -942,6 +1156,125 @@
       "................",
     ],
   });
+  /* ---------- kids: the owlet (same owl family, younger), its poses and the pup ---------- */
+  const edit = (rows, ed) => {
+    const g = rows.map((r) => r.split(""));
+    ed.forEach(([r, c, ch]) => {
+      if (g[r] && c >= 0 && c < 16) g[r][c] = ch;
+    });
+    return g.map((r) => r.join(""));
+  };
+  const span = (r, c0, c1, ch) => {
+    const o = [];
+    for (let c = c0; c <= c1; c++) o.push([r, c, ch]);
+    return o;
+  };
+  const OWLET = [
+    "..BB........BB..",
+    "..BBBBBBBBBBBB..",
+    ".BBBBBBBBBBBBBB.",
+    ".BBEEEBBBBEEEBB.",
+    ".BEPPPEBBEPPPEB.",
+    ".BEPSPEBBEPSPEB.",
+    ".BEPPPEBBEPPPEB.",
+    ".BEPPPEAAEPPPEB.",
+    ".BBEEEBBBBEEEBB.",
+    "..BCBBBBBBBBCB..",
+    ".BBBLLLLLLLLBBB.",
+    ".BBBLLLLLLLLBBB.",
+    "..BBLLLLLLLLBB..",
+    "...BBBBBBBBBB...",
+    "...AAA....AAA...",
+    "................",
+  ];
+  const noWings = [...span(10, 1, 3, "."), ...span(11, 1, 3, "."), ...span(10, 12, 14, "."), ...span(11, 12, 14, ".")];
+  const KID_SHAPES = {
+    owlet: OWLET,
+    // cheer: both wings straight up beside the head
+    "owlet-up": edit(OWLET, [...noWings, ...[2, 3, 4, 5, 6, 7, 8, 9].flatMap((r) => [[r, 0, "F"], [r, 15, "F"]]), [1, 0, "L"], [1, 15, "L"], [0, 0, "L"], [0, 15, "L"], [10, 1, "F"], [10, 14, "F"]]),
+    // think: the right wing comes up to the chin, one eye looks up
+    "owlet-think": edit(OWLET, [...span(10, 12, 14, "."), ...span(11, 12, 14, "."), ...span(10, 9, 11, "F"), ...span(9, 8, 10, "F"), [9, 8, "L"], [8, 9, "L"]]),
+    // wave: the right wing is up (wave2: a little more tilted, the tip higher)
+    "owlet-wave": edit(OWLET, [...span(10, 12, 14, "."), ...span(11, 12, 14, "."), ...[2, 3, 4, 5, 6, 7, 8, 9].map((r) => [r, 15, "F"]), [1, 15, "L"], [0, 15, "L"], [10, 14, "F"]]),
+    "owlet-wave2": edit(OWLET, [...span(10, 12, 14, "."), ...span(11, 12, 14, "."), ...[3, 4, 5, 6, 7, 8, 9].map((r) => [r, 15, "F"]), [2, 15, "L"], [1, 15, "L"], [10, 14, "F"], [11, 14, "F"]]),
+    // clap: both wings meet in front of the tummy
+    "owlet-clap": edit(OWLET, [...noWings, ...span(10, 5, 10, "F"), ...span(11, 6, 9, "F"), [10, 4, "F"], [10, 11, "F"]]),
+    // point: the right wing sticks out sideways (mirror the box for the other side)
+    "owlet-point": edit(OWLET, [...span(10, 12, 14, "."), ...span(11, 12, 14, "."), ...span(10, 12, 14, "F"), [10, 15, "L"], [11, 12, "F"], [11, 13, "F"]]),
+    // ooh / gasp: eyes a size bigger, tiny round "o" mouth
+    "owlet-ooh": [
+      "..BB........BB..",
+      "..BBBBBBBBBBBB..",
+      ".BBBBBBBBBBBBBB.",
+      ".BBEEEBBBBEEEBB.",
+      ".BEPPPEBBEPPPEB.",
+      ".BEPSPEBBEPSPEB.",
+      ".BEPPPEBBEPPPEB.",
+      ".BEPPPEBBEPPPEB.",
+      ".BEPPPEAAEPPPEB.",
+      ".BBEEEBAABEEEBB.",
+      ".BBBBBBBBBBBBBB.",
+      ".BBBLLLLLLLLBBB.",
+      "..BBLLLLLLLLBB..",
+      "...BBBBBBBBBB...",
+      "...AAA....AAA...",
+      "................",
+    ],
+  };
+  Object.assign(SHAPES, KID_SHAPES);
+  const KID_NAMES = new Set(Object.keys(KID_SHAPES));
+  const KID_COLORS = {
+    E: ["#ffffff", "#f3f6ff"],
+    S: ["#ffffff", "#ffffff"],
+    C: ["#ff9db5", "#ffb3c6"],
+    F: ["#8fb0ff", "#a6c0ff"],
+    P: ["#1b1916", "#1b1916"],
+    A: ["#ffb02e", "#ffc24d"],
+  };
+  const PUP_COLORS = {
+    B: ["#cf8d4c", "#dc9e60"],
+    L: ["#fff1d6", "#f7e3bd"],
+    D: ["#8a5527", "#9b6431"],
+    E: ["#ffffff", "#f3f6ff"],
+    S: ["#ffffff", "#ffffff"],
+    P: ["#1b1916", "#1b1916"],
+    N: ["#2b2340", "#2b2340"],
+    T: ["#ff6f8e", "#ff86a0"],
+    K: ["#2b2340", "#3b3158"],
+    W: ["#8fd3ff", "#b4e4ff"],
+    X: ["#cf8d4c", "#dc9e60"],
+  };
+  const PUP_BASE = [
+    "................",
+    "...BBBBBBBBBB...",
+    "..BBBBBBBBBBBB..",
+    "DDBBEEEBBBEEEBBB",
+    "DDBEPPPEBEPPPEBB",
+    "DDBEPSPEBEPSPEBB",
+    "DDBEPPPEBEPPPEBB",
+    "DDBBEEEBBBEEEBBB",
+    "DDBBBLLNNLLBBBBB",
+    "DDBBBLLLLLLBBBBB",
+    "...BBBBBBBBBB...",
+    "...BBLLLLLLBB...",
+    "...BBLLLLLLBB...",
+    "...BBBBBBBBBB...",
+    "..LLL......LLL..",
+    "................",
+  ];
+  const shiftRow = (row, n) => (n > 0 ? ".".repeat(n) + row.slice(0, 16 - n) : row.slice(-n) + ".".repeat(-n));
+  const PUP_SHAPES = {
+    pup: PUP_BASE,
+    // guess: head tilted, tongue out, one eye looking up
+    "pup-guess": edit(PUP_BASE.map((r, i) => (i >= 1 && i <= 3 ? shiftRow(r, 1) : i >= 7 && i <= 9 ? shiftRow(r, -1) : r)), [[10, 7, "T"], [10, 8, "T"], [11, 7, "T"], [11, 8, "T"]]),
+    // oops: eyes squeezed shut, ear flat, sweat drop
+    "pup-oops": edit(PUP_BASE, [...span(4, 3, 7, "B"), ...span(5, 3, 7, "B"), ...span(6, 3, 7, "K"), ...span(4, 9, 13, "B"), ...span(5, 9, 13, "B"), ...span(6, 9, 13, "K"), ...span(7, 4, 6, "B"), ...span(7, 10, 12, "B"), ...span(3, 4, 6, "B"), ...span(3, 10, 12, "B"), [2, 15, "W"], [3, 15, "W"], [3, 14, "W"]]),
+  };
+  const pupPx = (name) => {
+    const out = [];
+    PUP_SHAPES[name].forEach((row, r) => row.split("").forEach((ch, c) => ch !== "." && out.push({ r, c, ch, color: (PUP_COLORS[ch] || PUP_COLORS.X)[(r + c) % 2] })));
+    return out;
+  };
   const MASCOT_COLORS = {
     B: ["#2f62e6", "#4a78ee"],
     L: ["#dbe5ff", "#c3d3fc"],
@@ -994,8 +1327,37 @@
       "....KWWWWWWK....",
       "....KKKKKKKK....",
     ] },
+    // fanpulse: a two-tone team cap with the brim out to the side
+    cap: { dy: -3, rows: [
+      ".....RRRRRR.....",
+      "....RRRWWRRR....",
+      "...RRRRRRRRRR...",
+      "...DDDDDDDDDDDDD",
+    ] },
+    // firstday (Bollywood single screen): mirrored aviators pushed up on the head (eyes stay free) and a
+    // two-tone filmy muffler round the neck, its end flying out to the side
+    filmy: { dy: 1, rows: [
+      "...YYYYYYYYYY...",
+      "..YSWSSYYSWSSY..",
+      "...SSSS..SSSS...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      ".MMMMMMMMMMMMMM.",
+      "..NNNNNNNNNNNNN.",
+      "...........MMNN.",
+      "............NMMN",
+      ".............NM.",
+      "..............MN",
+    ] },
   };
   const ACC_COLORS = {
+    S: ["#141628", "#262a44"],
+    Y: ["#ffc23a", "#ffd36b"],
+    M: ["#ff2e88", "#ff5aa5"],
+    N: ["#ffb020", "#ffc94d"],
     R: ["#e2384d", "#f0566a"],
     D: ["#8d1c2c", "#a3283a"],
     G: ["#2a2d38", "#3a3e4c"],
@@ -1016,9 +1378,11 @@
 
   function mascot(parent, o = {}) {
     const size = o.size || 160;
-    const colors = { ...MASCOT_COLORS, ...(GENRE?.mascot?.colors || {}), ...(o.colors || {}) };
+    const kid = !!o.kid;
+    const base = kid ? "owlet" : "owl";
+    const colors = { ...MASCOT_COLORS, ...(kid ? KID_COLORS : {}), ...(GENRE?.mascot?.colors || {}), ...(o.colors || {}) };
     const cell = size / 16;
-    const el = h("div", "mascot", parent);
+    const el = h("div", kid ? "mascot mascot-kid" : "mascot", parent);
     el.style.width = el.style.height = size + "px";
     const halo = o.halo !== false ? h("div", "m-halo", el) : null;
     // speaking rings: two soft accent rings breathe outward while the host talks
@@ -1027,18 +1391,20 @@
     const box = h("div", "m-box", bob);
     box.style.cssText = `position:absolute;left:${(size - size * 0.72) / 2}px;top:${(size - size * 0.72) / 2}px;width:${size * 0.72}px;height:${size * 0.72}px`;
     const c2 = (size * 0.72) / 16;
-    const pool = Math.max(...Object.keys(SHAPES).map((k) => shapePixels(k, colors).length));
+    const pool = Math.max(...Object.keys(SHAPES).filter((k) => kid || !KID_NAMES.has(k)).map((k) => shapePixels(k, colors).length));
     const dots = [];
     for (let i = 0; i < pool; i++) {
       const d = h("i", "m-dot", box);
-      d.style.cssText = `width:${c2 * 0.86}px;height:${c2 * 0.86}px`;
+      d.style.cssText = `width:${c2 * (kid ? 0.95 : 0.86)}px;height:${c2 * (kid ? 0.95 : 0.86)}px`;
       dots.push(d);
     }
     // owl extras: eyelids for blinking and an open beak for talking
     const lids = h("div", "m-lids", box);
-    lids.innerHTML = `<i style="left:${c2 * 1.6}px;top:${c2 * 6.2}px;width:${c2 * 5}px;height:${c2 * 0.7}px"></i><i style="left:${c2 * 9.4}px;top:${c2 * 6.2}px;width:${c2 * 5}px;height:${c2 * 0.7}px"></i>`;
+    lids.innerHTML = kid
+      ? `<i style="left:${c2 * 2}px;top:${c2 * 3.3}px;width:${c2 * 5}px;height:${c2 * 5.4}px;border-radius:${c2 * 1.6}px"></i><i style="left:${c2 * 9}px;top:${c2 * 3.3}px;width:${c2 * 5}px;height:${c2 * 5.4}px;border-radius:${c2 * 1.6}px"></i>`
+      : `<i style="left:${c2 * 1.6}px;top:${c2 * 6.2}px;width:${c2 * 5}px;height:${c2 * 0.7}px"></i><i style="left:${c2 * 9.4}px;top:${c2 * 6.2}px;width:${c2 * 5}px;height:${c2 * 0.7}px"></i>`;
     const mouth = h("div", "m-mouth", box);
-    mouth.style.cssText = `left:${c2 * 7}px;top:${c2 * 8.6}px;width:${c2 * 2}px;height:${c2 * 1.3}px`;
+    mouth.style.cssText = kid ? `left:${c2 * 7}px;top:${c2 * 8}px;width:${c2 * 2}px;height:${c2 * 1.4}px;border-radius:${c2 * 0.7}px` : `left:${c2 * 7}px;top:${c2 * 8.6}px;width:${c2 * 2}px;height:${c2 * 1.3}px`;
     // genre accessory (theme.json mascot.acc): the same owl, dressed for the show (shown only in owl form)
     const accName = o.acc ?? GENRE?.mascot?.acc;
     const acc = accName && ACCESSORIES[accName] ? h("div", "m-acc m-acc-" + accName, box) : null;
@@ -1054,7 +1420,7 @@
         })
       );
     }
-    const timeline = [{ t: -1, shape: "owl", until: -1 }];
+    const timeline = [{ t: -1, shape: base, until: -1 }];
     let bornAt = null; // assemble() time: until the pixels have flown in, nothing of the owl (accessory included) shows
     const events = []; // every scheduled reaction / morph / hop, so the director never stacks on the template's own
     const pos = (p) => `${(p.c * c2 + c2 * 0.07).toFixed(2)}px ${(p.r * c2 + c2 * 0.07).toFixed(2)}px`;
@@ -1064,7 +1430,43 @@
       // distribute targets so the morph sweeps diagonally
       return [...px].sort((a, b) => a.r + a.c - (b.r + b.c) || a.r - b.r);
     }
+    // kid: a pose change keeps every pixel that is already in the right place and moves only the nearest spare ones
+    // (the owl's diagonal sweep would shuffle all 150 pixels for a raised wing); computed in scheduling order
+    let lastPos = null;
+    function stable(shape) {
+      const want = shapePixels(shape, colors);
+      const byKey = new Map(want.map((p) => [p.r * 16 + p.c, p]));
+      const res = new Array(dots.length).fill(null);
+      const used = new Set();
+      lastPos.forEach((q, i) => {
+        if (q && byKey.has(q.r * 16 + q.c) && !used.has(q.r * 16 + q.c)) {
+          res[i] = byKey.get(q.r * 16 + q.c);
+          used.add(q.r * 16 + q.c);
+        }
+      });
+      const rest = want.filter((p) => !used.has(p.r * 16 + p.c));
+      rest.forEach((p) => {
+        let best = -1, bd = 1e9;
+        for (let i = 0; i < dots.length; i++) {
+          if (res[i]) continue;
+          const q = lastPos[i] || { r: 7.5, c: 7.5 };
+          const d = (q.r - p.r) ** 2 + (q.c - p.c) ** 2 + (lastPos[i] ? 0 : 4);
+          if (d < bd) (bd = d), (best = i);
+        }
+        if (best >= 0) res[best] = p;
+      });
+      lastPos = res;
+      return res;
+    }
     function apply(t, shape, dur = 0.65, stagger = 0.0028) {
+      if (kid) {
+        stable(shape).forEach((p, i) => {
+          const d = dots[i];
+          if (p) anim(d, [{ translate: pos(p), scale: 1, backgroundColor: p.color, opacity: 1 }], t + i * stagger * 0.4, dur, { ease: "springSoft", fill: "forwards" });
+          else anim(d, [{ translate: center, scale: 0, opacity: 0 }], t + i * stagger * 0.4, dur * 0.7, { fill: "forwards" });
+        });
+        return;
+      }
       const px = order(shapePixels(shape, colors));
       dots.forEach((d, i) => {
         const p = px[i];
@@ -1073,7 +1475,8 @@
       });
     }
     // starting state: owl, hidden until assemble()
-    const owl = order(shapePixels("owl", colors));
+    const owl = order(shapePixels(base, colors));
+    if (kid) lastPos = dots.map((_, i) => owl[i] || null);
     dots.forEach((d, i) => {
       const p = owl[i];
       d.style.translate = p ? pos(p) : center;
@@ -1083,10 +1486,10 @@
     hook((t) => {
       let cur = timeline[0];
       for (const k of timeline) if (k.t <= t) cur = k;
-      const settled = cur.shape === "owl" && t > cur.t + 0.7;
+      const settled = cur.shape === base && t > cur.t + (kid ? 0.45 : 0.7);
       const blink = (t % 3.9 > 3.74 || (t % 11.3 > 11.05 && t % 11.3 < 11.17)) && settled;
       lids.style.opacity = blink ? 1 : 0;
-      if (acc) acc.style.opacity = cur.shape === "owl" && t > cur.t + 0.45 && (bornAt === null || t > bornAt + 0.9) ? 1 : 0;
+      if (acc) acc.style.opacity = cur.shape === base && t > cur.t + 0.45 && (bornAt === null || t > bornAt + 0.9) ? 1 : 0;
       const speaking = talking(t);
       mouth.style.opacity = settled && speaking && Math.sin(t * Math.PI * 2 * 5.2) > -0.15 ? 1 : 0;
       rings.forEach((rg, k) => {
@@ -1101,6 +1504,9 @@
       el,
       halo,
       size,
+      kid,
+      /** rest shape ("owl", or "owlet" for the kid owl) */
+      base,
       /** pixels fly in from random spots and form the owl */
       assemble(t) {
         bornAt = t;
@@ -1158,6 +1564,7 @@
        */
       react(t, kind = "wow", o2 = {}) {
         events.push(t);
+        if (KID_REACT[kind]) return KID_REACT[kind](t, o2), api;
         const sym = { wow: "!", yay: "★", hmm: "?", oops: "!?", love: "♥", money: "$", fire: "!!" }[kind] || "!";
         const bub = h("div", `m-emote m-emote-${kind}`, el, `<b>${sym}</b>`);
         bub.style.cssText = `left:${size * 0.74}px;top:${-size * 0.18}px;width:${Math.max(44, size * 0.36)}px;height:${Math.max(44, size * 0.36)}px;font-size:${Math.max(24, size * 0.22)}px`;
@@ -1185,6 +1592,157 @@
         return api;
       },
     };
+    /* ---------- kid reactions and moves (time-seeked, deterministic; poses only change the pixels on the owlet) ---------- */
+    const half = (v) => `${(v * size).toFixed(1)}px`;
+    /** quick pose change (no sound, no halo pulse); the news owl keeps its own shape */
+    const pose = (t, shape, dur = 0.26) => {
+      if (!kid) return;
+      apply(t, shape, dur, 0.002);
+      timeline.push({ t, shape });
+      timeline.sort((a, b) => a.t - b.t);
+    };
+    const bubble = (t, sym, hold, o3 = {}) => {
+      const bub = h("div", `m-emote m-emote-${o3.cls || "kid"}`, el, `<b>${sym}</b>`);
+      const bs = Math.max(48, size * 0.34);
+      bub.style.cssText = `left:${size * (o3.x ?? 0.7)}px;top:${-size * (o3.y ?? 0.14)}px;width:${bs}px;height:${bs}px;font-size:${Math.max(24, size * (o3.fs ?? 0.2))}px`;
+      set(bub, { opacity: 0, visibility: "hidden" }, 0);
+      set(bub, { visibility: "visible" }, t);
+      anim(bub, [{ opacity: 0, scale: 0.2, rotate: "-30deg" }, { opacity: 1, scale: 1.15, rotate: "6deg", offset: 0.6 }, { opacity: 1, scale: 1, rotate: "0deg" }], t, 0.35, { ease: "out" });
+      anim(bub, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -24px" }], t + hold, 0.3, { fill: "forwards" });
+      return bub;
+    };
+    const KID_REACT = {
+      // wonder: eyes grow, "ooh" and a few sparkles
+      ooh(t, o2) {
+        const hold = o2.hold ?? 1.4;
+        pose(t, "owlet-ooh", 0.22);
+        pose(t + hold, "owlet", 0.4);
+        bubble(t, "ooh", hold, { fs: 0.15, x: 0.68 });
+        anim(bob, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1.04 }], t, 0.4, { ease: "spring", fill: "forwards" });
+        anim(bob, [{ scale: 1.04 }, { scale: 1 }], t + hold, 0.4, { ease: "inOut", fill: "forwards" });
+        burst(el, size * 0.5, size * 0.12, t + 0.1, { n: 8, dist: size * 0.75, size: Math.max(7, size * 0.05), sound: false, kind: "spark", colors: ["#fff6a8", "#ffd24d", "#ffffff"], gravity: 0, z: 70 });
+        cue(t, "sparkle", 0.8);
+      },
+      // thinking pause: wing to the chin, head tilted, "?" bubble; breathes while it holds (o.hold, ~3 s)
+      think(t, o2) {
+        const hold = o2.hold ?? 3;
+        pose(t, "owlet-think", 0.3);
+        pose(t + hold, "owlet", 0.4);
+        anim(box, [{ rotate: "0deg" }, { rotate: "-9deg" }], t, 0.45, { ease: "spring", fill: "forwards" });
+        anim(box, [{ rotate: "-9deg" }, { rotate: "0deg" }], t + hold, 0.4, { ease: "inOut", fill: "forwards" });
+        const beat = 1.5;
+        const n = Math.max(1, Math.round((hold - 0.5) / beat));
+        anim(bob, [{ scale: 1 }, { scale: "1.035 1.045" }, { scale: 1 }], t + 0.45, beat, { ease: "inOut", iterations: n, fill: "forwards" });
+        bubble(t + 0.15, "?", hold - 0.15, { cls: "think" });
+        // a slow second "?" sways beside it so a 3 s hold never looks frozen
+        cue(t, "ticktock", 0.5);
+      },
+      // small shakes
+      giggle(t, o2) {
+        const hold = o2.hold ?? 1.0;
+        anim(box, [{ rotate: "0deg" }, { rotate: "-5deg" }, { rotate: "5deg" }, { rotate: "-4deg" }, { rotate: "4deg" }, { rotate: "-2deg" }, { rotate: "0deg" }], t, hold, { ease: "linear", fill: "forwards" });
+        anim(bob, [{ translate: "0 0", scale: 1 }, { translate: `0 ${-size * 0.03}px`, scale: "1.03 0.97" }, { translate: "0 0", scale: 1 }, { translate: `0 ${-size * 0.03}px`, scale: "1.03 0.97" }, { translate: "0 0", scale: 1 }], t, hold * 0.8, { ease: "inOut", fill: "forwards" });
+        bubble(t + 0.1, "hehe", hold, { fs: 0.1, x: 0.72 });
+        cue(t, "pop", 0.35);
+        cue(t + hold * 0.4, "pop", 0.3);
+      },
+      // arms up, jump, confetti
+      cheer(t, o2) {
+        const hold = o2.hold ?? 1.8;
+        pose(t, "owlet-up", 0.25);
+        pose(t + hold, "owlet", 0.4);
+        anim(bob, [{ translate: "0 0", scale: 1 }, { translate: "0 0", scale: "1.1 0.88", offset: 0.15 }, { translate: `0 ${-size * 0.3}px`, scale: "0.93 1.1", offset: 0.4 }, { translate: "0 0", scale: "1.1 0.9", offset: 0.65 }, { translate: "0 0", scale: 1 }], t, 0.9, { ease: "out", fill: "forwards" });
+        anim(bob, [{ translate: "0 0" }, { translate: `0 ${-size * 0.12}px`, offset: 0.5 }, { translate: "0 0" }], t + 1.0, 0.7, { ease: "inOut", fill: "forwards" });
+        burst(el, size * 0.5, size * 0.1, t + 0.25, { n: 26, dist: size * 1.3, size: Math.max(9, size * 0.07), sound: false, gravity: size * 0.5, colors: ["#ff6b8a", "#ffd24d", "#4cc9f0", "#7bd88f", "#b388ff", "#ffffff"], z: 70 });
+        cue(t, "cheer", 0.9);
+      },
+      // quick squash + "!"
+      gasp(t, o2) {
+        const hold = o2.hold ?? 1.0;
+        pose(t, "owlet-ooh", 0.15);
+        pose(t + hold, "owlet", 0.35);
+        anim(bob, [{ translate: "0 0", scale: 1 }, { translate: "0 0", scale: "1.18 0.8", offset: 0.35 }, { translate: `0 ${-size * 0.06}px`, scale: "0.94 1.1", offset: 0.7 }, { translate: "0 0", scale: 1 }], t, 0.35, { ease: "out", fill: "forwards" });
+        bubble(t, "!", hold, { cls: "gasp", fs: 0.24 });
+        cue(t, "pop", 0.6);
+      },
+      // wing up, swaying 2-3 times
+      wave(t, o2) {
+        const hold = o2.hold ?? 1.9;
+        const beat = 0.34;
+        const n = Math.max(2, Math.round((hold - 0.3) / beat));
+        for (let i = 0; i < n; i++) pose(t + 0.05 + i * beat, i % 2 ? "owlet-wave2" : "owlet-wave", 0.2);
+        pose(t + hold, "owlet", 0.4);
+        const sway = [{ rotate: "0deg" }];
+        for (let i = 0; i < 3; i++) sway.push({ rotate: "-5deg" }, { rotate: "5deg" });
+        sway.push({ rotate: "0deg" });
+        anim(box, sway, t, hold, { ease: "inOut", fill: "forwards" });
+        cue(t, "whoosh", 0.25);
+      },
+      // wings together, alternating with open; one clap sound each
+      clap(t, o2) {
+        const n = o2.n ?? 3;
+        const gap = o2.gap ?? 0.42;
+        for (let i = 0; i < n; i++) {
+          const ti = t + i * gap;
+          pose(ti, "owlet-clap", 0.12);
+          pose(ti + gap * 0.5, "owlet", 0.14);
+          cue(ti + 0.08, "clap", 0.85);
+          anim(bob, [{ scale: 1 }, { scale: "1.06 0.95" }, { scale: 1 }], ti, gap * 0.8, { ease: "inOut", fill: "forwards" });
+        }
+      },
+    };
+    Object.assign(api, {
+      /** slides in from behind the edge of its own box (the box edge clips it), tilts, holds, slides back */
+      peek(t, side = "left", dur = 1.2) {
+        events.push(t);
+        const sgn = side === "right" ? 1 : -1;
+        const inT = Math.min(0.45, dur * 0.35);
+        const outT = Math.min(0.4, dur * 0.3);
+        const clip = side === "right" ? "inset(-60% 0% -60% -60%)" : "inset(-60% -60% -60% 0%)";
+        const wide = "inset(-100% -100% -100% -100%)";
+        set(el, { clipPath: clip }, t - 0.02);
+        set(el, { clipPath: wide }, t + dur + 0.05);
+        anim(box, [{ translate: `${half(sgn * 0.62)} 0`, rotate: "0deg" }, { translate: `${half(sgn * 0.08)} 0`, rotate: `${-sgn * 10}deg` }], t, inT, { ease: "spring", fill: "forwards" });
+        anim(box, [{ translate: `${half(sgn * 0.08)} 0`, rotate: `${-sgn * 10}deg` }, { translate: `${half(sgn * 0.08)} 0`, rotate: `${-sgn * 14}deg`, offset: 0.5 }, { translate: `${half(sgn * 0.08)} 0`, rotate: `${-sgn * 10}deg` }], t + inT, Math.max(0.2, dur - inT - outT), { ease: "inOut", fill: "forwards" });
+        anim(box, [{ translate: `${half(sgn * 0.08)} 0`, rotate: `${-sgn * 10}deg` }, { translate: "0 0", rotate: "0deg" }], t + dur - outT, outT, { ease: "inOut", fill: "forwards" });
+        cue(t, "whoosh", 0.4);
+        return api;
+      },
+      /** lean toward (dx, dy) with a wing out; the pose is mirrored for the left */
+      point(t, dx = 1, dy = 0, hold = 1.4) {
+        events.push(t);
+        const m = Math.hypot(dx, dy) || 1;
+        const ux = dx / m, uy = dy / m;
+        const flip = ux < 0 ? "-1 1" : "1 1";
+        const lean = `${(ux * size * 0.07).toFixed(1)}px ${(uy * size * 0.05).toFixed(1)}px`;
+        const rot = `${(ux * 9 + (ux < 0 ? 0 : 0)).toFixed(1)}deg`;
+        pose(t, "owlet-point", 0.25);
+        pose(t + hold, "owlet", 0.4);
+        anim(box, [{ scale: "1 1", rotate: "0deg", translate: "0 0" }, { scale: flip, rotate: rot, translate: lean }], t, 0.35, { ease: "spring", fill: "forwards" });
+        anim(box, [{ scale: flip, rotate: rot, translate: lean }, { scale: "1 1", rotate: "0deg", translate: "0 0" }], t + hold, 0.4, { ease: "inOut", fill: "forwards" });
+        cue(t, "pop", 0.3);
+        return api;
+      },
+      /** the big reveal jump: squash, stretch up, land squash, settle (about 1 s) */
+      jump(t) {
+        events.push(t);
+        anim(box, [{ translate: "0 0" }, { translate: "0 0", offset: 0.2 }, { translate: `0 ${-size * 0.34}px`, offset: 0.48 }, { translate: "0 0", offset: 0.78 }, { translate: "0 0" }], t, 1.0, { ease: "inOut", fill: "forwards" });
+        anim(bob, [{ scale: 1 }, { scale: "1.2 0.78", offset: 0.18 }, { scale: "0.86 1.2", offset: 0.4 }, { scale: "0.95 1.06", offset: 0.62 }, { scale: "1.16 0.84", offset: 0.8 }, { scale: 1 }], t, 1.0, { ease: "out", fill: "forwards" });
+        cue(t + 0.18, "boing", 0.9);
+        return api;
+      },
+      /** left-right bounce for dur seconds, then stops; the pose swaps arms-up / rest on the beat */
+      dance(t, dur = 2) {
+        events.push(t);
+        const beat = 0.5;
+        const n = Math.max(1, Math.round(dur / beat));
+        anim(box, [{ translate: "0 0", rotate: "0deg" }, { translate: `${half(-0.06)} ${half(-0.04)}`, rotate: "-6deg", offset: 0.25 }, { translate: "0 0", rotate: "0deg", offset: 0.5 }, { translate: `${half(0.06)} ${half(-0.04)}`, rotate: "6deg", offset: 0.75 }, { translate: "0 0", rotate: "0deg" }], t, beat * 2, { ease: "inOut", iterations: Math.max(1, Math.round(n / 2)), fill: "forwards" });
+        anim(bob, [{ scale: 1 }, { scale: "1.06 0.94" }, { scale: 1 }], t, beat, { ease: "inOut", iterations: n, fill: "forwards" });
+        for (let i = 0; i < n; i++) pose(t + i * beat, i % 2 ? "owlet" : "owlet-up", 0.2);
+        pose(t + n * beat, "owlet", 0.35);
+        return api;
+      },
+    });
     // initial placement (hidden off-stage until a template places it)
     set(el, { translate: `-400px -400px` }, 0);
     // the first full-size mascot of the page is the host the director animates (o.director === false opts out)
@@ -1193,6 +1751,338 @@
   }
   const HOSTS = [];
 
+  /* ================= Pip actor (news plan §9): the same pixel owl, posed on its own dot grid ================= *
+   * K.pipActor(parent, {height, outfit, colors}) draws Pip (the owl of SHAPES.owl, MASCOT_COLORS, round dots at 0.86
+   * of a cell, two-tone checker) once per pose as an SVG of dots, and shows one pose per frame. Poses (§9.2): idle
+   * (look left/right, blink, breathe), walk (4 frames), hop, point-left, point-right, hold-sign, think, surprised, cheer,
+   * wave, sit-on-sign; the beak opens while the narration speaks. `height` is the drawn height in px (outfit included),
+   * so the layout check's measured box is the plan's 220–300 (long) / 260–340 (short). K.pipDirector(actor, plan) is
+   * the deterministic state machine (§9.3) that schedules it. Every frame is a function of t (E.hook).            */
+  const PIP_R0 = 3, PIP_C0 = 3, PIP_W = 22, PIP_H = 20;
+  const PIP_OUTFITS = {
+    // sports: India-blue cricket cap, brim out to the right (covers the ear tufts)
+    cricketcap: { dy: -2, dx: 0, rows: ["...CCCCCCCCC....", "..CCCCVVCCCCC...", "..CCCCCCCCCCCCCC"] },
+    // movie / box office: striped popcorn bucket held at the side
+    popcorn: { dy: 8, dx: 14, rows: [".YYYY.", "YYYYYY", "RWRWRW", ".RWRW.", ".RWRW.", ".RWRW."] },
+    // business: a tie on the chest
+    tie: { dy: 9, dx: 6, rows: [".RR.", ".RR.", "RRRR", ".RR.", ".RR."] },
+    // tech: over-ear headphones
+    headphones: { dy: -1, dx: 0, rows: ["....GGGGGGGG....", "...G........G...", "..G..........G..", ".G............G.", "GG............GG", "GG............GG"] },
+    // rain / winter: a scarf with a flying end
+    scarf: { dy: 9, dx: 0, rows: [".MMMMMMMMMMMMMM.", "..NNNNNNNNNNNN..", "...........MMN..", "............NM.."] },
+    none: null,
+  };
+  const PIP_OUTFIT_COLORS = {
+    C: ["#13306e", "#1b3d85"], V: ["#ff9f1c", "#ffb54d"], Y: ["#fff1b8", "#ffe28a"], R: ["#e2384d", "#f0566a"], W: ["#ffffff", "#f4f2ec"],
+    G: ["#2a2d38", "#3a3e4c"], M: ["#e2384d", "#f0566a"], N: ["#ffb020", "#ffc94d"], D: ["#7a4b26", "#8d5a2f"], K: ["#1b1916", "#33302c"],
+    S: ["#fff8e6", "#ffffff"],
+  };
+  function pipGrid(pose, outfit) {
+    const g = new Map();
+    const put = (r, c, ch) => (ch === "." ? g.delete(r + "," + c) : g.set(r + "," + c, ch));
+    const get = (r, c) => g.get(r + "," + c);
+    SHAPES.owl.forEach((row, r) => row.split("").forEach((ch, c) => ch !== "." && put(r + PIP_R0, c + PIP_C0, ch)));
+    const O = (r, c, ch) => put(r + PIP_R0, c + PIP_C0, ch); // owl coordinates
+    const pupils = (dc, dr = 0) => {
+      for (const [r, c] of [[6, 4], [6, 5], [7, 4], [7, 5], [6, 11], [6, 12], [7, 11], [7, 12]]) O(r, c, "W");
+      for (const [r, c] of [[6, 4], [6, 5], [7, 4], [7, 5], [6, 11], [6, 12], [7, 11], [7, 12]]) O(r + dr, c + dc, "P");
+    };
+    const wingR = (cells) => cells.forEach(([r, c]) => O(r, c, "B"));
+    const footless = (side) => side === "l" ? (O(15, 4, "."), O(15, 5, ".")) : (O(15, 10, "."), O(15, 11, "."));
+    const P = pose;
+    if (P === "look-l") pupils(-1);
+    else if (P === "look-r") pupils(1);
+    else if (P === "blink") {
+      for (let r = 4; r <= 8; r++) for (let c = 1; c <= 14; c++) if (/[WP]/.test(get(r + PIP_R0, c + PIP_C0) || "")) O(r, c, "B");
+      for (const c of [2, 3, 4, 5, 6, 9, 10, 11, 12, 13]) O(7, c, "P");
+    } else if (P === "walk1") (footless("r"), O(11, 0, "B"), O(12, 0, "B"));
+    else if (P === "walk3") (footless("l"), O(11, 15, "B"), O(12, 15, "B"));
+    else if (P === "point-r") (pupils(1), wingR([[9, 15], [9, 16], [9, 17], [10, 15], [10, 16], [9, 18]]));
+    else if (P === "point-l") (pupils(-1), wingR([[9, 0], [9, -1], [9, -2], [10, 0], [10, -1], [9, -3]]));
+    else if (P === "cheer") wingR([[9, 15], [8, 16], [7, 16], [6, 17], [5, 17], [9, 0], [8, -1], [7, -1], [6, -2], [5, -2]]);
+    else if (P === "wave-a") (pupils(0), wingR([[9, 15], [8, 16], [7, 16], [6, 17], [5, 17]]));
+    else if (P === "wave-b") (pupils(0), wingR([[9, 15], [8, 16], [7, 17], [6, 18], [5, 18]]));
+    else if (P === "surprised") {
+      for (const [r, c] of [[6, 4], [6, 5], [7, 4], [7, 5], [6, 11], [6, 12], [7, 11], [7, 12]]) O(r, c, "W");
+      O(6, 4, "P"), O(6, 12, "P");
+      O(8, 7, "K"), O(8, 8, "K"), O(9, 7, "A"), O(9, 8, "A");
+      wingR([[10, 0], [9, -1], [10, 15], [9, 16]]);
+    } else if (P === "think") {
+      pupils(1, -1);
+      for (const [r, c] of [[10, 9], [10, 10], [11, 8], [11, 9], [11, 10], [9, 10]]) O(r, c, "X");
+    } else if (P === "hold-sign") {
+      // a small blank placard in front of the chest with a pixel star on it (pixel art, not text)
+      for (let r = 9; r <= 14; r++) for (let c = 2; c <= 13; c++) O(r, c, r === 9 || r === 14 || c === 2 || c === 13 ? "D" : "S");
+      for (const [r, c] of [[10, 7], [10, 8], [11, 5], [11, 6], [11, 7], [11, 8], [11, 9], [11, 10], [12, 6], [12, 7], [12, 8], [12, 9], [13, 6], [13, 9]]) O(r, c, "V");
+      wingR([[10, 1], [11, 1], [10, 14], [11, 14]]);
+    } else if (P === "sit") {
+      // sits on a little sign plank: the body keeps its rows, the legs fold (feet forward on row 14) and the plank
+      // takes the feet's row 15, so the sitting owl never reaches below its standing feet (the safe area / zone floor)
+      const cells = [...g.entries()];
+      g.clear();
+      for (const [k, ch] of cells) {
+        const [r, c] = k.split(",").map(Number);
+        if (r - PIP_R0 < 14) put(r, c, ch);
+      }
+      for (const c of [3, 4, 5, 10, 11, 12]) O(14, c, "A");
+      for (let c = -1; c <= 16; c++) O(15, c, "D");
+    }
+    // kids plan §8 poses: listen (wing to the ear), laugh (happy squint, beak open), roar (big open beak, wings out),
+    // flap-a/flap-b (wing beats), confused (eyes up, the director tilts it and shows "?")
+    else if (P === "listen") (pupils(1), wingR([[9, 15], [8, 16], [7, 16], [6, 16], [5, 15], [4, 15]]));
+    else if (P === "laugh" || P === "roar") {
+      for (let r = 4; r <= 8; r++) for (let c = 1; c <= 14; c++) if (/[WP]/.test(get(r + PIP_R0, c + PIP_C0) || "")) O(r, c, P === "laugh" ? "B" : get(r + PIP_R0, c + PIP_C0));
+      if (P === "laugh") for (const [r, c] of [[6, 3], [5, 4], [5, 5], [6, 6], [6, 10], [5, 11], [5, 12], [6, 13]]) O(r, c, "P");
+      else pupils(0, -1);
+      for (const [r, c] of [[8, 6], [8, 9], [9, 6], [9, 9], [10, 7], [10, 8]]) O(r, c, "A");
+      for (const [r, c] of [[8, 7], [8, 8], [9, 7], [9, 8]]) O(r, c, "K");
+      if (P === "roar") wingR([[9, 15], [9, 16], [8, 17], [9, 0], [9, -1], [8, -2]]);
+    } else if (P === "flap-a") wingR([[9, 15], [9, 16], [9, 17], [10, 16], [9, 0], [9, -1], [9, -2], [10, -1]]);
+    else if (P === "flap-b") wingR([[9, 15], [8, 16], [7, 17], [9, 0], [8, -1], [7, -2]]);
+    else if (P === "confused") pupils(-1, -1);
+    const acc = PIP_OUTFITS[outfit];
+    if (acc) {
+      const sit = 0;
+      acc.rows.forEach((row, r) => row.split("").forEach((ch, c) => ch !== "." && O(r + acc.dy + sit, c + acc.dx, "o" + ch)));
+    }
+    return g;
+  }
+  const PIP_POSES = ["idle", "look-l", "look-r", "blink", "walk1", "walk3", "point-l", "point-r", "cheer", "wave-a", "wave-b", "surprised", "think", "hold-sign", "sit", "listen", "laugh", "roar", "flap-a", "flap-b", "confused"];
+  function pipActor(parent, o = {}) {
+    const outfit = PIP_OUTFITS[o.outfit] ? o.outfit : "none";
+    const colors = { ...MASCOT_COLORS, S: PIP_OUTFIT_COLORS.S, D: PIP_OUTFIT_COLORS.D, V: PIP_OUTFIT_COLORS.V, ...(o.colors || {}) };
+    // rows the drawn owl uses (outfit above the head included) → cell size from the wanted drawn height
+    const idle = pipGrid("idle", outfit);
+    const rows = [...idle.keys()].map((k) => +k.split(",")[0]);
+    const top = Math.min(...rows), bot = Math.max(...rows);
+    const cell = (o.height || 240) / (bot - top + 1);
+    const W = PIP_W * cell, Hh = PIP_H * cell;
+    const el = h("div", "mascot pip", parent);
+    Object.assign(el.style, { width: W + "px", height: Hh + "px", left: "0px", top: "0px", position: "absolute", zIndex: 60 });
+    const body = h("div", "pip-body", el);
+    Object.assign(body.style, { position: "absolute", left: 0, top: 0, width: W + "px", height: Hh + "px", transformOrigin: `50% ${((bot + 1) * cell).toFixed(1)}px` });
+    const svgs = {};
+    for (const p of PIP_POSES) {
+      const g = pipGrid(p, outfit);
+      let dots = "";
+      for (const [k, ch0] of g) {
+        const [r, c] = k.split(",").map(Number);
+        const ch = ch0[0] === "o" ? ch0.slice(1) : ch0;
+        const pair = (ch0[0] === "o" ? PIP_OUTFIT_COLORS[ch] : colors[ch]) || colors.B;
+        dots += `<circle cx="${((c + 0.5) * cell).toFixed(2)}" cy="${((r + 0.5) * cell).toFixed(2)}" r="${(cell * 0.43).toFixed(2)}" fill="${pair[(r + c) % 2]}"/>`;
+      }
+      // the open beak (shown while the narration speaks)
+      const bx = (PIP_C0 + 7) * cell, by = (PIP_R0 + 8) * cell;
+      const mouth = p === "surprised" || p === "laugh" || p === "roar" ? "" : `<g class="pip-mouth m-mouth" style="opacity:0"><rect x="${(bx + cell * 0.1).toFixed(1)}" y="${(by + cell * 0.15).toFixed(1)}" width="${(cell * 1.8).toFixed(1)}" height="${(cell * 1.1).toFixed(1)}" rx="${(cell * 0.4).toFixed(1)}" fill="#8a3d12"/></g>`;
+      const s = h("div", "pip-pose", body, `<svg width="${W.toFixed(1)}" height="${Hh.toFixed(1)}" viewBox="0 0 ${W.toFixed(1)} ${Hh.toFixed(1)}">${dots}${mouth}</svg>`);
+      s.dataset.pose = p;
+      Object.assign(s.style, { position: "absolute", left: 0, top: 0, display: p === "idle" ? "block" : "none" });
+      svgs[p] = s;
+    }
+    const bubble = (sym, cls) => {
+      const b = h("div", `m-emote m-emote-${cls}`, el, `<b>${sym}</b>`);
+      const bs = Math.max(56, cell * 4.2);
+      Object.assign(b.style, { left: (PIP_C0 + 13) * cell + "px", top: (top - 1) * cell - bs * 0.6 + "px", width: bs + "px", height: bs + "px", fontSize: bs * 0.56 + "px", opacity: 0 });
+      return b;
+    };
+    const bubbles = { "?": bubble("?", "think"), "!": bubble("!", "wow") };
+    // the drawn owl's own box inside the element: feet bottom, centre x
+    const footY = (bot + 1) * cell, midX = (PIP_C0 + 8) * cell;
+    let cur = "idle";
+    const api = {
+      el, cell, outfit, height: o.height || 240, footY, midX, W, H: Hh,
+      /** place: the owl's feet centre at (x, y) on the stage, scaled about the feet */
+      draw(t, st) {
+        const pose = st.pose || "idle";
+        if (pose !== cur) {
+          svgs[cur].style.display = "none";
+          svgs[pose].style.display = "block";
+          cur = pose;
+        }
+        el.dataset.pose = st.label || pose;
+        const sc = st.scale ?? 1;
+        el.style.translate = `${(st.x - midX).toFixed(1)}px ${(st.y - footY + (st.dy || 0)).toFixed(1)}px`;
+        body.style.transform = `rotate(${(st.rot || 0).toFixed(2)}deg) scale(${(sc * (st.sx || 1)).toFixed(4)}, ${(sc * (st.sy || 1)).toFixed(4)})`;
+        el.style.opacity = st.hidden ? 0 : 1;
+        const m = svgs[cur].querySelector(".pip-mouth");
+        if (m) m.style.opacity = st.talk ? 1 : 0;
+        bubbles["?"].style.opacity = st.bubble === "?" ? 1 : 0;
+        bubbles["!"].style.opacity = st.bubble === "!" ? 1 : 0;
+      },
+    };
+    return api;
+  }
+
+  /**
+   * The Pip director (§9.3): a deterministic state machine fed by the scene plan.
+   *   plan.stations: [{ t0, t1, x, y, look: -1|1, kind, lines: [{ s, e, names, numberAt, question, fresh, punch }] }]
+   *   plan.moves:    [{ t0, t1, from: {x,y}, to: {x,y}, lane: {y, scale} | null }]   (camera pans: Pip walks)
+   *   plan.outro:    { wave: t, exit: { t0, t1, x } } (wave, then walk off screen)
+   * States: walk (during a move; steps down into the front lane, walks, steps up), then at a station: idle (looks at
+   * the picture, blinks, breathes) with actions laid on top without overlap, in priority order: think on a question
+   * line (≤ 3 s), hold-sign / surprised on the emphasised number word, point at the picture when the line names it,
+   * one small hop on the first NEW line of the station, cheer on a punchline, sit-on-sign in a long quiet stretch.
+   * Returns the action list (for tests); draws every frame through a hook.
+   */
+  function pipDirector(actor, plan, o = {}) {
+    const walkFps = o.walkFps || 8;
+    const actions = [];
+    const free = (a, b) => !actions.some((x) => x.t0 < b && a < x.t1);
+    const add = (a) => (free(a.t0, a.t1) ? (actions.push(a), true) : false);
+    for (const st of plan.stations) {
+      const lines = st.lines || [];
+      for (const l of lines) if (l.question) add({ t0: l.s, t1: Math.min(l.e, l.s + (o.thinkMax || 3)), pose: "think", bubble: "?", kind: "think" });
+      lines.forEach((l, i) => {
+        if (l.numberAt == null) return;
+        const sign = (i + Math.round(st.t0)) % 2 === 0;
+        add({ t0: l.numberAt, t1: l.numberAt + 1.4, pose: sign ? "hold-sign" : "surprised", bubble: sign ? null : "!", kind: sign ? "hold-sign" : "surprised" });
+      });
+      for (const l of lines) if (l.names && st.look) add({ t0: l.s + 0.15, t1: l.s + 1.75, pose: st.look < 0 ? "point-l" : "point-r", kind: st.look < 0 ? "point-left" : "point-right" });
+      const nf = lines.find((l) => l.fresh);
+      if (nf) add({ t0: nf.s, t1: nf.s + 0.55, pose: "idle", hop: true, kind: "hop" });
+      for (const l of lines) if (l.punch) add({ t0: l.s + 0.2, t1: l.s + 1.4, pose: "cheer", hop: true, kind: "cheer" });
+      // a long quiet stretch: Pip sits on its little sign
+      const busy = actions.filter((a) => a.t0 < st.t1 && a.t1 > st.t0).sort((a, b) => a.t0 - b.t0);
+      let at = st.t0 + 0.6;
+      for (const a of [...busy, { t0: st.t1, t1: st.t1 }]) {
+        if (a.t0 - at >= (o.sitAfter || 7)) add({ t0: at + 2, t1: a.t0 - 0.6, pose: "sit", kind: "sit-on-sign" });
+        at = Math.max(at, a.t1);
+      }
+    }
+    if (plan.outro && plan.outro.wave != null) add({ t0: plan.outro.wave, t1: plan.outro.wave + 2, pose: "wave", kind: "wave" });
+    actions.sort((a, b) => a.t0 - b.t0);
+    const moves = [...(plan.moves || [])].sort((a, b) => a.t0 - b.t0);
+    if (plan.outro && plan.outro.exit) moves.push({ ...plan.outro.exit, exit: true });
+    const stations = [...plan.stations].sort((a, b) => a.t0 - b.t0);
+    const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+    function stateAt(t) {
+      for (const m of moves) {
+        if (t < m.t0 || t >= m.t1) continue;
+        const u = (t - m.t0) / (m.t1 - m.t0);
+        const fr = Math.floor((t - m.t0) * walkFps) % 4;
+        const pose = fr === 0 ? "walk1" : fr === 2 ? "walk3" : "idle";
+        const bobY = fr % 2 ? -actor.cell * 0.4 : 0;
+        const rot = fr === 0 ? -4 : fr === 2 ? 4 : 0;
+        if (m.exit) return { pose, label: "walk", x: m.from.x + (m.to.x - m.from.x) * u, y: m.from.y, dy: bobY, rot };
+        const lane = m.lane;
+        const k = lane ? 0.18 : 0;
+        let y = m.from.y, sc = 1;
+        let x;
+        if (lane && u < k) (y = m.from.y + (lane.y - m.from.y) * ease(u / k)), (sc = 1 + (lane.scale - 1) * ease(u / k)), (x = m.from.x);
+        else if (lane && u > 1 - k) (y = lane.y + (m.to.y - lane.y) * ease((u - 1 + k) / k)), (sc = lane.scale + (1 - lane.scale) * ease((u - 1 + k) / k)), (x = m.to.x);
+        else {
+          const v = lane ? (u - k) / (1 - 2 * k) : u;
+          x = m.from.x + (m.to.x - m.from.x) * ease(v);
+          if (lane) (y = lane.y), (sc = lane.scale);
+          else y = m.from.y + (m.to.y - m.from.y) * ease(v);
+        }
+        return { pose, label: "walk", x, y, dy: bobY, rot, scale: sc };
+      }
+      // after the exit move Pip is gone
+      const ex = moves.find((m) => m.exit);
+      if (ex && t >= ex.t1) return { pose: "idle", x: ex.to.x, y: ex.from.y, hidden: true };
+      let st = stations[0];
+      for (const s of stations) if (s.t0 - 0.001 <= t) st = s;
+      const base = { x: st.x, y: st.y };
+      const a = actions.find((q) => t >= q.t0 && t < q.t1);
+      const breathe = 1 - 0.012 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 2.6)); // breathes downward only: never taller than its box
+      if (a) {
+        const u = (t - a.t0) / (a.t1 - a.t0);
+        let pose = a.pose, dy = 0;
+        if (pose === "wave") pose = Math.floor((t - a.t0) / 0.3) % 2 ? "wave-b" : "wave-a";
+        let sy = breathe;
+        if (a.hop) {
+          // a hop that never leaves the pip zone: crouch, spring up as far as the zone allows (o.hopRoom px), land
+          const k = Math.min(1, u * (a.kind === "cheer" ? 2 : 1));
+          const room = Math.max(0, o.hopRoom ?? actor.cell * 2.2);
+          dy = -Math.sin(Math.min(1, Math.max(0, (k - 0.2) / 0.6)) * Math.PI) * room;
+          if (k < 0.2 || k > 0.8) sy = 1 - 0.1 * Math.sin(((k < 0.2 ? k : k - 0.8) / 0.2) * Math.PI);
+        }
+        return { ...base, pose, label: a.kind, dy, sy, bubble: a.bubble || null, talk: pose !== "surprised" && talking(t) && Math.sin(t * Math.PI * 2 * 5.2) > -0.15 };
+      }
+      const blink = t % 3.9 > 3.76 || (t % 11.3 > 11.05 && t % 11.3 < 11.17);
+      const pose = blink ? "blink" : st.look < 0 ? "look-l" : st.look > 0 ? "look-r" : "idle";
+      return { ...base, pose, label: "idle", sy: breathe, talk: !blink && talking(t) && Math.sin(t * Math.PI * 2 * 5.2) > -0.15 };
+    }
+    hook((t) => actor.draw(t, stateAt(t)));
+    return { actions, stateAt };
+  }
+
+  /* ================= Pip's kids director (kids plan §8) ================= *
+   * K.kidDirector(actor, plan): plan.spots [{t0, x, y, room}] = where Pip stands (feet centre) from t0 on, with `room`
+   * px of headroom inside its zone for hops; Pip WALKS (walk1/idle/walk3 cycle) from one spot to the next over
+   * plan.walk s. plan.beats [{t0, t1, act}] lay actions on top: listen, think, cheer, wave, dance, confused, point-l/r,
+   * surprised, laugh, imitate-<verb>. Imitations: flap/fly → wing beats; waddle/strut/walk/stomp → waddle; roar/toot
+   * and sound verbs (moo, quack…) → open beak + bob; swim → side wobble; gallop/trot/hop/jump/leap/kick → bounce;
+   * climb/swing → swing; chew/nibble/sniff/peck → nod; anything else → dance. Returns {stateAt} for tests.     */
+  const KID_SOUNDS = /^(moo|quack|cluck|baa|neigh|oink|maa|woof|meow|gobble|ribbit|hee-haw|ooh-ooh|purr|buzz|tweet|honk|beep|choo-choo|vroom)$/;
+  function imitateState(verb, u, t, room, cell) {
+    const ph = t * Math.PI * 2;
+    if (/^(flap|fly)$/.test(verb)) return { pose: Math.floor(t * 8) % 2 ? "flap-a" : "flap-b", dy: -Math.abs(Math.sin(ph * 2)) * Math.min(room, cell * 1.5), label: "imitate-" + verb };
+    if (/^(waddle|strut|walk|stomp)$/.test(verb)) {
+      const fr = Math.floor(t * 6) % 4;
+      return { pose: fr === 0 ? "walk1" : fr === 2 ? "walk3" : "idle", rot: fr === 0 ? -8 : fr === 2 ? 8 : 0, sy: verb === "stomp" && fr % 2 ? 0.94 : 1, label: "imitate-" + verb };
+    }
+    if (/^(roar|toot)$/.test(verb)) return { pose: "roar", dx: Math.sin(ph * 6) * cell * 0.35, label: "imitate-" + verb };
+    if (KID_SOUNDS.test(verb)) return { pose: "roar", dy: -Math.abs(Math.sin(ph * 1.5)) * Math.min(room, cell), sy: 1 - 0.03 * Math.abs(Math.sin(ph * 1.5)), label: "imitate-" + verb };
+    if (/^(swim)$/.test(verb)) return { pose: "flap-a", rot: Math.sin(ph * 1.2) * 12, dx: Math.sin(ph * 1.2) * cell * 0.6, label: "imitate-" + verb };
+    if (/^(gallop|trot|hop|jump|leap|kick)$/.test(verb)) {
+      const k = (t * (verb === "gallop" || verb === "trot" ? 2.6 : 1.8)) % 1;
+      const up = Math.sin(Math.min(1, Math.max(0, (k - 0.15) / 0.7)) * Math.PI);
+      return { pose: up > 0.2 ? "cheer" : "idle", dy: -up * room, sy: k < 0.15 ? 0.92 : 1, label: "imitate-" + verb };
+    }
+    if (/^(climb|swing)$/.test(verb)) return { pose: "cheer", rot: Math.sin(ph * 0.9) * 14, label: "imitate-" + verb };
+    if (/^(chew|nibble|sniff|peck|nod)$/.test(verb)) return { pose: "laugh", rot: Math.sin(ph * 2.4) * 6, label: "imitate-" + verb };
+    return { pose: Math.floor(t * 3) % 2 ? "cheer" : "laugh", rot: Math.sin(ph) * 8, label: "imitate-" + verb };
+  }
+  function kidDirector(actor, plan, o = {}) {
+    const spots = [...(plan.spots || [])].sort((a, b) => a.t0 - b.t0);
+    const beats = [...(plan.beats || [])].sort((a, b) => a.t0 - b.t0);
+    const walk = plan.walk || 0.9;
+    const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+    function stateAt(t) {
+      let i = 0;
+      for (let k = 0; k < spots.length; k++) if (spots[k].t0 <= t + 1e-6) i = k;
+      const sp = spots[i];
+      if (!sp) return { pose: "idle", x: -999, y: 0, hidden: true };
+      if (sp.hidden) return { pose: "idle", x: sp.x, y: sp.y, hidden: true };
+      const prev = spots[i - 1];
+      // walking in from the previous spot (or in from the edge on the first)
+      if (prev && !prev.hidden && t < sp.t0 + walk && (prev.x !== sp.x || prev.y !== sp.y)) {
+        const u = ease((t - sp.t0) / walk);
+        const fr = Math.floor((t - sp.t0) * 8) % 4;
+        return { pose: fr === 0 ? "walk1" : fr === 2 ? "walk3" : "idle", label: "walk", x: prev.x + (sp.x - prev.x) * u, y: prev.y + (sp.y - prev.y) * u, dy: fr % 2 ? -actor.cell * 0.4 : 0, rot: fr === 0 ? -4 : fr === 2 ? 4 : 0, talk: false };
+      }
+      const room = Math.max(0, sp.room ?? 0);
+      const base = { x: sp.x, y: sp.y };
+      const talk = talking(t) && Math.sin(t * Math.PI * 2 * 5.2) > -0.15;
+      const b = beats.find((q) => t >= q.t0 && t < q.t1);
+      const breathe = 1 - 0.012 * (0.5 + 0.5 * Math.sin((t * Math.PI * 2) / 2.6));
+      if (b) {
+        const u = (t - b.t0) / Math.max(0.01, b.t1 - b.t0);
+        const a = b.act;
+        let st;
+        if (a.startsWith("imitate-")) st = imitateState(a.slice(8), u, t - b.t0, room, actor.cell);
+        else if (a === "wave") st = { pose: Math.floor((t - b.t0) / 0.3) % 2 ? "wave-b" : "wave-a", label: "wave" };
+        else if (a === "dance") st = { pose: Math.floor((t - b.t0) * 2.5) % 2 ? "cheer" : "wave-a", rot: Math.sin((t - b.t0) * Math.PI * 2.5) * 9, dy: -Math.abs(Math.sin((t - b.t0) * Math.PI * 2.5)) * Math.min(room, actor.cell * 1.5), label: "dance" };
+        else if (a === "cheer") {
+          const up = Math.sin(Math.min(1, u * 2) * Math.PI);
+          st = { pose: "cheer", dy: -Math.max(0, up) * room, label: "cheer" };
+        } else if (a === "confused") st = { pose: "confused", rot: -9 * Math.min(1, u * 4), bubble: "?", label: "confused" };
+        else if (a === "think") st = { pose: "think", bubble: "?", label: "think" };
+        else if (a === "listen") st = { pose: "listen", rot: 5 * Math.min(1, u * 4), label: "listen" };
+        else if (a === "surprised") st = { pose: "surprised", bubble: "!", label: "surprised" };
+        else st = { pose: a, label: a };
+        return { ...base, sy: breathe, ...st, x: base.x + (st.dx || 0), talk: talk && st.pose !== "roar" && st.pose !== "laugh" && st.pose !== "surprised" };
+      }
+      const blink = t % 3.9 > 3.76;
+      return { ...base, pose: blink ? "blink" : sp.look < 0 ? "look-l" : sp.look > 0 ? "look-r" : "idle", label: "idle", sy: breathe, talk: !blink && talk };
+    }
+    hook((t) => actor.draw(t, stateAt(t)));
+    return { stateAt, spots, beats };
+  }
+
+  /* kids plan §8 (2026-12-20): the pup side character was deleted. Pip is the only character. */
   /* ================= mascot director: the host is always alive and reacts to the story =================
    * Runs in finalize(), after the template scheduled its own choreography, and only fills the gaps:
    *   section starts  → morph into the section's symbol (news, chart, person, star, bolt, eye…) and back
@@ -1287,21 +2177,18 @@
         const img = image(heroSlot, hero, "hero-img");
         const cap = h("div", "hero-cap", hero);
         const src = h("div", "src", cap);
-        mono(v.lead.source, src);
-        h("div", "", src, `${esc(v.lead.source)} <span>· ${esc(v.lead.ago)}</span>`);
+        h("div", "", src, `<span>${esc(v.lead.ago)}</span>`);
         items.lead = { el: hero, rels: [], img };
       }
       const lead = panel(vis, hero ? "related" : "lead");
       if (!hero) {
         const src = h("div", "src", lead);
-        mono(v.lead.source, src);
-        h("div", "", src, `${esc(v.lead.source)} <span>· ${esc(v.lead.ago)}</span>`);
+        h("div", "", src, `<span>${esc(v.lead.ago)}</span>`);
         h("div", "lead-title", lead, esc(v.lead.title));
-      } else h("h6", "", lead, tr("Also reporting"));
+      } else h("h6", "", lead, tr("Also in the news"));
       const rels = v.related.slice(0, hero ? 2 : 3).map((r) => {
         const row = h("div", "rel", lead);
-        mono(r.source, row);
-        h("div", "", row, `${esc(r.title)}<div class="rel-m">${esc(r.source)} · ${esc(r.ago)}</div>`);
+        h("div", "", row, `${esc(r.title)}<div class="rel-m">${esc(r.ago)}</div>`);
         return row;
       });
       if (hero) items.lead.rels = rels;
@@ -1441,7 +2328,7 @@
         const tone = dv.tone === "pressure" ? ["down", "down", "Pressure"] : dv.tone === "support" ? ["up", "up", "Support"] : ["flat", "flat", "Unclear"];
         const tp = h("span", `pill tone ${tone[0]}`, top, `${icon(tone[1])}${tr(tone[2])}`);
         h("b", "", body, esc(dv.title));
-        h("span", "m", body, `${esc(dv.source)} · ${esc(dv.ago)} · ${dv.outlets} ${tr(dv.outlets === 1 ? "outlet" : "outlets")}`);
+        h("span", "m", body, `${esc(dv.ago)} · ${dv.outlets} ${tr(dv.outlets === 1 ? "outlet" : "outlets")}`);
         if (th) c.classList.add("has-img");
         items[`driver-${k}`] = { el: c, tone: tp, img: th };
       });
@@ -1495,7 +2382,7 @@
         if (im) c.classList.add("has-img");
         const body = h("div", "pic-body", c);
         h("b", "", body, esc(it.title));
-        h("span", "", body, `${esc(it.source)} · ${esc(it.ago)}`);
+        h("span", "", body, `${esc(it.ago)}`);
         items[`pic-${k}`] = { el: c, img: im };
       });
     } else if (s.kind === "twist") {
@@ -1693,7 +2580,7 @@
     const t0 = blk.start;
     const t1 = blk.end;
     const el = h("div", "hook", stage);
-    const bgImg = image("story", el, "hk-img", { credit: true });
+    const bgImg = image(anySlot("story"), el, "hk-img");
     if (bgImg) kenBurns(bgImg, t0, t1 - t0 + 0.6, { from: 1.25, to: 1.05, dx: 2, dy: 1 });
     h("div", "hk-shade", el);
     const grid = h("div", "hk-grid", el);
@@ -1746,7 +2633,7 @@
       anim(el, [{ translate: "0 0" }, { translate: "14px -8px" }, { translate: "-10px 6px" }, { translate: "0 0" }], l2.start + 0.18, 0.26, { ease: "linear" });
       cue(l2.start - 0.1, "boom", 1);
       anim(small, [{ opacity: 0, translate: "0 16px" }, { opacity: 1, translate: "0 0" }], l2.start + 0.3, 0.35);
-      if (bgImg) anim(bgImg.el, [{ filter: "saturate(1) brightness(1)" }, { filter: "saturate(0.2) brightness(0.6)" }], l2.start - 0.1, 0.4, { fill: "forwards" });
+      // (the picture is no longer darkened under the number: the number sits on its own panel beside it)
       caption(sub, l2, l2.start - 0.15, lines[2] ? lines[2].start - 0.25 : null, "hk-ln");
       const l3s = lines[2] ? lines[2].start - 0.25 : t1;
       anim(box, [{ opacity: 1, scale: 1, translate: "0 0" }, { opacity: 0, scale: 0.6, translate: "0 -260px" }], l3s, 0.35, { ease: "in", fill: "forwards" });
@@ -1809,8 +2696,12 @@
   function fit(el, o = {}) {
     const maxH = o.maxH ?? el.clientHeight;
     const maxW = o.maxW ?? el.clientWidth;
-    let lo = o.min ?? 12;
-    let hi = o.max ?? parseFloat(getComputedStyle(el).fontSize);
+    // never below the format's font floor (42 px in 9:16, 36 px in 16:9), whatever the caller asked: the text then
+    // wraps or the caller's box grows; o.scale = the element's own scale (a scaled-down wrapper) so the rendered
+    // size, not the CSS size, meets the floor
+    const floor = o.floor === false ? 0 : FONT_FLOOR / (o.scale || 1);
+    let lo = Math.max(o.min ?? 12, floor);
+    let hi = Math.max(o.max ?? parseFloat(getComputedStyle(el).fontSize), lo);
     const ok = () => el.scrollHeight <= maxH + 1 && el.scrollWidth <= maxW + 1;
     el.style.fontSize = hi + "px";
     if (ok()) return hi;
@@ -1822,7 +2713,7 @@
     }
     el.style.fontSize = lo.toFixed(1) + "px";
     // the search can land a hair too big when line wrapping jumps; step down until it truly fits
-    while (!ok() && lo > (o.min ?? 12)) {
+    while (!ok() && lo > Math.max(o.min ?? 12, floor)) {
       lo -= 0.5;
       el.style.fontSize = lo.toFixed(1) + "px";
     }
@@ -2134,9 +3025,11 @@
   /* ================= finish ================= */
   async function ready() {
     // load every face up front so measurements never use a fallback font
-    const fams = ["Display", "Text", "Serif", "Clash", "Satoshi", "Mono", "Deva", "DevaSerif"];
+    const fams = FONT_FACES;
     await Promise.all(fams.flatMap((f) => ["400", "500", "600", "700"].map((w) => document.fonts.load(`${w} 40px "${f}"`, "Aa१").catch(() => null))));
     await document.fonts.ready;
+    // news plan §6.1: every self-hosted face is checked before the first frame is captured (the layout check reads it)
+    window.__fonts = fontsCheck();
     await Promise.all(
       Object.values(IMG).map(
         (im) =>
@@ -2149,7 +3042,39 @@
     );
     await E.frame();
   }
+  /** The font floor for text a theme sized in CSS (labels, chips, kickers): every element with its own text whose
+   *  rendered size (CSS size × the static scale of it and its ancestors) is under the format's floor is raised to
+   *  it. Runs once after layout; animation transforms are not counted (a pop-in from scale 0 is not small text).
+   *  Elements marked .qa-skip / [data-font-floor="off"] and the mascot are left alone. */
+  function fontFloor(rootEl = document.getElementById("stage")) {
+    if (!FONT_FLOOR || !rootEl) return 0;
+    let n = 0;
+    const staticScale = (el) => {
+      let k = 1;
+      for (let e = el; e && e !== rootEl; e = e.parentElement) {
+        const sc = parseFloat(e.style.scale);
+        if (sc > 0 && sc < 1) k *= sc;
+        const m = /scale\(([\d.]+)/.exec(e.style.transform || "");
+        if (m && +m[1] > 0 && +m[1] < 1) k *= +m[1];
+      }
+      return k;
+    };
+    for (const el of rootEl.querySelectorAll("*")) {
+      if (el.closest("svg, .mascot, .cursor, .qa-skip, [data-font-floor=off]")) continue;
+      let own = false;
+      for (const c of el.childNodes) if (c.nodeType === 3 && c.textContent.trim()) own = true;
+      if (!own) continue;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      const k = staticScale(el);
+      if (fs * k < FONT_FLOOR - 0.5) {
+        el.style.fontSize = (FONT_FLOOR / k).toFixed(1) + "px";
+        n++;
+      }
+    }
+    return n;
+  }
   function finalize() {
+    window.__fontFloorRaised = fontFloor();
     mascotDirector(HOSTS[0]);
     settleImages();
     window.__ready = true;
@@ -2195,13 +3120,87 @@
     };
   }
 
+  /**
+   * Fanpulse teams + FAN PULSE meter, shared by the fanpulse 16:9 theme and its 9:16 skin (themes/vertical).
+   * Teams come from "A vs B" in the topic, else Fans vs Critics. meterAt(t) is -0.85..0.85 (< 0 → team A's side),
+   * swinging toward the team each spoken line names (keyword match), a small seeded drift otherwise. No numbers.
+   * o.tr translates "Fans"/"Critics"; o.lineText(line) gives a line's plain text (default: the brief line's text).
+   */
+  function fanPulse(o = {}) {
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const plain = (s) => String(s ?? "").replace(/\*\*/g, "").replace(/~/g, "");
+    const HI_FP = { Fans: "फैंस", Critics: "क्रिटिक्स" };
+    const trf = o.tr || ((s) => (B.lang === "hi" && HI_FP[s] ? HI_FP[s] : tr(s)));
+    let lineText = o.lineText;
+    if (!lineText) {
+      const BL = {};
+      (function walk(x) {
+        if (!x || typeof x !== "object") return;
+        if (Array.isArray(x)) return x.forEach(walk);
+        if (typeof x.id === "string" && typeof x.text === "string" && !BL[x.id]) BL[x.id] = x;
+        Object.values(x).forEach(walk);
+      })(B);
+      lineText = (l) => plain(BL[l.id]?.text ?? l.tokens.map((t) => t.w).join(" ")).replace(/,(?=\d)/g, "");
+    }
+    const vsm = String(B.topic || "").split(/\s+(?:vs\.?|versus|v\.?)\s+/i);
+    const isVs = vsm.length === 2;
+    const TEAMS = isVs ? vsm.map((x) => plain(x).trim()) : [trf("Fans"), trf("Critics")];
+    const STOP = /^(the|part|three|two|one|and|of|a|an|vs|movie|film|series)$/i;
+    const keyWords = (name) => name.toLowerCase().split(/[^a-z0-9\u0900-\u097f]+/).filter((w) => w.length >= 4 && !STOP.test(w));
+    const KW = isVs ? TEAMS.map(keyWords) : [["fans", "fan", "audience", "audiences", "viewers", "love", "loved", "cheer", "hype", "popcornmeter"], ["critics", "critic", "review", "reviews", "reviewers", "rotten", "metacritic", "tomatometer"]];
+    /** a short name for a small chip: "Dune: Part Three" → "Dune 3", "Avengers: Doomsday" → "Doomsday" */
+    const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, i: 1, ii: 2, iii: 3, iv: 4, v: 5 };
+    const short = (name) => {
+      const s = String(name).trim();
+      if (s.length <= 12) return s;
+      const m = s.match(/^(.+?)\s*[:\-–—]\s*(.+)$/);
+      if (m) {
+        const pt = m[2].match(/^part\s+([a-z]+|\d+)\b/i);
+        if (pt) return `${m[1].trim()} ${NUM[pt[1].toLowerCase()] ?? pt[1]}`;
+        return m[2].trim();
+      }
+      return s;
+    };
+    const MK = [[0, 0]];
+    function swing(l) {
+      const txt = lineText(l).toLowerCase();
+      const n = KW.map((ws) => ws.reduce((s, w) => s + (txt.split(w).length - 1), 0));
+      const prev = MK[MK.length - 1][1];
+      let tgt = prev * 0.55 + (vr("sw" + l.id) - 0.5) * 0.3;
+      if (n[0] > n[1]) tgt = -0.35 - 0.3 * vr("a" + l.id);
+      else if (n[1] > n[0]) tgt = 0.35 + 0.3 * vr("b" + l.id);
+      const k = l.tokens.find((x) => KW.some((ws) => ws.some((w) => x.w.toLowerCase().includes(w))));
+      MK.push([k ? k.s : l.start + 0.2, clamp(tgt, -0.85, 0.85)]);
+    }
+    Object.values(LINES)
+      .filter((l) => l && l.tokens && l.tokens.length)
+      .sort((x, y) => x.start - y.start)
+      .forEach(swing);
+    const meterAt = (t) => {
+      let v = 0;
+      for (let i = 0; i < MK.length; i++) {
+        const [ta, va] = MK[i];
+        if (t < ta) break;
+        const prev = i ? MK[i - 1][1] : 0;
+        const p = clamp((t - ta) / 0.7, 0, 1);
+        const e = 1 - Math.pow(1 - p, 3);
+        v = prev + (va - prev) * e + Math.sin((t - ta) * 7) * 0.025 * (1 - p);
+      }
+      return v;
+    };
+    return { TEAMS, SHORT: TEAMS.map(short), KW, isVs, meterAt, marks: MK };
+  }
+
   window.K = {
+    fanPulse,
     D, B, TL, blocks, LINES, T, total, IMG, ACCENT, ACCENT_INK, LANG, tr, FORMAT, VERTICAL, W, H, cta, ctaBursts,
     S, vr, pick, mx, transition, ease, titleCase, layout, place, frame,
     $, $$, h, esc, icon, ICON, KIND_ICON, KIND_SHAPE, KIND_REACT, CAT_ICON, PALETTE, hash, initials, mono, soft, fmtMoney, fmtPct,
     tokens, streamWords, letters, image, imageAR, anySlot, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
     photoScreen, versusScreen, PS_EFFECTS, GENRE, stretchFx,
-    camera, cursor, mascot, mascotDirector, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
+    zones, freeRects, mascotSpot, fontFloor, FONT_FLOOR,
+    recipe, recipes: recipeNames, textSize, zoneBox, fitText, revealLine, revealWords, fontsCheck,
+    camera, cursor, mascot, mascotDirector, pipActor, pipDirector, kidDirector, PIP_POSES, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
   };
 })();

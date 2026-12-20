@@ -229,7 +229,7 @@
         const mw = wide || VERT ? VW : VW * 0.58;
         const mh = VERT ? VH - 140 : wide ? VH * 0.6 : VH - 20;
         hero = print(vis, heroSlot, mw, mh, { pad: 16, padB: 60, credit: true, cls: "ds-hero" });
-        h("div", "ds-print-cap", hero.el, `${esc(lead.source || "")} · ${esc(lead.ago || "")}`);
+        h("div", "ds-print-cap", hero.el, `${esc(lead.ago || "")}`);
         tape(hero.el, "tl");
         tape(hero.el, "tr");
         hero.el.style.left = (wide || VERT ? (VW - hero.w) / 2 : 0) + "px";
@@ -530,7 +530,7 @@
           el.style.cssText = `left:20px;top:${pileH * 0.25}px;width:${pileW - 40}px;height:${pileH * 0.5}px`;
         }
         el.style.zIndex = k + 1;
-        const cap = h("div", "ds-pilecap-i", capBox, `<span>${String(k + 1).padStart(2, "0")}</span><b>${esc(it.title)}</b><i>${esc(it.source)} · ${esc(it.ago)}</i>`);
+        const cap = h("div", "ds-pilecap-i", capBox, `<span>${String(k + 1).padStart(2, "0")}</span><b>${esc(it.title)}</b><i>${esc(it.ago)}</i>`);
         K.clampLines(cap.querySelector("b"), VERT ? 2 : 4);
         hid(el);
         hid(cap);

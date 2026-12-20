@@ -439,7 +439,7 @@
         tile.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`;
         const p = pic(it.slot, tile, "so-pic", c.w, c.h, { credit: false, label: it.source });
         h("div", "so-tile-n", tile, String(j + 1));
-        const tag = h("div", "so-tile-tag", tile, `<b>${esc(it.source)}</b> · ${esc(it.ago)}`);
+        const tag = h("div", "so-tile-tag", tile, `${esc(it.ago)}`);
         items[`pic-${j}`] = {
           hl: hl(tile),
           reveal(t) {
@@ -468,7 +468,7 @@
         const pill = h("span", `so-tone ${tone[0]}`, top, `${icon(tone[0] === "flat" ? "flat" : tone[0])}${esc(tr(tone[1]))}`);
         const tt = h("div", "so-post-t", body, esc(d.title));
         K.clampLines(tt, V ? 2 : chh > 200 ? 3 : 2);
-        h("div", "so-post-m", body, `${esc(d.source)} · ${esc(d.ago)} · ${d.outlets} ${esc(tr(d.outlets === 1 ? "outlet" : "outlets"))}`);
+        h("div", "so-post-m", body, `${esc(d.ago)} · ${d.outlets} ${esc(tr(d.outlets === 1 ? "outlet" : "outlets"))}`);
         items[`driver-${j}`] = {
           hl: hl(c),
           reveal(t) {

@@ -147,6 +147,20 @@ play, ←/→ = seek) to check voice + visuals together first.
 
 Re-renders are quick: unchanged voice paragraphs are reused from `<edition>/voice/cache.json`.
 
+## Where the files are (news plan §13, 2026-12-20)
+
+The run folder `~/Videos/<run>/` holds only what the owner uses: `index.md` (script notes, images table, `## QA`),
+`video/<en-long|en-short|hi-long|hi-short>.mp4`, `images/` (pictures actually used), `youtube/<kit>.md` (the upload
+kits, Markdown) and `thumbnails/<en|hi>-<a|b|c>.jpg`, plus the inputs you or the agents wrote there (`script.md`,
+`facts.json`, …), which the engine never moves. Everything else (briefs, edition folders, voice, timelines, `qa/`,
+`upload/*.json`, `status.json`, `run-state.json`) lives in the **work dir** `~/.cache/dailybrief/<run>/`. Every
+command still takes the run folder (`status`, `resume`, `package`, `qa`, `check-layout`, `check-shots`, `thumbs`,
+`check-script`): it opens the work dir, copies in anything newer from the run folder (old runs migrate on first use)
+and writes the five outputs back at the end. The file names below are inside the work dir.
+`node bin/video-maker tidy ~/Videos/<run>` lists an old run's engine files; `--yes` moves them to the work dir.
+`node bin/video-maker check-script ~/Videos/<run>` runs the story checks (KNOWN ≤ 20 %, first NEW by 0:08 / 0:03,
+chapters count up, Short ≤ 59 s); a FAIL means fix the script before rendering.
+
 ## 5. Watch these files
 
 | file | what to do |
@@ -159,7 +173,10 @@ Re-renders are quick: unchanged voice paragraphs are reused from `<edition>/voic
 
 Stop when `status.json.state == "done"` and `needs.json` has no `required` items.
 
-## 6. Upload kit (per edition folder: `en/`, `en-short/`, `en-reel/`, `hi/`, `hi-short/`, `hi-reel/`)
+## 6. Upload kit
+
+The owner copies from `~/Videos/<run>/youtube/<en-long|en-short|hi-long|hi-short>.md` (written by `package`; the
+JSON kits stay in the work dir). The older per-edition files below are in the work dir's edition folders.
 
 - Long: `video.mp4`, title from `titles.txt` (A default; B/C for A/B tests), thumbnails `thumbnail.jpg`, `-b`, `-c`,
   `description.txt` (keep the credits), `tags.txt`, pin the `pinnedComment` from `youtube.json`.

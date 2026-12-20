@@ -13,7 +13,7 @@ export const CATEGORIES: Category[] = ["movie", "stock", "company", "person"];
 
 /** Templates built for each category (the picker rotates through them). */
 export const CATEGORY_TEMPLATES: Record<string, string[]> = {
-  movie: ["premiere", "streamer", "comic", "marquee", "trailer", "cover", "keynote"],
+  movie: ["premiere", "streamer", "comic", "marquee", "trailer", "fanpulse", "firstday", "cover", "keynote"],
   stock: ["broadcast", "trader", "arena"],
   company: ["dossier", "expo"],
   person: ["cover", "social"],
@@ -115,6 +115,8 @@ export function restyle(b: Brief, seedText: string): void {
   const cat = b.theme?.category || "general";
   const name = b.vars?.name || b.topic;
   b.style = makeStyle(seedText, b.theme?.accent || "#2258e5");
+  // kids: the episode order is the lesson (letter → words → story; items as planned) and the labels are its own
+  if (b.kids) return;
   const r = (k: string) => (b.style!.seed >>> (k.length % 13)) + k.length;
   for (const s of b.sections) {
     const pool = LABELS[s.kind];

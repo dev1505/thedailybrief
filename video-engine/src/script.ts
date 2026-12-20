@@ -1,3 +1,4 @@
+import { isSentenceMark, markOf } from "./gapplan.js";
 import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
@@ -49,6 +50,14 @@ export interface SceneImage {
   /** exact Wikimedia Commons file names (credit and licence are read from Commons) */
   files?: string[];
   prefer?: "wide" | "tall";
+  /** a file from the owner's picture folder (~/Videos/_owner-pictures/<story>/): always wins, tier owner-supplied */
+  owner?: string;
+  /** poster | promo | hero | person | place | scene (news plan §7/§8) */
+  role?: string;
+  /** who is in the picture (pageviews ranking, A→B→A check) */
+  person?: string;
+  /** rights holder of an official promo/poster picture ("BCCI", "Marvel Studios") */
+  credit?: string;
 }
 export interface ScriptDoc {
   meta: Record<string, string>;
@@ -60,11 +69,12 @@ export interface ScriptDoc {
 const KINDS = ["story", "trends", "market", "drivers", "watch", "coverage", "profile", "people", "numbers", "gallery", "twist"];
 // each genre's templates in order of preference; a script without "template:" gets the first one its last few videos did not use
 const GENRE_TEMPLATES: Record<string, string[]> = {
-  movie: ["trailer", "streamer", "comic", "cover", "premiere", "marquee", "keynote"],
+  movie: ["trailer", "fanpulse", "streamer", "comic", "cover", "premiere", "marquee", "keynote"],
   series: ["binge", "streamer", "trailer", "cover"],
-  comparison: ["faceoff", "comic", "trailer", "cover"],
+  comparison: ["faceoff", "fanpulse", "comic", "trailer", "cover"],
+  bollywood: ["firstday", "fanpulse", "faceoff", "trailer", "comic"],
 };
-const GENRE_ALIAS: Record<string, string> = { film: "movie", "web series": "series", show: "series", versus: "comparison", vs: "comparison" };
+const GENRE_ALIAS: Record<string, string> = { film: "movie", "web series": "series", show: "series", versus: "comparison", vs: "comparison", desi: "bollywood", "hindi film": "bollywood", "box office clash": "bollywood" };
 const emptyPart = (): Part => ({ hook: [], intro: [], workspace: [], prep: [], board: [], sections: [], recap: [], outro: [], facts: [] });
 
 /* ---------------- parsing ---------------- */
@@ -154,6 +164,10 @@ function parseScript(src: string): ScriptDoc {
         else if ((mm = p.match(/^(?:q|query|search)\s*:\s*(.+)$/i))) im.query = mm[1];
         else if ((mm = p.match(/^must\s*:\s*(.+)$/i))) im.must = mm[1].split(",").map((x) => x.trim()).filter(Boolean);
         else if ((mm = p.match(/^(?:file|commons)\s*:\s*(?:File:)?(.+)$/i))) (im.files ||= []).push(decodeURIComponent(mm[1].trim()).replace(/_/g, " "));
+        else if ((mm = p.match(/^owner\s*:\s*(.+)$/i))) im.owner = mm[1].trim();
+        else if ((mm = p.match(/^role\s*:\s*(.+)$/i))) im.role = mm[1].trim().toLowerCase();
+        else if ((mm = p.match(/^person\s*:\s*(.+)$/i))) im.person = mm[1].trim();
+        else if ((mm = p.match(/^(?:credit|rights)\s*:\s*(.+)$/i))) im.credit = mm[1].trim().replace(/^©\s*/, "");
         else if (/^(wide|tall)$/i.test(p)) im.prefer = p.toLowerCase() as "wide" | "tall";
         else im.query = im.query || p;
       }
@@ -232,7 +246,32 @@ function stretchDisplay(text: string): string {
 
 /* ---------------- building the briefs ---------------- */
 
-function toLine(id: string, s: SLine, slotOf: (n: string) => string): Line & { pause?: number; stretch?: string[]; vs?: string[] } {
+/** A lone `~` between two sentences asks for a quick pickup (60–90 ms) instead of the full pause: at the start of a
+ *  line it joins the line before, at the end the line after, between sentences the sentence before it (ordinal k =
+ *  the k-th sentence end of the line). Removed from the text. */
+export function pickupMarks(text: string): { text: string; pickups: number[]; start: boolean; end: boolean } {
+  const ws = text.split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  const pickups: number[] = [];
+  let start = false;
+  let end = false;
+  let sent = 0;
+  ws.forEach((w, i) => {
+    if (w === "~") {
+      if (!out.length) start = true;
+      else if (i === ws.length - 1) end = true;
+      else if (isSentenceMark(markOf(out[out.length - 1].replace(/\*\*/g, ""), ws[i + 1]))) pickups.push(sent - 1);
+      return;
+    }
+    out.push(w);
+    if (isSentenceMark(markOf(w.replace(/\*\*/g, ""), ws[i + 1] || ""))) sent++;
+  });
+  return { text: out.join(" "), pickups, start, end };
+}
+
+function toLine(id: string, s0: SLine, slotOf: (n: string) => string): Line & { pause?: number; stretch?: string[]; vs?: string[] } {
+  const pk = pickupMarks(s0.text);
+  const s: SLine = { ...s0, text: pk.text, say: s0.say ? pickupMarks(s0.say).text : s0.say };
   const stretched = [...s.text.matchAll(/~([^~\s]+)~/g)].map((m) => m[1]);
   const text = stretchDisplay(s.text);
   const out: Line & { pause?: number; stretch?: string[]; vs?: string[] } = { id, text };
@@ -244,6 +283,9 @@ function toLine(id: string, s: SLine, slotOf: (n: string) => string): Line & { p
   if (s.vs?.length) out.vs = s.vs;
   if (s.pause) out.pause = s.pause;
   if (stretched.length) out.stretch = stretched;
+  if (pk.pickups.length) (out as any).pickups = pk.pickups;
+  if (pk.start) (out as any).pickupStart = true;
+  if (pk.end) (out as any).pickupEnd = true;
   return out;
 }
 
@@ -318,7 +360,9 @@ export function scriptTemplate(meta: Record<string, string>, recent: string[] = 
   if (meta.template) return meta.template;
   const g = (meta.genre || "").toLowerCase();
   const pool = GENRE_TEMPLATES[GENRE_ALIAS[g] || g];
-  if (!pool) return undefined;
+  // news genres without a pool of their own (sports, business, tech, public, general…) get Pip's Street, whose
+  // look is re-rolled per video (src/streettheme.ts) — never the same premiere template every time
+  if (!pool) return "street";
   return pool.find((t) => !recent.includes(t)) || pool[0];
 }
 
@@ -334,7 +378,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
   if (m.topic) b.topic = m.topic;
   b.vars = { ...(b.vars || ({} as Brief["vars"])), name: m.name || m.topic || b.vars?.name || b.topic };
   const tpl = scriptTemplate(m);
-  b.theme = { ...(b.theme || ({} as Brief["theme"])), template: tpl || b.theme?.template || "premiere", accent, accentInk: m.accent_ink || b.theme?.accentInk || accent, category: m.category || (m.genre ? "movie" : b.theme?.category || "general") };
+  b.theme = { ...(b.theme || ({} as Brief["theme"])), template: tpl || b.theme?.template || "street", accent, accentInk: m.accent_ink || b.theme?.accentInk || accent, category: m.category || (m.genre ? "movie" : b.theme?.category || "general") };
   if (m.prompt) b.prompt = m.prompt.slice(0, 88);
   const titles = which === "short" ? [m.short_title, m.short_title_b, m.short_title_c] : [m.title, m.title_b, m.title_c];
   if (titles[0]) b.title = titles[0];
@@ -365,7 +409,9 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
   b.engage = { question: q, impact: b.engage?.impact || "", twist: b.engage?.twist || "" };
   const desc = which === "short" ? m.short_description : m.description;
   if (desc) b.description = desc.replace(/\\n/g, "\n");
-  else if (doc.meta.sources) b.description = `${b.title}\n\nSources: ${doc.meta.sources}`;
+  // no news sources in the description (owner's rule): sources: stays in the brief for the record, never in the text
+  else if (doc.meta.sources) b.description = b.title;
+  if (m.hero) b.hero = m.hero.trim();
   if (m.sources) b.sources = m.sources.split(",").map((x) => x.trim()).filter(Boolean);
   if (m.tags) b.tags = m.tags.split(",").map((x) => x.trim()).filter(Boolean);
   if (m.host) b.host = m.host;
@@ -383,7 +429,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
 function sceneSlots(doc: ScriptDoc): Record<string, ImageSlot> {
   const out: Record<string, ImageSlot> = {};
   for (const im of doc.images) {
-    out[im.n] = { label: `Scene ${im.n}: ${im.desc}`, queries: [im.query || im.desc], ...(im.must ? { must: im.must } : {}), ...(im.files ? { files: im.files } : {}), ...(im.prefer ? { prefer: im.prefer } : {}) };
+    out[im.n] = { label: `Scene ${im.n}: ${im.desc}`, queries: [im.query || im.desc], ...(im.must ? { must: im.must } : {}), ...(im.files ? { files: im.files } : {}), ...(im.prefer ? { prefer: im.prefer } : {}), ...(im.owner ? { owner: im.owner } : {}), ...(im.role ? { role: im.role } : {}), ...(im.person ? { person: im.person } : {}), ...(im.credit ? { credit: im.credit } : {}) };
   }
   return out;
 }

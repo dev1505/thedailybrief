@@ -1,0 +1,14 @@
+{
+  "genre": "movie",
+  "about": "Movie fan reactions as a live match broadcast: two team colours (one per film, or fans vs critics), a scoreboard with a swinging FAN PULSE tug-of-war meter, a jumbotron with player cards, score dials, headline post cards and reaction streams, ROUND cards per section and a VERDICT end card. The host commentates from its booth in a team cap.",
+  "labels": {},
+  "mascot": {
+    "acc": "cap",
+    "accColors": {
+      "R": ["#ff3d5a", "#ff5a73"],
+      "D": ["#21b8e0", "#21d4fd"],
+      "W": ["#f4f2ec", "#ffffff"]
+    }
+  },
+  "frame": null
+}

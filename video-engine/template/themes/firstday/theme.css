@@ -1,0 +1,92 @@
+/* Firstday ("first day first show", Bollywood box-office skin over premiere): a desi single-screen cinema on release
+   day. Hand-painted poster colours (hot pink, saffron, turquoise, gold) on deep plum; a chalk HOUSEFULL board instead
+   of a marquee, a marigold-and-mango-leaf toran instead of a valance, a turquoise 70mm proscenium with painted gold
+   dots, a row of paper ticket stubs instead of seats, and a confetti burst instead of the white flash. */
+:root:root:root { /* beats the per-video html.bg-N velvet so the genre keeps its own colours */
+  --v0: #3a0626; --v1: #6b0a45; --v2: #b3156e; --v3: #e0248a; --v4: #9c1060; --v5: #4a0732; --v6: #7d0c52; --v7: #a8146a; --b1: #2a0a3a; --b2: #12041c;
+  --bg: #0e0414; --ink: #fff6e8; --ink-2: #ffe6c7; --muted: #e0b9c9; --faint: #b98ea3;
+  --line: rgba(255, 176, 32, 0.28); --line-2: rgba(255, 176, 32, 0.45); --card: #1d0824; --soft: #2a0d33;
+  --gold: #ffc23a; --gold-2: #ff9f1c; --gold-3: #fff1c9; --crimson: #e0248a; --crimson-2: #8a0c55; --velvet: #4a0732;
+  --mark: rgba(255, 61, 154, 0.32); --accent-ink: #ffc23a;
+  --fd-pink: #ff3d9a; --fd-saffron: #ff9f1c; --fd-turq: #17c3b2; --fd-gold: #ffc23a; --fd-chalk: #2c3b33;
+  --vs-a: #17c3b2; --vs-b: #ff3d9a;
+}
+#stage { background: #0a0310; }
+.pr-leak.l0 { background: radial-gradient(circle, #ff3d9a, transparent 68%); }
+.pr-leak.l1 { background: radial-gradient(circle, #17c3b2, transparent 68%); }
+.pr-leak.l2 { background: radial-gradient(circle, #ff9f1c, transparent 70%); }
+.pr-beam { background: linear-gradient(0deg, rgba(255, 214, 140, 0.34), rgba(255, 190, 90, 0.08) 60%, transparent 92%); }
+
+/* ---------- the set: a single-screen hall on release day, not a red-carpet theatre ---------- */
+/* painted sunburst behind everything, like the top of a hand-painted film hoarding */
+.pr-bg { background:
+  repeating-conic-gradient(from 0deg at 50% 46%, rgba(255, 159, 28, 0.08) 0deg 6deg, transparent 6deg 15deg),
+  radial-gradient(ellipse 70% 55% at 50% 42%, #5a0d4a 0%, #2a0a3a 55%, #0a0310 100%); }
+/* magenta satin curtains with a gold zari border down the inner edge */
+.pr-curtain { background:
+  linear-gradient(180deg, rgba(0, 0, 0, 0.12), transparent 22%, transparent 70%, rgba(0, 0, 0, 0.55)),
+  repeating-linear-gradient(90deg, #6b0a45 0px, #b3156e 30px, #ff3d9a 48px, #9c1060 74px, #4a0732 100px); }
+.pr-curtain.left::after { width: 46px; background: repeating-linear-gradient(180deg, #ffc23a 0 14px, #ff9f1c 14px 20px, #17c3b2 20px 26px, #ff9f1c 26px 32px); }
+.pr-curtain.right::after { width: 46px; background: repeating-linear-gradient(180deg, #ffc23a 0 14px, #ff9f1c 14px 20px, #17c3b2 20px 26px, #ff9f1c 26px 32px); }
+/* tie-backs are marigold balls */
+.pr-tie { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffd36b, #ff9f1c 55%, #c46a00); box-shadow: 0 0 0 4px rgba(255, 159, 28, 0.35), 0 6px 14px rgba(0, 0, 0, 0.5); }
+/* turquoise 70mm proscenium with painted gold dots and a pink keyline */
+.pr-proscenium { border-radius: 10px; background:
+  radial-gradient(circle, #ffc23a 0 4px, transparent 5px) 0 0 / 22px 22px,
+  linear-gradient(135deg, #0f8f84, #17c3b2 40%, #0c6f66 75%, #17c3b2);
+  box-shadow: 0 0 0 4px #ff3d9a, 0 0 0 10px #12041c, 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 140px rgba(23, 195, 178, 0.22); }
+.pr-screen { background: radial-gradient(ellipse 80% 80% at 50% 38%, #24102a 0%, #12061a 70%, #070209 100%); }
+/* toran: a string of marigolds with mango leaves hanging off it, instead of a velvet valance */
+.pr-valance { height: 92px; background:
+  radial-gradient(circle at 50% 50%, #ffd36b 0 9px, #ff9f1c 10px 15px, #c46a00 16px, transparent 17px) 0 6px / 36px 36px repeat-x,
+  radial-gradient(circle at 50% 50%, #ffe08a 0 8px, #ffb020 9px 14px, #d98200 15px, transparent 16px) 18px 34px / 36px 36px repeat-x,
+  linear-gradient(180deg, #2a0a3a, #3a0626); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
+.pr-valance::after { bottom: -34px; height: 36px; background:
+  conic-gradient(from 150deg at 50% 0, transparent 0deg, #2fa84f 0deg 60deg, transparent 60deg) 0 0 / 72px 36px repeat-x; }
+.pr-fringe { top: 96px; height: 8px; background: repeating-linear-gradient(90deg, #ff3d9a 0 10px, #ffc23a 10px 20px, #17c3b2 20px 30px); opacity: 0.95; }
+/* chalk HOUSEFULL board in a wooden frame instead of a bulb marquee */
+.pr-bulbs { display: none; }
+.pr-marquee { border-radius: 6px; background:
+  radial-gradient(ellipse 60% 80% at 30% 40%, rgba(255, 255, 255, 0.06), transparent 70%),
+  linear-gradient(180deg, #33463c, #22302a);
+  box-shadow: 0 0 0 7px #8a5a2b, 0 0 0 10px #5c3a19, 0 14px 40px rgba(0, 0, 0, 0.6); }
+.pr-mq-text { color: #f6f1e4; font-weight: 700; letter-spacing: 5px; text-shadow: 0 0 1px #fff, 1px 1px 0 rgba(255, 255, 255, 0.25), 0 0 8px rgba(255, 255, 255, 0.25); }
+.pr-mq-text i { color: #ffc23a; }
+.pr-mq-text em { color: #ff9ccb; }
+/* paper ticket stubs fanned along the front instead of cinema seats */
+.pr-seats svg { display: none; }
+.pr-seats { background:
+  radial-gradient(circle at 0 50%, #0a0310 0 9px, transparent 10px) 0 120px / 168px 64px repeat-x,
+  radial-gradient(circle at 100% 50%, #0a0310 0 9px, transparent 10px) 0 120px / 168px 64px repeat-x,
+  repeating-linear-gradient(90deg, #ff3d9a 0 160px, transparent 160px 168px, #ffc23a 168px 328px, transparent 328px 336px, #17c3b2 336px 496px, transparent 496px 504px, #fff1c9 504px 664px, transparent 664px 672px) 0 120px / 100% 64px no-repeat,
+  linear-gradient(180deg, transparent 112px, #12041c 112px); }
+.pr-seats::before { content: ""; position: absolute; left: 0; right: 0; top: 150px; height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0 6px, transparent 6px 12px); }
+.pr-lamp { background: #ffd36b; box-shadow: 0 0 22px 8px rgba(255, 159, 28, 0.7); }
+/* poster cards: saffron edge, magenta border, gold keyline (hand-painted hoarding) */
+.pr-frame { border-radius: 4px; box-shadow: 0 0 0 4px #ffc23a, 0 0 0 10px #e0248a, 0 0 0 13px #12041c, 0 24px 60px rgba(0, 0, 0, 0.7); background: #12061a; }
+/* the reveal flash becomes a confetti burst (whistles in the hall) */
+.pr-flash { background:
+  radial-gradient(circle, #ff3d9a 0 7px, transparent 8px) 0 0 / 90px 110px,
+  radial-gradient(circle, #ffc23a 0 6px, transparent 7px) 30px 50px / 110px 90px,
+  radial-gradient(circle, #17c3b2 0 6px, transparent 7px) 60px 20px / 130px 120px,
+  radial-gradient(circle, #fff1c9 0 4px, transparent 5px) 15px 75px / 70px 80px,
+  rgba(255, 214, 150, 0.35); }
+/* full-screen pictures: hand-painted poster border */
+.ps-fdfs { box-shadow: inset 0 0 0 6px #ffc23a, inset 0 0 0 14px rgba(224, 36, 138, 0.9); }
+.vs-half.vs-a { box-shadow: inset 0 0 0 5px var(--vs-a); }
+.vs-half.vs-b { box-shadow: inset 0 0 0 5px var(--vs-b); }
+.vs-badge { background: #ffc23a; color: #3a0626; box-shadow: 0 0 0 6px #ff3d9a, 0 0 0 12px #17c3b2; }
+/* 9:16 (premiere's own vertical, if ever used): striped pink drapes */
+.pv-drape.l, .pv-drape.r { background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent 20%, transparent 80%, rgba(0, 0, 0, 0.6)), repeating-linear-gradient(90deg, #6b0a45 0px, #b3156e 18px, #ff3d9a 28px, #9c1060 42px, #4a0732 56px); }
+/* cold open: saffron sunburst on magenta, like the centre of a film hoarding; 3D poster lettering on the number */
+.pr-hook { background: radial-gradient(ellipse 65% 75% at 50% 45%, #ff3d9a 0%, #8a0c55 50%, #2a0a3a 100%); }
+.pr-hk-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 194, 58, 0.3) 0deg 6deg, transparent 6deg 14deg); }
+.pr-hk-cur.l, .pr-hk-cur.r { background: linear-gradient(180deg, rgba(0, 0, 0, 0.12), transparent 22%, transparent 70%, rgba(0, 0, 0, 0.55)),
+  repeating-linear-gradient(90deg, #6b0a45 0px, #b3156e 30px, #ff3d9a 48px, #9c1060 74px, #4a0732 100px); }
+.pr-hk-gap { background: radial-gradient(ellipse 50% 50% at 50% 50%, #fff1c9, rgba(255, 194, 58, 0.5) 40%, transparent 80%); }
+.pr-hk-num { color: #fff1c9; text-shadow: 6px 6px 0 #ff3d9a, 12px 12px 0 #17c3b2, 0 0 60px rgba(255, 194, 58, 0.6); }
+.pr-hk-txt.alt, .pr-hk-bot { color: #ffc23a; text-shadow: 4px 4px 0 #8a0c55, 0 6px 30px rgba(0, 0, 0, 0.9); }
+.pr-hk-w.em { color: #ffc23a; }
+.pr-hk-lab { color: #17c3b2; }
+.pr-hk-brand { border-color: #ff3d9a; }

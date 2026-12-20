@@ -24,7 +24,7 @@ export interface SectionVisual {
 
 export interface Section {
   id: string;
-  kind: "story" | "trends" | "market" | "drivers" | "watch" | "coverage" | "profile" | "people" | "numbers" | "gallery" | "twist";
+  kind: "story" | "trends" | "market" | "drivers" | "watch" | "coverage" | "profile" | "people" | "numbers" | "gallery" | "twist" | "reveal" | "word" | "letter" | "kid"; // last four: kids channel ("kid" = Pip's kids videos, kidsbook)
   label: string;
   color: string;
   title: Line; // spoken + shown as the section headline
@@ -38,6 +38,8 @@ export interface Brief {
   lang: string;
   vars: { name: string; headlines: number; outlets: number; storyOutlets: number; hasMarket: boolean; parts: string[] };
   topic: string;
+  /** the title's subject, from script.md `hero: Name | 3, 7` (picture numbers optional); design-check requires it on screen */
+  hero?: string;
   channel: string;
   host: string;
   date: string;
@@ -88,6 +90,10 @@ export interface Brief {
   thumbText?: Array<{ big: string; small: string }>; // 3–5 word thumbnail texts, one per thumbnail variant
   /** extra picture slots (gallery-0..7) templates may use for montages and backgrounds */
   gallery?: string[];
+  /** The Daily Brief Kids: the episode the "kids" template draws (src/kids/types.ts, docs/kids/CONTRACT.md) */
+  kids?: import("./kids/types.js").KidsMeta;
+  /** false: the template animates the host itself (kit.js mascotDirector stays off) */
+  director?: boolean;
 }
 
 export interface ImageSlot {
@@ -101,15 +107,21 @@ export interface ImageSlot {
   trust?: string[]; // Wikidata people whose "depicts" pictures need no name match (their file names rarely repeat the topic)
   categories?: string[]; // Commons categories to pick from
   prefer?: "wide" | "tall";
+  owner?: string; // file in the owner's picture folder (always wins, tier owner-supplied)
+  role?: string; // poster | promo | hero | person | place | scene
+  person?: string; // who is in it
+  credit?: string; // rights holder of an official poster/promo picture
 }
 
 export const LEGACY_TEMPLATES = ["workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora"];
 // "vertical" is the shared 9:16 fallback for Shorts/Reels when a template has no vertical layout of its own
 /** genre themes picked by the master script (theme.json extends a base theme): movie, web series, comparison */
-export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff"];
-export const TEMPLATES = [...new Set([...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical"])];
+export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff", "firstday"];
+/** The Daily Brief Kids channel (src/kids): never picked for a news video */
+export const KIDS_TEMPLATES = ["kids", "kidsbook"];
+export const TEMPLATES = [...new Set([...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
-export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.join(",")).split(",");
+export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.filter((t) => !KIDS_TEMPLATES.includes(t)).join(",")).split(",");
 
 const BRAND: Record<string, string> = {
   nvidia: "#76b900", tesla: "#e31937", apple: "#0071e3", microsoft: "#00a4ef", amazon: "#ff9900", google: "#4285f4",
@@ -159,10 +171,10 @@ function pickTheme(topic: string, hasMarket: boolean, text: string, override?: s
         : "general";
   const pools: Record<string, string[]> = {
     ...CATEGORY_TEMPLATES,
-    markets: ["workspace", "terminal", "newsroom", "keynote", "timeline", "canvas", "magazine", "atlas"],
-    politics: ["newsroom", "magazine", "atlas", "timeline", "workspace", "canvas"],
-    tech: ["canvas", "keynote", "aurora", "deck", "workspace", "terminal", "magazine"],
-    general: ["magazine", "newsroom", "deck", "aurora", "timeline", "canvas", "workspace"],
+    markets: ["street", "workspace", "terminal", "newsroom", "keynote", "timeline", "canvas", "magazine", "atlas"],
+    politics: ["street", "newsroom", "magazine", "atlas", "timeline", "workspace", "canvas"],
+    tech: ["street", "canvas", "keynote", "aurora", "deck", "workspace", "terminal", "magazine"],
+    general: ["street", "magazine", "newsroom", "deck", "aurora", "timeline", "canvas", "workspace"],
   };
   let pool = pools[category].filter((t) => READY_TEMPLATES.includes(t));
   if (!pool.length) pool = pools.general.filter((t) => READY_TEMPLATES.includes(t));
@@ -545,18 +557,18 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
   const rawDesc = leadItem ? cleanDesc(leadItem.desc) || cleanDesc(leadItem.lead || "") : "";
   const firstWord = rawDesc.split(" ")[0] || "";
   const lowerFirst = firstWord && !NAMES.has(firstWord.toLowerCase()) && !/^[A-Z]{2,}/.test(firstWord) && (COMMON.has(firstWord.toLowerCase()) || dict().has(firstWord.toLowerCase()));
-  const topDesc = rawDesc ? `According to ${leadItem!.source}, ${lowerFirst ? firstWord.toLowerCase() + rawDesc.slice(firstWord.length) : rawDesc}` : "";
+  // the owner's rule: the voice never names an outlet ("reports say", not "According to <outlet>")
+  const topDesc = rawDesc ? `Reports say ${lowerFirst ? firstWord.toLowerCase() + rawDesc.slice(firstWord.length) : rawDesc}` : "";
   const storyLines: Line[] = [];
   if (topDesc) storyLines.push({ id: "story-1", text: topDesc, cue: "lead" });
-  const named = [...top.sources].sort((a, b) => Number(STRONG_OUTLETS.includes(b)) - Number(STRONG_OUTLETS.includes(a))).slice(0, 3);
   if (top.sources.size >= 2) {
     storyLines.push({
       id: "story-2",
-      text: top.sources.size >= 5 ? `Within hours, it was **everywhere**: ${listJoin(named)} all ran it.` : `${listJoin(named)} ran it first.`,
+      text: top.sources.size >= 5 ? `Within hours, it was **everywhere**: ${top.sources.size} news sites ran it.` : `${top.sources.size} news sites ran it early.`,
       cue: "coverage",
     });
   } else {
-    storyLines.push({ id: "story-2", text: `The report comes from **${top.rep.source}**.`, cue: "coverage" });
+    storyLines.push({ id: "story-2", text: `So far, **one report** carries it.`, cue: "coverage" });
   }
   storyLines.push({ id: "story-3", text: WHY[top.category.key] || WHY.market, cue: "why" });
   const story: Section = {
@@ -566,7 +578,7 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
     color: COLORS.story,
     title: { id: "story-t", text: topTitle },
     summary: topTitle,
-    meta: `${top.rep.source} · ${top.sources.size} outlets`,
+    meta: `${top.sources.size} outlets`,
     lines: storyLines,
     visual: {
       lead: { title: topTitle, source: top.rep.source, ago: ago(top.rep.published, now), desc: topDesc },
@@ -814,7 +826,7 @@ export function writeBrief(r: Research, opts: { channel: string; host: string; t
   /* ---------------- Host lines ---------------- */
   /* ---------------- Cold open: the three strongest facts, said fast ---------------- */
   const hook: Line[] = [{ id: "hook-1", text: asSentence(shorten(topTitle, 70)) }];
-  const facts: Brief["facts"] = [{ big: shorten(topTitle, 70), small: `${top.rep.source} · ${dateShort}`, tone: top.tone === "pressure" ? "down" : top.tone === "support" ? "up" : "flat" }];
+  const facts: Brief["facts"] = [{ big: shorten(topTitle, 70), small: dateShort, tone: top.tone === "pressure" ? "down" : top.tone === "support" ? "up" : "flat" }];
   if (q) {
     hook.push({ id: "hook-2", text: `The ${noun} ${q.changePct >= 0 ? "rose" : "fell"} **${pct(q.changePct)}**${Math.abs(q.changePct) >= 2 ? " in a single session" : " today"}.` });
     facts.push({ big: `${q.changePct >= 0 ? "+" : "−"}${pct(q.changePct)}`, small: `${symShow} · ${money(q.price, q.currency)}`, tone: q.changePct >= 0 ? "up" : "down" });

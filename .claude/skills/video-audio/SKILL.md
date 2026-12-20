@@ -81,21 +81,34 @@ like that. Meta/label lines ("Next: rapid fire", "Released: …") become natural
   spelled for the ear (131 → one hundred thirty-one, 2026 → twenty twenty-six; captions keep digits), each
   phrase trimmed to its sound, timed word by word with faster-whisper base.en, and re-spoken (up to 3 tries,
   best kept) when the heard words differ by more than 15%.
-- **Delivery for every voice — `perform()`** (after the provider, all engines except Hindi `veena`): each
-  sentence end gets a real breath, `PAUSES` = `.` 0.46 s, `!` 0.42, `?` 0.52, `…` 0.66, `:` 0.30, `;` 0.32
-  (× 0.9 in Shorts, `pauseScale`). A pause is at least its target and at most target + `SLACK` (0.15 s):
-  short gaps get silence added, longer dead air is taken out (edge leaves up to 1.4 s at a full stop). The pause
-  is measured in the audio (the longest silence near the two words' gap, `gap_point`), not from word timings,
-  which Whisper and edge both get wrong by a few hundred ms; joins are faded so nothing clicks. **Punch lines** (`mood: punch`): the tag after the last
-  inner breath gets the "…" beat before it and is said `TAG_TEMPO` (1.1×) faster — "Doom has the armour…
-  hmm, Pushpa has the swag." `schedule.ts → breath()` keeps the same minimum gap between lines.
+- **Delivery for every voice — `perform()`** (after the provider, all engines except Hindi `veena`): every pause
+  inside a paragraph is BUILT after synthesis to its plan (fix plan step 2, `config/design-gates.json → gaps.lengths_ms`):
+  `.` and `।` 400 ms, `?` `!` 500, `…` 700, `,` 150, `:` 300, `;` 320, a lone `~` pickup 75 (60–90), `[pause N]`
+  overrides, a new scene ≥ 900 (placed by `schedule.ts`). The natural pause is found in the audio
+  (`python/gapcore.py → longest_quiet`, edge WordBoundary only says where to look), then cut to exactly the plan
+  or filled with **room tone** (the voice's own quietest 120 ms, ping-ponged, 5 ms fades; a −72 dBFS noise bed when
+  there is none), never digital silence. **Punch lines** (`mood: punch`): the tag after the last inner breath gets
+  at least the "…" beat and is said `TAG_TEMPO` (1.1×) faster. Same rules in `python/gapcore.py` (audio) and
+  `src/gapplan.ts` (plan), so the speaker and the checker agree.
+- **Voice gaps gate** (`src/gaps.ts → voiceWithGaps`, in `pipeline.ts` before any page/render): after synthesis
+  `python/gaps.py` (venv `video-engine/python/.venv`, `requirements-align.txt`, faster-whisper **CPU int8, 2
+  threads, nice 10**) times every word: English `base.en` (better word edges than tiny, still ~real-time÷10 on
+  2 threads), Hindi `base` multilingual (the `.en` models can't hear Hindi and `tiny` mishears Hinglish badly;
+  small/medium are over the machine's budget). Captions use these measured times (snapped out of pauses);
+  `schedule.ts` places each line from its measured speech edges so the between-line pause is exactly its plan.
+  Then the placed voice track is assembled and EVERY pause measured → `<ed>/voice/gaps.json` (+ `gaps.md`,
+  `gap-check.m4a`: the 3 tightest sentence joins with ~3 s around each). A sentence/scene gap < 300 ms or > 80 ms
+  off plan fails → that paragraph is redone with a correction (`voice/gapfix.json`, max 2), then the run stops.
+  `video-maker voice-gaps RUN [--edition en,en-short] [--measure-only]` runs this step alone (no render);
+  `--measure-only` measures what is on disk now into `voice/gaps.measured.{json,md}`. The QA gate
+  (`audio:gaps:<ed>`) and `design-check` judge gaps.json again from its numbers, and fail it if it belongs to
+  another timeline (`timeline_sig`).
 - Provider `edge`: Microsoft neural voices through `edge-tts` — free, cloud, word timestamps, the best
   Hindi available to this machine. Requested at **96 kbps** (the library's default is 48 kbps; the module is
   patched at runtime and falls back to 48 kbps if the service refuses).
-- Each group is cut back into one clip per line **in the silences between sentences** (8 ms fades), and the
-  narrator's natural pause after each line is returned as `pause` (capped by `maxPause`: 0.6 s en, 0.45 s hi).
-  `schedule.ts` reproduces the continuous read exactly; scene beats (title gap, the silence before a twist) are
-  never shortened.
+- Each group is cut back into one clip per line **in the silences between sentences** (8 ms fades). The pause
+  between two lines is not taken from the read: `schedule.ts` places the next line so the measured silence is its
+  plan (`gapplan.ts → lineGap`); scene beats (title gap, the silence before a twist) are never shortened.
 - Concurrency 3 with retries + backoff (more parallel sockets → close code 1006 rate limiting).
 - If word→line matching fails for a group it falls back to one request per line.
 - Cache: `<edition>/voice/cache.json`, keyed per group by engine version, provider, voice, prosody and text.
@@ -143,14 +156,51 @@ The mascot's own reactions (pop, chime, blip, morph) come from the page and are 
   The owner listened at 1.2×, so 1.15–1.25 is the range.
 
 ### 1b. Pauses and drawn-out words (from the master script)
-- `[pause 0.8]` at the end of a line → `line.pause` (seconds). `src/schedule.ts` holds that much silence after
-  the line (on the last line it extends the ending). Use it for the beat before a reveal.
+- `[pause 0.8]` at the end of a line → `line.pause` (seconds). `src/schedule.ts` holds exactly that much pause
+  after the line (on the last line it extends the ending). Use it for the beat before a reveal.
+- A lone `~` (spaces around it) → a quick pickup (75 ms): between sentences `line.pickups` (sentence ordinals, built
+  by tts.py), at a line's end/start `pickupEnd`/`pickupStart` (placed by schedule.ts). Removed from the text.
 - `~what~` → the caption shows "whaaaat" (`line.text`), the spoken text stays "what", and `line.stretch =
   ["what"]`. In `src/voice.ts → stretchWords` that word is cut out of the clip by its word timestamps and
   slowed with ffmpeg `atempo` (≈0.45× speed, a little louder) into `<id>.stretch-<word>.wav`, and the later word
   times are shifted so captions stay in sync. On screen `K.stretchFx` stretches the word (scale 1.22×0.92) for
   as long as it's spoken. Once or twice per video.
 - The voice cache is saved after each batch of 6 groups, so a crash mid-voice loses at most one batch.
+
+### 1c. Pronunciation dictionaries — `config/pronunciation/en.json`, `hi.json` (+ `src/pronounce.ts`)
+
+- Entries `{display, spoken, lang, context, test_phrase, status}`: "Florence Pugh" → "Florence Pew" for Ava/jean,
+  "Arrakis" → "अराकिस" for the Hindi voice. `applyPronunciation(text, lang)` runs in `directVoice` (director.ts) on
+  the spoken text only, after `shapeForSpeech`; captions, titles and the description keep `display`. Whole words
+  (Devanagari-safe), longest phrase first, one pass; a capitalised display matches that case or ALL CAPS, a
+  lower-case one any case. A line's `[say: …]` text goes through it too.
+- Add a word only after hearing it said wrong; `status: "seed"` = not yet confirmed by ear, set `"ok"` once it is.
+  **Seed entries are OFF**: the voice ignores them until they are `"ok"`. To try them, render with `BRIEF_PRONUNCIATION_SEEDS=1`, listen, then set `"ok"` or delete the entry.
+  For Hindi, `hi.json` wins over `python/hinglish_lexicon.json` and the run's `pronounce.json` (applied earlier).
+- The voice cache keys on the spoken text, so editing an entry re-speaks only the groups whose lines use it
+  (no `ENGINE_VERSION` bump). Test: `node --test test/pronounce.test.mjs` (after `npx tsc -p .`).
+
+### 1d. Audio check, preview, and redoing one line
+
+- `video-maker audio-check RUN [--lang en|hi]` (`src/audioqa.ts`, ffmpeg/ffprobe, one at a time, nice 10,
+  2 threads): per edition with a `video.mp4` (else its `audio.m4a`): decodable, duration vs `timeline.json`,
+  integrated loudness / LRA / true peak (ebur128; target -14 LUFS, -1 dBTP), sample-peak clipping (≥ -0.1 dBFS),
+  dead air ≥ 1.5 s inside the narration; per voice clip: silence ≥ 1.5 s inside a line, words per second,
+  loudness jumps > 4 LU between neighbouring lines, a clip used twice. `voice/report.json` (Whisper) flags and
+  lines with dictionary names become REVIEW (listen; never auto-fixed). Writes `RUN/voice/qa.json` and
+  `RUN/qa/audio.md` (PASS / WARNING / FAIL / REVIEW); ~35 s for four editions. Numbers are measurements, not a
+  listening test.
+- `video-maker audio-preview RUN --lang en|hi` (`src/preview.ts`): joins the hook, the fullest ordinary paragraph
+  and the twist from the clips the voice step already made (same voice and settings as the video) into
+  `RUN/preview/audio-<lang>.mp3` + `audio-<lang>.json` (the line ids in it). No synthesis: with no clips it stops
+  and says so. Long edition first, then the Short.
+- **Regenerate one line** (how the cache really works): `synthesize()` re-speaks a group when any of its lines
+  has no `voice/cache.json` entry, a different `sig` (engine version, provider, voice, prosody, the group's spoken
+  text) or a missing wav. So either change the line (script text, `[say: …]`, or a dictionary entry), or delete
+  `RUN/<edition>/voice/<line-id>.wav` (e.g. `en/voice/sec-2-3.wav`; also its `<line-id>.stretch-*.wav` if any),
+  then `video-maker resume RUN`. The voice step runs on every render and reuses every other group; only that
+  line's group (≤ 6 lines of one block and mood, spoken in one request) is voiced again, and the mix and video
+  stages redo themselves because their input changed. Then `audio-preview` / `audio-check` again.
 
 ## Changing the TTS library
 
@@ -179,8 +229,8 @@ What was evaluated (Dec 2026) for this machine (i5-11300H, no GPU, ~3 GB free):
 
 ## Listening checklist (do it on every voice change)
 1. `--preview-only`, open `<edition>/index.html`, play the cold open, one twist, one Hindi section.
-2. Pauses: comma ≈ 0.2 s, sentence ≈ 0.4–0.6 s, "…" ≈ 0.6–0.75 s, never a dead gap > 0.8 s inside a
-   paragraph. Measure: words per minute and gaps from `<edition>/timeline.json` (lines → `start`/`end`).
+2. Pauses: read `<edition>/voice/gaps.md` (every pause measured against its plan) and listen to
+   `voice/gap-check.m4a` (the 3 tightest sentence joins). Never judge gaps from timeline.json `start`/`end`.
 3. No clicks at line joins, no clipped first/last syllable.
 4. Captions light up with the spoken word (karaoke) — if they drift, the word matching failed for that group.
 5. Reactions: bass on punchlines only, scratch before the twist, nothing on top of a sentence's key word.

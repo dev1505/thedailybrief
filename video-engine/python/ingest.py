@@ -416,11 +416,36 @@ def _shape_ok(r, prefer):
     return 0
 
 
+# Picture search time limits (news leftover 2026-12-20: one search hung > 6 min). Each slot gets SLOT_BUDGET_S;
+# the whole search stops after TOTAL_BUDGET_S and returns what it found, with a WARN per skipped slot.
+SLOT_BUDGET_S = 75
+TOTAL_BUDGET_S = 300
+
+
 def images(cfg) -> dict:
+    import socket
+
+    socket.setdefaulttimeout(20)  # backstop for any library call that has no timeout of its own
     os.makedirs(cfg["outDir"], exist_ok=True)
     allow_web = bool(cfg.get("allowWeb"))
     used, out = set(), {}
+    t0 = time.time()
+    total = float(cfg.get("totalTimeoutSec") or TOTAL_BUDGET_S)
+    per_slot = float(cfg.get("slotTimeoutSec") or SLOT_BUDGET_S)
     for slot in cfg["slots"]:
+        if time.time() - t0 > total:
+            print(f"WARN picture {slot['slot']}: picture search stopped after {int(time.time() - t0)} s (limit {int(total)} s); no picture for this slot. Run again later to retry it.", file=sys.stderr)
+            continue
+        slot_t0 = time.time()
+        slot_warned = {"v": False}
+
+        def over() -> bool:
+            if time.time() - slot_t0 > per_slot or time.time() - t0 > total:
+                if not slot_warned["v"]:
+                    slot_warned["v"] = True
+                    print(f"WARN picture {slot['slot']}: search took over {int(time.time() - slot_t0)} s (limit {int(per_slot)} s per picture); moving on.", file=sys.stderr)
+                return True
+            return False
         path = os.path.join(cfg["outDir"], f"{slot['slot']}.jpg")
         prefer = slot.get("prefer")
         is_logo = slot["slot"] == "logo"
@@ -434,14 +459,18 @@ def images(cfg) -> dict:
                 pool = [r for r in commons_pool(slot.get("depicts") or [], slot.get("categories") or [], must, slot.get("trust") or []) if r["url"] not in used]
                 yield [("commons", "commons depicts", r) for r in pool[:8]]
             # 3. open-licence search
+            if over():
+                return
             yield _openverse_cands(slot)
-            if allow_web:
+            if allow_web and not over():
                 web = [("article", "article picture", {"url": u}) for u in slot.get("urls") or []]
                 try:
                     from ddgs import DDGS
 
-                    with DDGS() as d:
+                    with DDGS(timeout=10) as d:
                         for q in slot.get("queries") or []:
+                            if over():
+                                break
                             for r in d.images(q, max_results=10, size="Large") or []:
                                 web.append(("web", q, {"url": r.get("image"), "foreign_landing_url": r.get("url")}))
                 except Exception:
@@ -451,6 +480,8 @@ def images(cfg) -> dict:
         done = False
         for cands in layers():
             for kind, q, r in cands:
+                if over():
+                    break
                 url = r.get("url") or ""
                 if not url or url in used or any(b in url for b in BAD_HOSTS):
                     continue
@@ -483,7 +514,7 @@ def images(cfg) -> dict:
                 out[slot["slot"]] = json.loads(res.model_dump_json())
                 done = True
                 break
-            if done:
+            if done or over():
                 break
     return out
 

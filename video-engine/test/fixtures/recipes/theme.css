@@ -1,0 +1,11 @@
+/* layout-recipe fixture: drawn scenery (not a picture), solid signs, framed pictures */
+#stage { background: linear-gradient(160deg, #2b3a67 0%, #4a6fa5 45%, #c9a66b 100%); }
+.fx-scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.fx-frame { background: #1d2438; border-radius: 18px; }
+.fx-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fx-sign { display: grid; place-items: center; background: #fff8e6; border-radius: 22px; color: #1b1b2f; box-shadow: 0 10px 0 #c99a3e; }
+.fx-sign-tx { font-family: "Display", sans-serif; font-weight: 700; text-align: center; padding: 0; }
+.fx-cards { display: block; background: transparent; box-shadow: none; }
+.fx-card { box-sizing: border-box; display: grid; place-items: center; background: #fff8e6; border-radius: 22px; }
+.fx-card-tx { font-family: "Display", sans-serif; font-weight: 600; text-align: center; color: #1b1b2f; }
+.fx-pip { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }

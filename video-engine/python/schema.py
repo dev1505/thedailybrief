@@ -12,7 +12,7 @@ from typing import Dict, List, Literal, Optional, Union
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora",
-             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer")
+             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "kids", "street", "kidsbook")
 PLACEHOLDER = re.compile(r"\b(TITLE|IMAGE|TEXT|SOURCE) REQUIRED\b")
 HEX = r"^#[0-9a-fA-F]{6}$"
 
@@ -42,7 +42,7 @@ class Line(BaseModel):
 
 class Section(BaseModel):
     id: str
-    kind: Literal["story", "trends", "market", "drivers", "watch", "coverage", "profile", "people", "numbers", "gallery", "twist"]
+    kind: Literal["story", "trends", "market", "drivers", "watch", "coverage", "profile", "people", "numbers", "gallery", "twist", "reveal", "word", "letter", "kid"]
     label: str = Field(min_length=2)
     color: str = Field(pattern=HEX)
     title: Line
@@ -69,6 +69,12 @@ class ImageSlot(BaseModel):
     trust: Optional[List[str]] = None
     categories: Optional[List[str]] = None
     prefer: Optional[Literal["wide", "tall"]] = None
+    must: Optional[List[str]] = None
+    ctx: Optional[List[str]] = None
+    owner: Optional[str] = None
+    role: Optional[str] = None
+    person: Optional[str] = None
+    credit: Optional[str] = None
 
 
 class Brief(BaseModel):
@@ -86,7 +92,8 @@ class Brief(BaseModel):
     workspace: List[Line]
     prep: List[Line]
     board: List[Line]
-    sections: List[Section] = Field(min_length=2, max_length=9)
+    sections: List[Section] = Field(min_length=2, max_length=40)  # news: 9 at most (checked below); kids: one per beat
+    kids: Optional[dict] = None  # The Daily Brief Kids episode (src/kids/types.ts KidsMeta)
     takeaways: List[Line] = Field(max_length=3)
     outro: List[Line] = Field(min_length=1)
     images: Dict[str, ImageSlot]
@@ -105,6 +112,27 @@ class Brief(BaseModel):
         ids = [l.id for grp in (self.hook, self.intro, self.workspace, self.prep, self.board, self.takeaways, self.outro) for l in grp]
         for s in self.sections:
             ids += [s.title.id] + [l.id for l in s.lines]
+        if self.kids is not None:
+            # The Daily Brief Kids: hello → beats → goodbye; no news warm-up blocks, no "subscribe" push at toddlers
+            if self.theme.template not in ("kids", "kidsbook"):
+                raise ValueError("a kids episode renders with the kids (or kidsbook) template")
+            for k in ("series", "episode", "items"):
+                if k not in self.kids:
+                    raise ValueError(f"kids.{k} is missing")
+            for i, it in enumerate(self.kids.get("items") or []):
+                if self.theme.template == "kidsbook":
+                    # Pip's kids videos (PLAN_KIDS_VIDEOS §5): real photo cut-outs, never home-made SVG animals
+                    if not it.get("image") or str(it.get("svg", "")).strip():
+                        raise ValueError(f"kids.items.{i}: '{it.get('key')}' needs a real picture slot (image) and no svg — run: video-maker kids pictures RUN")
+                    continue
+                if not str(it.get("svg", "")).lstrip().startswith("<svg"):
+                    raise ValueError(f"kids.items.{i}: no picture (svg) for '{it.get('key')}' — run: video-maker kids library check")
+            dup = {i for i in ids if ids.count(i) > 1}
+            if dup:
+                raise ValueError(f"duplicate line ids: {sorted(dup)}")
+            return self
+        if len(self.sections) > 9:
+            raise ValueError("a news video has at most 9 sections")
         if self.format == "long":
             for name in ("intro", "workspace", "prep", "board", "takeaways"):
                 if not getattr(self, name):
@@ -133,7 +161,7 @@ def main():
         b = Brief.model_validate(data)
         for s in b.sections:
             for l in s.lines:
-                if l.cue and s.kind == "story" and l.cue not in ("lead", "coverage", "why", "related"):
+                if l.cue and s.kind == "story" and not b.kids and l.cue not in ("lead", "coverage", "why", "related"):
                     warnings.append(f"sections.{s.id}.{l.id}: unknown cue '{l.cue}' (cursor will stay put)")
         if len(b.title) > 100:
             warnings.append("title longer than 100 characters; it will be shortened for YouTube")

@@ -459,7 +459,7 @@
       const lead = bx(pg, "cx-box", R.x, y, 620, bh);
       const src = h("div", "cx-src", lead);
       K.mono(v.lead.source, src, "mono");
-      h("span", "", src, `${esc(v.lead.source)} · ${esc(v.lead.ago)}`);
+      h("span", "", src, `${esc(v.lead.ago)}`);
       const chip = v.category ? h("span", "cx-chip", src, esc(v.category)) : null;
       const lt = bx(lead, "cx-leadt", 24, 72, 620 - 10 - 48, null, esc(v.lead.title));
       fits.push(() => K.fit(lt, { min: 18, max: slot ? 40 : 64, maxW: 620 - 58, maxH: bh - 10 - 72 - 18 }));
@@ -708,7 +708,7 @@
         }
         const cap = bx(pg, "cx-box" + (k % 2 ? " yel" : ""), x, y0 + rowH - capH, c.w, capH);
         const tt = bx(cap, "cx-itt", 18, 16, c.w - 46, null, esc(it.title));
-        const mt = bx(cap, "cx-meta", 18, capH - 10 - 38, c.w - 46, null, `${esc(it.source)} · ${esc(it.ago)}`);
+        const mt = bx(cap, "cx-meta", 18, capH - 10 - 38, c.w - 46, null, `${esc(it.ago)}`);
         fits.push(() => K.fit(tt, { min: 15, max: 28, maxW: c.w - 46, maxH: capH - 10 - 16 - 46 }));
         const badge = burstBox(pg, x - 26, fy - 30, 84, 84, ACC, "gb" + k, { n: 10, inner: 0.7 });
         const bn = bx(pg, "cx-center cx-badge qa-skip", x - 26, fy - 30, 84, 84, String(k + 1));
@@ -760,7 +760,7 @@
         stp.style.textAlign = "center";
         stp.style.fontSize = "22px";
         const tt = bx(b, "cx-itt", tx, 72, tw, null, esc(d.title));
-        const mt = bx(b, "cx-meta", tx, rh - 10 - 40, tw, null, `${esc(d.source)} · ${esc(d.ago)} · ${d.outlets} ${esc(tr(d.outlets === 1 ? "outlet" : "outlets"))}`);
+        const mt = bx(b, "cx-meta", tx, rh - 10 - 40, tw, null, `${esc(d.ago)} · ${d.outlets} ${esc(tr(d.outlets === 1 ? "outlet" : "outlets"))}`);
         fits.push(() => K.fit(tt, { min: 16, max: 34, maxW: tw, maxH: rh - 10 - 72 - 50 }));
         void mt;
         enter.push(b);
@@ -915,7 +915,7 @@
     const powW = sfx(hookPg, "POW!", 1010, 700, 96, 12, CYA);
     const pD = bx(hookPg, "cx-box acc cx-ht lite", 1130, 660, 730, 362);
     const dNum = bx(pD, "cx-num", 24, 18, null, null, f2 ? esc(f2.big) : "");
-    dNum.style.cssText += ";color:var(--yel);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:6px 6px 0 var(--ink);font-size:110px";
+    dNum.style.cssText += ";color:var(--yel);paint-order:stroke fill;text-shadow:6px 6px 0 var(--ink);font-size:110px";
     const dAvs = bx(pD, "cx-avs", 230, 50, 470, 60);
     dAvs.style.justifyContent = "flex-start";
     const story0 = B.sections.find((s) => s.kind === "story");
@@ -963,7 +963,7 @@
     const goB = bx(sBox, "", 770, 76, 250, 200);
     burstBox(goB, 0, 0, 250, 200, ACC, "go", { n: 14, inner: 0.72 });
     const goT = bx(goB, "cx-center cx-lab", 0, 0, 250, 200, esc(tr("Go!")));
-    goT.style.cssText += ";color:#fff;font-size:44px;-webkit-text-stroke:2px var(--ink)";
+    goT.style.cssText += ";color:#fff;font-size:44px;";
     const goPow = sfx(wsPg, "POW!", R.x + 900, R.y + 320, 90, -10, YEL);
     const wsPics = [];
     {
@@ -1731,7 +1731,7 @@
       const k = s.kind;
       if (k === "story") {
         const slot = pick("story", "topic", "gallery-0");
-        main = slot ? picSlide(p, slot, v.lead.title, `${v.lead.source} · ${v.lead.ago}`, { capH: 170 }) : textSlide(p, v.lead.source, v.lead.title, YEL);
+        main = slot ? picSlide(p, slot, v.lead.title, `${v.lead.ago}`, { capH: 170 }) : textSlide(p, v.lead.source, v.lead.title, YEL);
         by.lead = { slide: main, show: main.show };
         const cv = textSlide(p, String(v.outlets), tr("outlets"), YEL);
         by.coverage = { slide: cv, show: cv.show };
@@ -1766,14 +1766,14 @@
         }
       } else if (k === "gallery") {
         (v.items || []).forEach((it, j) => {
-          const ps = it.slot && IMG[it.slot] ? picSlide(p, it.slot, it.title, `${it.source} · ${it.ago}`, { capH: 190 }) : textSlide(p, String(j + 1), it.title, YEL);
+          const ps = it.slot && IMG[it.slot] ? picSlide(p, it.slot, it.title, `${it.ago}`, { capH: 190 }) : textSlide(p, String(j + 1), it.title, YEL);
           by[`pic-${j}`] = { slide: ps, show: ps.show };
         });
         main = by["pic-0"] ? by["pic-0"].slide : coverSlide(p, s);
       } else if (k === "drivers") {
         (v.drivers || []).forEach((d, j) => {
           const slot = IMG[`driver-${j}`] ? `driver-${j}` : null;
-          const ds = slot ? picSlide(p, slot, d.title, `${d.source} · ${d.ago}`, { capH: 190 }) : textSlide(p, d.category, d.title, CYA);
+          const ds = slot ? picSlide(p, slot, d.title, `${d.ago}`, { capH: 190 }) : textSlide(p, d.category, d.title, CYA);
           by[`driver-${j}`] = { slide: ds, show: ds.show };
         });
         main = by["driver-0"] ? by["driver-0"].slide : coverSlide(p, s);

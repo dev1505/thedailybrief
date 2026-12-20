@@ -437,7 +437,7 @@
       const lead = card("vs-lead", col);
       const src = h("div", "srcrow", lead);
       K.mono(v.lead.source, src);
-      h("div", "", src, `<b>${esc(v.lead.source)}</b> · ${esc(v.lead.ago)}`);
+      h("div", "", src, `${esc(v.lead.ago)}`);
       const lt = h("div", "vs-lt", lead, esc(v.lead.title));
       K.clampLines(lt, vert ? 2 : 3);
       on.lead = (t, e) => {
@@ -762,7 +762,7 @@
           }
           const b = h("div", "vg-body", c);
           box(b, 0, c._ph + 18, w, null);
-          h("div", "srcrow", b, `<b>#${k + 1}</b> ${esc(it.source)} · ${esc(it.ago)}`);
+          h("div", "srcrow", b, `<b>#${k + 1}</b> ${esc(it.ago)}`);
           K.clampLines(h("div", "vg-t", b, esc(it.title)), 3);
           c._k = k;
         });
@@ -801,7 +801,7 @@
           h("div", "vg-n", c, `#${k + 1}`);
           const b = h("div", "vg-body", c);
           box(b, 18, 358, cw - 36, hh - 370);
-          h("div", "srcrow", b, `${esc(it.source)} · ${esc(it.ago)}`);
+          h("div", "srcrow", b, `${esc(it.ago)}`);
           K.clampLines(h("div", "vg-t", b, esc(it.title)), 3);
           on[`pic-${k}`] = (t, e) => {
             anim(c, [{ translate: "0 0" }, { translate: "0 -14px" }, { translate: "0 0" }], t - 0.1, 0.6, { ease: "out" });
@@ -836,7 +836,7 @@
         const tg = TONE_TAG(d.tone);
         h("div", "dr-top", b, `<span class="cat2">${esc(d.category)}</span><span class="sent ${tg[0]}">${tg[1]}</span>`);
         K.clampLines(h("div", "dr-t", b, esc(d.title)), 2);
-        if (!vert) h("div", "dr-m", b, `${esc(d.source)} · ${esc(d.ago)} · ${d.outlets} ${tr(d.outlets === 1 ? "outlet" : "outlets")}`);
+        if (!vert) h("div", "dr-m", b, `${esc(d.ago)} · ${d.outlets} ${tr(d.outlets === 1 ? "outlet" : "outlets")}`);
         on[`driver-${k}`] = (t, e) => {
           anim(K.$(".sent", r), [{ scale: 0.4, opacity: 0 }, { scale: 1.2, opacity: 1 }, { scale: 1, opacity: 1 }], t + 0.4, 0.45, { ease: "out" });
           flash(r, t + 0.4, tg[2]);
@@ -1072,7 +1072,7 @@
       K.mono(f.source, r);
       const b = h("div", "nrb", r);
       K.clampLines(h("b", "", b, esc(f.title)), 2);
-      h("span", "", b, `${esc(f.source)} · ${esc(f.ago)}`);
+      h("span", "", b, `${esc(f.ago)}`);
       return r;
     });
     const wMed = widget("w-med", 1008, 556, 392, 368, `${icon("image")}<span>${tr("Media")}</span>`);

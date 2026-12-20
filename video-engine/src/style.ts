@@ -83,7 +83,7 @@ export function makeStyle(seedText: string, accent: string): Style {
     grid: pick(["even", "hero", "mosaic", "stack"] as const),
     density: pick(["airy", "regular", "packed"] as const),
     emphasis: pick(["underline", "marker", "box", "color", "glow"] as const),
-    titleCase: pick(["none", "upper", "title"] as const),
+    titleCase: pick(["none", "title"] as const), // news plan §6.1: headlines in title or sentence case, never ALL CAPS
     titleWeight: pick([600, 700, 800, 900]),
     titleScale: +(0.9 + r() * 0.25).toFixed(2),
     titleAlign: pick(["left", "left", "center"] as const),

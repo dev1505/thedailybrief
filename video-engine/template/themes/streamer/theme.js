@@ -354,6 +354,7 @@
       rowB.tiles.push({ t, in_: im.el });
     });
     const rowC = mkRow(tr("Sources"), 770, 74);
+    if (!(B.sources || []).length) rowC.row.style.display = "none"; // no sources on screen
     (B.sources || []).slice(0, 14).forEach((src) => {
       const t = h("div", "sr-ptile sr-psrcpill", rowC.track);
       const in_ = h("div", "sr-pin", t);
@@ -1560,7 +1561,7 @@
         } else if (s.kind === "gallery") {
           (v.items || []).forEach((it, k) => {
             const t = cueT(`pic-${k}`);
-            if (k === 0 || t != null) add(it.slot && IMG[it.slot] ? it.slot : slot, `<b>${esc(it.source)}</b> · ${esc(it.ago)}`, k === 0 ? null : t, it.title);
+            if (k === 0 || t != null) add(it.slot && IMG[it.slot] ? it.slot : slot, `${esc(it.ago)}`, k === 0 ? null : t, it.title);
           });
         } else if (s.kind === "drivers") {
           (v.drivers || []).forEach((dv, k) => {

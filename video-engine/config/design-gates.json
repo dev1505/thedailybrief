@@ -1,0 +1,936 @@
+{
+  "$comment": "Thresholds for `video-maker design-check RUN` (src/designcheck.ts) and the gaps gate. Every number comes from docs/FIX_PLAN.md; tune them here only. Values marked 'calibrated' are not in the plan (it says 'a set floor') and were measured on real stills: see docs/FIX_PLAN_PROGRESS.md.",
+  "version": 1,
+  "stills": {
+    "$comment": "Stills checked per edition: the engine's own still list (pipeline.ts stillPlan) plus the middle of each spoken line, up to max.",
+    "max_stills_long": 32,
+    "max_stills_short": 24,
+    "sample_every_s": 0.5
+  },
+  "overlap": {
+    "$comment": "Text box vs face boxes and vs each picture's centre area. centre_fraction 0.5 = the middle 50% of the picture's width and 50% of its height. Pictures smaller than min_picture_area (share of the frame) and blurred copies behind a sharp copy are not checked. min_visible_tiles (not a plan number): a picture is checked only when at least this share of its 4x4 tiles really shows it on screen (the frame correlates with the file there); a picture fully under another scene is not.",
+    "centre_fraction": 0.5,
+    "min_picture_area": 0.02,
+    "tolerance_px": 2,
+    "face_score_min": 0.75,
+    "face_min_px": 24,
+    "min_visible_tiles": 0.25
+  },
+  "centring_9x16": {
+    "$comment": "Each text row's centre within max_offset_frac of the frame width from the centre line; left and right margins equal within max_margin_diff_px. Rows wholly inside the top margin (progress bar, channel tag) are exempt.",
+    "max_offset_frac": 0.02,
+    "max_margin_diff_px": 20
+  },
+  "safe_areas_9x16": {
+    "$comment": "Zone table, docs/FIX_PLAN.md 'Shorts and Reels'. No text or face below bottom_margin_top, or in the right button strip (right_strip_px wide, from right_strip_from_y down).",
+    "top_margin_bottom": 220,
+    "bottom_margin_top": 1650,
+    "right_strip_px": 140,
+    "right_strip_from_y": 900
+  },
+  "recipes": {
+    "$comment": "News plan §5 (docs/PLAN_NEWS_VIDEOS.md). Layout recipes: a scene names a recipe, never coordinates. Each zone is {x:[left,right], y:[top,bottom]} in frame pixels, exactly the plan tables (§5.2 long, §10.2 Shorts). kit.js K.recipe(name, format) turns them into {x,y,w,h}; `video-maker check-layout` reads the same numbers. Plan conflicts resolved by the minimal shrink (orchestrator decision 2026-12-20, logged in docs/NEWS_KIDS_PROGRESS.md): face-off image 96-860 and image2 1060-1824 (were 880 / 1040) so the 200 px pip zone 860-1060 sits between them, and the vs board moves from 640-1280 x 840-940 (under Pip) to 880-1040 x 200-560 between the pictures; Shorts image/sign x 120-960 (were 90-990, centre still 540) so they stay out of the right button strip (x>=960 from y 900); Shorts sign 1120-1380 and pip 1390-1650 (were 1120-1420 / 1430-1640: Pip is 260-340 px tall in a Short, §9.1, and did not fit a 210 px zone).",
+    "long": {
+      "frame": {
+        "w": 1920,
+        "h": 1080
+      },
+      "safe_margin": 96,
+      "safe": {
+        "x": [
+          96,
+          1824
+        ],
+        "y": [
+          40,
+          1040
+        ]
+      },
+      "common": {
+        "brand": {
+          "x": [
+            96,
+            420
+          ],
+          "y": [
+            40,
+            90
+          ]
+        },
+        "caption": {
+          "x": [
+            96,
+            1824
+          ],
+          "y": [
+            960,
+            1040
+          ]
+        }
+      },
+      "centred": [
+        "pip-talk",
+        "reaction-wall",
+        "face-off"
+      ],
+      "list": {
+        "hero-left": {
+          "image": {
+            "x": [
+              96,
+              1056
+            ],
+            "y": [
+              120,
+              840
+            ]
+          },
+          "sign": {
+            "x": [
+              1140,
+              1824
+            ],
+            "y": [
+              160,
+              560
+            ]
+          },
+          "pip": {
+            "x": [
+              1140,
+              1824
+            ],
+            "y": [
+              600,
+              940
+            ]
+          }
+        },
+        "hero-right": {
+          "image": {
+            "x": [
+              864,
+              1824
+            ],
+            "y": [
+              120,
+              840
+            ]
+          },
+          "sign": {
+            "x": [
+              96,
+              780
+            ],
+            "y": [
+              160,
+              560
+            ]
+          },
+          "pip": {
+            "x": [
+              96,
+              780
+            ],
+            "y": [
+              600,
+              940
+            ]
+          }
+        },
+        "poster-case": {
+          "image": {
+            "x": [
+              260,
+              760
+            ],
+            "y": [
+              100,
+              850
+            ],
+            "poster": true
+          },
+          "sign": {
+            "x": [
+              900,
+              1824
+            ],
+            "y": [
+              200,
+              560
+            ]
+          },
+          "pip": {
+            "x": [
+              900,
+              1300
+            ],
+            "y": [
+              600,
+              940
+            ]
+          }
+        },
+        "face-off": {
+          "image": {
+            "x": [
+              96,
+              860
+            ],
+            "y": [
+              140,
+              820
+            ]
+          },
+          "image2": {
+            "x": [
+              1060,
+              1824
+            ],
+            "y": [
+              140,
+              820
+            ]
+          },
+          "sign": {
+            "x": [
+              880,
+              1040
+            ],
+            "y": [
+              200,
+              560
+            ],
+            "size": "big"
+          },
+          "pip": {
+            "x": [
+              860,
+              1060
+            ],
+            "y": [
+              700,
+              940
+            ]
+          }
+        },
+        "counter": {
+          "image": {
+            "x": [
+              96,
+              900
+            ],
+            "y": [
+              140,
+              820
+            ]
+          },
+          "sign": {
+            "x": [
+              1000,
+              1824
+            ],
+            "y": [
+              220,
+              620
+            ]
+          },
+          "pip": {
+            "x": [
+              1000,
+              1400
+            ],
+            "y": [
+              640,
+              940
+            ]
+          }
+        },
+        "pip-talk": {
+          "sign": {
+            "x": [
+              400,
+              1520
+            ],
+            "y": [
+              200,
+              620
+            ]
+          },
+          "pip": {
+            "x": [
+              760,
+              1160
+            ],
+            "y": [
+              640,
+              940
+            ]
+          }
+        },
+        "reaction-wall": {
+          "sign": {
+            "x": [
+              96,
+              1824
+            ],
+            "y": [
+              160,
+              620
+            ],
+            "cards": 3
+          },
+          "pip": {
+            "x": [
+              760,
+              1160
+            ],
+            "y": [
+              660,
+              940
+            ]
+          }
+        }
+      }
+    },
+    "short": {
+      "frame": {
+        "w": 1080,
+        "h": 1920
+      },
+      "centre_x": 540,
+      "safe": {
+        "x": [
+          90,
+          990
+        ],
+        "y": [
+          0,
+          1660
+        ]
+      },
+      "sign_pad": 30,
+      "keep_clear": {
+        "top": {
+          "x": [
+            0,
+            1080
+          ],
+          "y": [
+            0,
+            220
+          ]
+        },
+        "bottom": {
+          "x": [
+            0,
+            1080
+          ],
+          "y": [
+            1660,
+            1920
+          ]
+        },
+        "right_strip": {
+          "x": [
+            960,
+            1080
+          ],
+          "y": [
+            900,
+            1700
+          ]
+        }
+      },
+      "common": {
+        "brand": {
+          "x": [
+            0,
+            1080
+          ],
+          "y": [
+            0,
+            220
+          ]
+        },
+        "pip_walk": {
+          "x": [
+            120,
+            960
+          ],
+          "y": [
+            1390,
+            1650
+          ]
+        }
+      },
+      "tower": {
+        "image": {
+          "x": [
+            120,
+            960
+          ],
+          "y": [
+            240,
+            1100
+          ]
+        },
+        "sign": {
+          "x": [
+            120,
+            960
+          ],
+          "y": [
+            1120,
+            1380
+          ]
+        },
+        "pip": {
+          "x": [
+            340,
+            740
+          ],
+          "y": [
+            1390,
+            1650
+          ]
+        }
+      },
+      "no_picture": [
+        "pip-talk",
+        "reaction-wall"
+      ],
+      "not_allowed": {
+        "face-off": "Shorts show one image at a time (news plan §10.3): make the comparison two floors in a row"
+      }
+    }
+  },
+  "text_fit": {
+    "$comment": "News plan §5.3 + §6.1 + §10.2. Preferred size, step down by step_px to min; still too long at min (or more words than max_words) = FAIL, the line goes back to be shortened. Never smaller, never overflow, never ellipsis. Long small minimum raised 32 -> 36 (orchestrator decision 2026-12-20: the owner's 36 px text floor wins over the plan's 32).",
+    "step_px": 4,
+    "long": {
+      "big": {
+        "pref": 88,
+        "min": 60,
+        "max_words": 5,
+        "line_height": 1.1
+      },
+      "small": {
+        "pref": 40,
+        "min": 36,
+        "max_words": 6,
+        "line_height": 1.3
+      }
+    },
+    "short": {
+      "big": {
+        "pref": 96,
+        "min": 72,
+        "max_words": 4,
+        "line_height": 1.1
+      },
+      "small": {
+        "pref": 44,
+        "min": 38,
+        "max_words": 6,
+        "line_height": 1.3
+      }
+    }
+  },
+  "typography": {
+    "$comment": "News plan §6. space_ratio_min: width of a space / average glyph width (canvas measureText in the real font). word_gap_min_em: rendered gap between two adjacent words on one line (Range.getClientRects per word). ALL CAPS only for labels of up to caps_max_words words. reveal: a whole line fades in rising rise_px over ms.",
+    "space_ratio_min": 0.22,
+    "word_gap_min_em": 0.2,
+    "caps_max_words": 2,
+    "upper_tracking_em": 0.04,
+    "reveal": {
+      "rise_px": 12,
+      "ms": 250
+    }
+  },
+  "layout_check": {
+    "$comment": "News plan §5.4. intersect_px 0 = any overlap fails. balance_max_frac: |left margin - right margin| / width for centred recipes. short_centre_tol_px: every 9:16 zone centred on x=540. flat_colour_max: share of the frame in one flat colour (16 levels per channel, 192 px wide copy). poster_visible_min: shown share of a poster or zone picture (1 = whole).",
+    "intersect_px": 0,
+    "balance_max_frac": 0.02,
+    "short_centre_tol_px": 10,
+    "flat_colour_max": 0.85,
+    "poster_visible_min": 0.995
+  },
+  "zones": {
+    "$comment": "Layout zones (fix plan step 3). Read by the page (project.ts puts this block into data.js as __DATA.zones; kit.js K.zones/K.freeRects/K.mascotSpot) and by the tests. Rects are {x,y,w,h} in frame pixels. 9:16 numbers are the plan's zone table; text_col is the plan's 'centred, max width 900' narrowed to x 140-940 so the text stays symmetric and out of the right button strip (x>940 from y=900; the strip is safe_areas_9x16.right_strip_px). 16:9 numbers are the plan's 'hero picture >= 45% of the frame' (picture rect 1180x810 = 46%); text sits beside it.",
+    "short": {
+      "frame": {
+        "w": 1080,
+        "h": 1920
+      },
+      "top": {
+        "x": 0,
+        "y": 0,
+        "w": 1080,
+        "h": 220
+      },
+      "picture": {
+        "x": 60,
+        "y": 220,
+        "w": 960,
+        "h": 860
+      },
+      "text": {
+        "x": 90,
+        "y": 1080,
+        "w": 900,
+        "h": 370
+      },
+      "text_col": {
+        "x": 140,
+        "y": 1080,
+        "w": 800,
+        "h": 370
+      },
+      "mascot": {
+        "x": 140,
+        "y": 1450,
+        "w": 800,
+        "h": 200
+      },
+      "bottom": {
+        "x": 0,
+        "y": 1650,
+        "w": 1080,
+        "h": 270
+      },
+      "right_strip": {
+        "x": 940,
+        "y": 900,
+        "w": 140,
+        "h": 1020
+      },
+      "text_max_w": 900,
+      "min_font_px": 42
+    },
+    "long": {
+      "frame": {
+        "w": 1920,
+        "h": 1080
+      },
+      "safe": {
+        "x": 60,
+        "y": 60,
+        "w": 1800,
+        "h": 960
+      },
+      "picture": {
+        "x": 80,
+        "y": 120,
+        "w": 1180,
+        "h": 810
+      },
+      "text": {
+        "x": 1300,
+        "y": 120,
+        "w": 540,
+        "h": 610
+      },
+      "mascot": {
+        "x": 1300,
+        "y": 760,
+        "w": 540,
+        "h": 260
+      },
+      "min_picture_share": 0.45,
+      "min_font_px": 36
+    }
+  },
+  "contrast": {
+    "$comment": "WCAG ratio of the rendered text colour (pixels that change when only the text is hidden) against the pixels behind the text (same frame, text hidden), using the background percentile nearest to the text colour so a busy picture cannot average its way to a pass.",
+    "min_ratio": 4.5,
+    "background_percentile": 10
+  },
+  "brightness": {
+    "$comment": "Mean grey level of the whole frame, 0-1.",
+    "min_mean": 0.25
+  },
+  "sharpness": {
+    "$comment": "calibrated. Laplacian variance of the picture as shown on screen (text hidden), divided by the Laplacian variance of the same picture file scaled to the same size. 1 = as sharp as the file; a blurred or hazed picture falls far below.",
+    "min_ratio": 0.3
+  },
+  "backdrop": {
+    "$comment": "Not a plan number (added for the owner's review note 'background blurred dark'): a picture drawn blurred (CSS blur of at least min_blur_px) that covers more than max_area of the frame fails, because the frame then shows mostly a smeared copy instead of the picture.",
+    "min_blur_px": 8,
+    "max_area": 0.5
+  },
+  "font": {
+    "min_px_9x16": 42,
+    "min_px_16x9": 36
+  },
+  "mascot": {
+    "$comment": "Height of the drawn character (not its halo, rings or badge) as a share of the frame height. Below fail_min fails; below the format target is a FAIL too (the plan's rules) but is reported separately. Static = the centre moved less than move_frac of the frame diagonal and the pose did not change.",
+    "fail_min_height": 0.12,
+    "target_height_long": 0.15,
+    "target_height_short": 0.18,
+    "max_static_s_long": 8,
+    "max_static_s_short": 5,
+    "move_frac": 0.03,
+    "position_cell_frac": 0.1,
+    "max_position_share": 0.3
+  },
+  "hero": {
+    "$comment": "The hero's real picture (named in the title; script.md hero:) must be on screen within first_s, be in the thumbnail, and be on screen for at least min_screen_share of the video. A sample counts when a hero picture shows at least min_area of the frame, sharp, at least half opaque.",
+    "first_s": 5,
+    "min_screen_share": 0.4,
+    "min_area": 0.05
+  },
+  "gaps": {
+    "$comment": "voice/gaps.json, built by the voice gap step (src/gaps.ts + python/tts.py perform + python/gaps.py). The pause after each mark is BUILT to lengths_ms after synthesis (natural gap cut, room tone of the planned length put in) and then measured in the audio with faster-whisper word alignment. Gate (kind sentence and scene): any gap under min_sentence_ms, or more than max_plan_diff_ms off its plan, fails the voice step; that paragraph is redone up to max_redo times, then the run stops. `[pause N]` after a line overrides its pause; a lone `~` asks for a quick pickup (pickup). colon/semicolon are the engine's older values (not plan numbers). Commas, clauses and pickups are listed but not gated (the plan gates sentence gaps).",
+    "min_sentence_ms": 300,
+    "max_plan_diff_ms": 80,
+    "lengths_ms": {
+      "full_stop": 400,
+      "question": 500,
+      "exclamation": 500,
+      "ellipsis": 700,
+      "scene": 900,
+      "comma": 150,
+      "pickup": 75,
+      "pickup_min": 60,
+      "pickup_max": 90,
+      "colon": 300,
+      "semicolon": 320
+    },
+    "max_redo": 2,
+    "align": {
+      "model_en": "base.en",
+      "model_hi": "base",
+      "threads": 2
+    },
+    "listen_clip": {
+      "joins": 3,
+      "context_s": 3
+    }
+  },
+  "fingerprint": {
+    "$comment": "design.json has 6 parts. Each must differ in at least min_parts_different from each of the last compare_last videos of the same format. Scene kits: at least min_kits_long / min_kits_short different kits, none over max_kit_share of the length.",
+    "compare_last": 5,
+    "min_parts_different": 4,
+    "min_kits_long": 3,
+    "min_kits_short": 2,
+    "max_kit_share": 0.35
+  },
+  "sources": {
+    "$comment": "Outlet and tracker names that must never be in the narration, captions or on screen (owner's rule). Names from facts.json are added per run. case: true = match only with this capitalisation (common words such as 'Deadline', 'Variety', 'Mint').",
+    "names": [
+      {
+        "name": "Sacnilk"
+      },
+      {
+        "name": "Koimoi"
+      },
+      {
+        "name": "Pinkvilla"
+      },
+      {
+        "name": "Bollywood Hungama"
+      },
+      {
+        "name": "Box Office India"
+      },
+      {
+        "name": "Box Office Mojo"
+      },
+      {
+        "name": "The Numbers",
+        "case": true
+      },
+      {
+        "name": "Rotten Tomatoes"
+      },
+      {
+        "name": "Tomatometer"
+      },
+      {
+        "name": "Popcornmeter"
+      },
+      {
+        "name": "CinemaScore"
+      },
+      {
+        "name": "PostTrak"
+      },
+      {
+        "name": "Metacritic"
+      },
+      {
+        "name": "IMDb"
+      },
+      {
+        "name": "Letterboxd"
+      },
+      {
+        "name": "BookMyShow"
+      },
+      {
+        "name": "Paytm Insider"
+      },
+      {
+        "name": "District by Zomato"
+      },
+      {
+        "name": "Deadline",
+        "case": true
+      },
+      {
+        "name": "Variety",
+        "case": true
+      },
+      {
+        "name": "The Hollywood Reporter"
+      },
+      {
+        "name": "Hollywood Reporter"
+      },
+      {
+        "name": "THR",
+        "case": true
+      },
+      {
+        "name": "IndieWire"
+      },
+      {
+        "name": "Screen Rant"
+      },
+      {
+        "name": "ScreenRant"
+      },
+      {
+        "name": "Collider"
+      },
+      {
+        "name": "Comscore"
+      },
+      {
+        "name": "Gower Street"
+      },
+      {
+        "name": "Times of India"
+      },
+      {
+        "name": "Hindustan Times"
+      },
+      {
+        "name": "Indian Express"
+      },
+      {
+        "name": "NDTV"
+      },
+      {
+        "name": "News18"
+      },
+      {
+        "name": "India Today"
+      },
+      {
+        "name": "Mint",
+        "case": true
+      },
+      {
+        "name": "Livemint"
+      },
+      {
+        "name": "Moneycontrol"
+      },
+      {
+        "name": "Economic Times"
+      },
+      {
+        "name": "Business Standard"
+      },
+      {
+        "name": "Firstpost"
+      },
+      {
+        "name": "The Hindu",
+        "case": true
+      },
+      {
+        "name": "Filmfare"
+      },
+      {
+        "name": "Gulf News"
+      },
+      {
+        "name": "Taran Adarsh"
+      },
+      {
+        "name": "Ormax"
+      },
+      {
+        "name": "Reuters"
+      },
+      {
+        "name": "Bloomberg"
+      },
+      {
+        "name": "CNBC"
+      },
+      {
+        "name": "BBC"
+      },
+      {
+        "name": "CNN"
+      },
+      {
+        "name": "Associated Press"
+      },
+      {
+        "name": "AP News"
+      },
+      {
+        "name": "The Verge"
+      },
+      {
+        "name": "TechCrunch"
+      },
+      {
+        "name": "Wall Street Journal"
+      },
+      {
+        "name": "New York Times"
+      },
+      {
+        "name": "Forbes"
+      },
+      {
+        "name": "Yahoo Finance"
+      },
+      {
+        "name": "Google Trends"
+      }
+    ],
+    "allow": []
+  },
+  "images": {
+    "$comment": "news plan §7.2, §8 (image sourcing + scoring). promo_art is the owner decision of 2026-12-19 (framed, whole, logged).",
+    "promo_art": "allowed",
+    "promo_max_official": 3,
+    "promo_max_official_owner": 5,
+    "promo_credit": "{kind} © {studio}, shown for news commentary.",
+    "promo_fullscreen_max_s": 6,
+    "owner_root": "~/Videos/_owner-pictures",
+    "owner_min_long_px": 800,
+    "owner_small_max_px": 384,
+    "min_long_px": 1200,
+    "poster_min_h_px": 800,
+    "pageviews_days": 30,
+    "lesser_known_share": 0.1,
+    "lesser_known_max_stations": 1,
+    "face_score": 0.75,
+    "face_height": [
+      0.15,
+      0.55
+    ],
+    "hair_above_face": 0.35,
+    "crop_headroom": 0.15,
+    "blur_lapvar_min": 50,
+    "gray_saturation_max": 0.06,
+    "fit_aspect": {
+      "poster": 0.6667,
+      "billboard": 1.7778
+    },
+    "fit_min": 0.5,
+    "generic_nouns": [
+      "stadium",
+      "crowd",
+      "cinema",
+      "theatre",
+      "theater",
+      "city",
+      "skyline",
+      "clock",
+      "newspaper",
+      "newspapers",
+      "tickets",
+      "popcorn",
+      "stock market",
+      "laptop",
+      "phone",
+      "building",
+      "street",
+      "fans",
+      "audience",
+      "trophy",
+      "money",
+      "office"
+    ],
+    "openverse_licences": [
+      "by",
+      "by-sa",
+      "cc0",
+      "pdm"
+    ]
+  },
+  "shot_list": {
+    "$comment": "news plan §7.1-7.3, sampled every sample_s from the built page (no render)",
+    "sample_s": 0.5,
+    "min_main_area": 0.03,
+    "long": {
+      "min_image_s": 6,
+      "max_changes_per_min": 6,
+      "aba_s": 30,
+      "distinct_per_s": 12,
+      "max_visible": 2,
+      "hero_share": 0.35,
+      "poster_hook_s": 3,
+      "poster_share": 0.15
+    },
+    "short": {
+      "min_image_s": 3,
+      "max_changes_per_min": 10,
+      "aba_s": 15,
+      "max_distinct": 8,
+      "max_visible": 1,
+      "hero_share": 0.4,
+      "poster_first_s": 2,
+      "poster_last_s": 3
+    },
+    "movie_genres": [
+      "movie",
+      "box-office",
+      "boxoffice",
+      "bollywood",
+      "film",
+      "series",
+      "comparison"
+    ]
+  },
+  "thumbnails": {
+    "$comment": "news plan §11",
+    "width": 1280,
+    "height": 720,
+    "max_bytes": 2000000,
+    "max_words": 4,
+    "min_cap_px": 90,
+    "min_contrast": 4.5,
+    "head_margin_px": 20,
+    "headroom_share": 0.06,
+    "small": [
+      168,
+      94
+    ],
+    "poster_top_min": 40,
+    "poster_tilt_deg": -4,
+    "cutout_model": "u2netp"
+  },
+  "story_check": {
+    "$comment": "news plan §2.4 / §2.5 (story checks in the script check) + owner decision 2026-12-20 (a Short over 59 s FAILs). Times are measured from the edition timeline when it is newer than the script, else estimated from the words at estimate_words_per_s (marked estimated).",
+    "known_max_share": 0.2,
+    "known_max_in_row": 1,
+    "first_new_by_s": {
+      "long": 8,
+      "short": 3
+    },
+    "short_max_s": 59,
+    "chapters": "count-up",
+    "estimate_words_per_s": 2.3,
+    "estimate_pause_s": 0.55
+  }
+}

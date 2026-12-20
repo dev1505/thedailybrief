@@ -1,0 +1,426 @@
+{
+  "$comment": "Pip's kids videos (docs/PLAN_KIDS_VIDEOS.md). Every number here is from the plan; section numbers in each $comment.",
+  "voice": {
+    "$comment": "§6: same voice/speed as news (director.ts VOICE_PROFILES en). wpm measured from the alignment while talking: token span minus silences longer than gap_s. Lines under min_words_per_line words (sound words like 'Moooo!') are reported, not gated.",
+    "line_min_wpm": 120,
+    "avg_min_wpm": 125,
+    "target_wpm": [
+      130,
+      150
+    ],
+    "gap_s": 0.35,
+    "min_words_per_line": 3
+  },
+  "episode": {
+    "$comment": "§3.1 long 4-6 min, 8-10 segments ~25-30 s; chant after segments 3 and 6; quiz 3 questions; §3.2 Short 30-50 s",
+    "long_s": [
+      240,
+      360
+    ],
+    "segments": [
+      8,
+      10
+    ],
+    "segment_s": [
+      25,
+      30
+    ],
+    "chant_after": [
+      3,
+      6
+    ],
+    "quiz_questions": 3,
+    "quiz_pause_s": 3,
+    "think_pause_s": 3,
+    "do_pause_s": 1.5,
+    "short_s": [
+      30,
+      50
+    ],
+    "first_picture_long_s": 3,
+    "first_picture_short_s": 1
+  },
+  "script": {
+    "$comment": "§3.3, §4.1, §13 age bands",
+    "sentence_words": {
+      "2-5": [
+        4,
+        8
+      ],
+      "5-7": [
+        4,
+        10
+      ]
+    },
+    "facts_per_item": {
+      "2-5": 2,
+      "5-7": 3
+    },
+    "max_template_uses": 2,
+    "max_catchphrase": 3,
+    "catchphrase": "Great job!",
+    "max_mistakes": 2,
+    "openers": [
+      "This is a {x}!",
+      "Look who's here!",
+      "Ooh, who's this?",
+      "Meet the {x}!",
+      "Here comes a {x}!",
+      "It's a {x}!",
+      "Say hello to the {x}!",
+      "Hooray, a {x}!"
+    ],
+    "scary_words": [
+      "hunt",
+      "hunts",
+      "hunting",
+      "kill",
+      "kills",
+      "killed",
+      "eat other",
+      "eats other",
+      "prey",
+      "blood",
+      "bloody",
+      "bite",
+      "bites",
+      "danger",
+      "dangerous",
+      "scary",
+      "dead",
+      "die",
+      "dies",
+      "death",
+      "attack",
+      "attacks",
+      "weapon",
+      "gun",
+      "fight",
+      "fights",
+      "monster",
+      "poison",
+      "poisonous"
+    ],
+    "forbidden_asks": [
+      "subscribe",
+      "like this video",
+      "hit like",
+      "comment below",
+      "leave a comment",
+      "smash",
+      "bell icon",
+      "notification"
+    ],
+    "brand_words": [
+      "coca-cola",
+      "pepsi",
+      "lego",
+      "barbie",
+      "disney",
+      "peppa",
+      "nike",
+      "adidas",
+      "mcdonald",
+      "kfc",
+      "nestle",
+      "cadbury"
+    ],
+    "history_items_episodes": 5,
+    "history_format_episodes": 20
+  },
+  "formats": [
+    "who-says-that",
+    "picture-book",
+    "baby-and-mummy",
+    "big-or-small",
+    "count",
+    "where-do-i-live",
+    "colour-hunt",
+    "what-am-i"
+  ],
+  "formats_built": [
+    "who-says-that",
+    "picture-book"
+  ],
+  "pictures": {
+    "$comment": "§5.3 selection; §5.5 sticker 12 px white border",
+    "candidates": 15,
+    "min_long_px": 1200,
+    "subject_share": [
+      0.25,
+      0.7
+    ],
+    "keep": 2,
+    "sticker_border_px": 12,
+    "sources": [
+      "commons",
+      "openverse",
+      "pixabay",
+      "pexels"
+    ],
+    "open_licences": [
+      "cc0",
+      "pdm",
+      "by",
+      "by-sa",
+      "pixabay",
+      "pexels",
+      "public domain"
+    ],
+    "icon_set": "fluent-3d",
+    "slot_timeout_s": 75,
+    "total_timeout_s": 600
+  },
+  "text": {
+    "$comment": "§4.3 sizes in px",
+    "long_px": [
+      64,
+      80
+    ],
+    "short_px": [
+      72,
+      88
+    ],
+    "name_px": [
+      140,
+      180
+    ],
+    "readalong_grow": 1.06,
+    "font": "Baloo2",
+    "min_contrast": 4.5
+  },
+  "pip": {
+    "$comment": "§8 drawn height",
+    "long_px": [
+      300,
+      420
+    ],
+    "short_px": [
+      300,
+      380
+    ]
+  },
+  "layout": {
+    "$comment": "§7.1 long 1920×1080 (safe 96 px), §7.2 Short 1080×1920. Boxes [x0, x1, y0, y1].",
+    "safe_long": 96,
+    "short_keep_top": 220,
+    "short_keep_bottom": 260,
+    "short_keep_right": 120,
+    "short_centre_tol": 10,
+    "long": {
+      "kid-reveal": {
+        "picture": [
+          160,
+          1060,
+          120,
+          760
+        ],
+        "name": [
+          160,
+          1060,
+          780,
+          960
+        ],
+        "pip": [
+          1180,
+          1760,
+          520,
+          960
+        ],
+        "text": [
+          1140,
+          1824,
+          140,
+          480
+        ]
+      },
+      "kid-learn": {
+        "picture": [
+          96,
+          1000,
+          120,
+          820
+        ],
+        "text": [
+          1080,
+          1824,
+          160,
+          640
+        ],
+        "pip": [
+          1240,
+          1700,
+          660,
+          960
+        ]
+      },
+      "kid-quiz": {
+        "card1": [
+          160,
+          685,
+          200,
+          660
+        ],
+        "card2": [
+          697,
+          1223,
+          200,
+          660
+        ],
+        "card3": [
+          1235,
+          1760,
+          200,
+          660
+        ],
+        "question": [
+          160,
+          1440,
+          720,
+          900
+        ],
+        "pip": [
+          1480,
+          1824,
+          700,
+          1040
+        ]
+      },
+      "kid-chant": {
+        "text": [
+          260,
+          1660,
+          240,
+          700
+        ],
+        "pip": [
+          760,
+          1160,
+          700,
+          1000
+        ]
+      },
+      "kid-count": {
+        "picture": [
+          96,
+          1360,
+          100,
+          760
+        ],
+        "number": [
+          760,
+          1160,
+          780,
+          984
+        ],
+        "pip": [
+          1400,
+          1800,
+          700,
+          1000
+        ]
+      }
+    },
+    "short": {
+      "kid-short": {
+        "picture": [
+          120,
+          960,
+          240,
+          1100
+        ],
+        "text": [
+          120,
+          960,
+          1120,
+          1340
+        ],
+        "pip": [
+          340,
+          740,
+          1356,
+          1660
+        ]
+      }
+    },
+    "$deviations": "Plan zones that broke the plan's own checks, changed the smallest way (owner decision needed, see NEWS_KIDS_PROGRESS kids hand-off): kid-quiz cards 160-700/690-1230/1220-1760 overlapped by 10 px -> 160-685/697-1223/1235-1760, y 200-660; the quiz pip_walk band 760-1040 is 280 px (< Pip's 300 px minimum) and sits under the question card -> question 160-1440 x 720-900, Pip rests 1480-1824 x 700-1040 and walks only along y 700-1040 right of the card; Short picture/text 90-990 reached the 120 px right button strip -> 120-960 (as news phase 2), Short pip 1430-1640 is 210 px (< 300 px minimum) -> text 1120-1340, pip 340-740 x 1356-1660. Pip zones may reach below the 96 px safe line (the plan's own pip zones end at 960-1040); text and pictures may not.; kid-count picture 96-1824 overlapped the Pip zone -> 96-1360, number bottom 1000 was outside the 96 px safe line -> 984",
+    "plan_original": {
+      "kid-quiz": {
+        "card1": [
+          160,
+          700,
+          200,
+          700
+        ],
+        "card2": [
+          690,
+          1230,
+          200,
+          700
+        ],
+        "card3": [
+          1220,
+          1760,
+          200,
+          700
+        ],
+        "question": [
+          360,
+          1560,
+          760,
+          940
+        ],
+        "pip_walk": [
+          0,
+          1920,
+          760,
+          1040
+        ]
+      },
+      "kid-short": {
+        "picture": [
+          90,
+          990,
+          240,
+          1100
+        ],
+        "text": [
+          90,
+          990,
+          1120,
+          1420
+        ],
+        "pip": [
+          340,
+          740,
+          1430,
+          1640
+        ]
+      },
+      "kid-count": {
+        "picture": [
+          96,
+          1824,
+          100,
+          760
+        ],
+        "number": [
+          760,
+          1160,
+          780,
+          1000
+        ]
+      }
+    }
+  },
+  "thumbs": {
+    "$comment": "§10",
+    "max_words": 3,
+    "min_text_px": 110
+  },
+  "history": {
+    "$comment": "§2 / §3.3 / §4.2",
+    "file": "~/Videos/_kids_history.md",
+    "facts": "~/Videos/_kids_facts.md"
+  }
+}

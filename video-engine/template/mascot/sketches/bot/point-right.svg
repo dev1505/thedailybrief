@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" width="240" height="260" data-concept="bot" data-pose="point-right">
+  <title>Tikku: point-right</title>
+  <g id="character">
+    <g id="body">
+      <rect x="113" y="162" width="14" height="12" fill="#2450c4" stroke="#1b1916" stroke-width="4"/>
+      <path d="M90 172 H150 Q158 172 156 182 L150 226 Q149 232 142 232 H98 Q91 232 90 226 L84 182 Q82 172 90 172 Z" fill="#2f62e6" stroke="#1b1916" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="120" cy="196" r="9" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+      <rect x="100" y="229" width="12" height="16" rx="3" fill="#2450c4" stroke="#1b1916" stroke-width="4"/>
+      <rect x="128" y="229" width="12" height="16" rx="3" fill="#2450c4" stroke="#1b1916" stroke-width="4"/>
+      <rect x="92" y="242" width="26" height="10" rx="5" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+      <rect x="122" y="242" width="26" height="10" rx="5" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/></g>
+    <g id="head" data-pivot="120 166" transform="rotate(4 120 166)">
+      <g id="head-shape">
+        <path d="M120 38 L120 14" stroke="#1b1916" stroke-width="9" stroke-linecap="round"/><path d="M120 38 L120 14" stroke="#ffd24d" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="120" cy="12" r="9" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+        <rect x="40" y="36" width="160" height="132" rx="34" fill="#2f62e6" stroke="#1b1916" stroke-width="5"/>
+        <rect x="54" y="50" width="132" height="104" rx="24" fill="#1b1916"/>
+        <rect x="31" y="84" width="11" height="34" rx="5" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+        <rect x="198" y="84" width="11" height="34" rx="5" fill="#ffd24d" stroke="#1b1916" stroke-width="4"/>
+        <path d="M66 62 q8 -6 18 -6" fill="none" stroke="#3a3f55" stroke-width="5" stroke-linecap="round"/></g>
+      <g id="eye-l" data-pivot="92 96" data-state="open">
+    <ellipse cx="92" cy="96" rx="22" ry="24.2" fill="#ffffff"/>
+    <g id="pupil-l" data-look="9 0"><circle cx="101" cy="96" r="11" fill="#1b1916"/><circle cx="105.2" cy="91.6" r="3.5" fill="#ffffff"/></g></g>
+      <g id="eye-r" data-pivot="148 96" data-state="open">
+    <ellipse cx="148" cy="96" rx="22" ry="24.2" fill="#ffffff"/>
+    <g id="pupil-r" data-look="9 0"><circle cx="157" cy="96" r="11" fill="#1b1916"/><circle cx="161.2" cy="91.6" r="3.5" fill="#ffffff"/></g></g>
+      <g id="brow-l" data-pivot="92 62"><path d="M78 64 Q92 58 106 64" transform="rotate(-2 92 62)" fill="none" stroke="#ffd24d" stroke-width="8" stroke-linecap="round"/></g>
+      <g id="brow-r" data-pivot="148 58"><path d="M134 60 Q148 54 162 60" transform="rotate(-4 148 58)" fill="none" stroke="#ffd24d" stroke-width="8" stroke-linecap="round"/></g>
+      <g id="mouth" data-pivot="120 132" data-closed="grin" data-open="talk">
+    <g id="mouth-closed" visibility="hidden"><path d="M96 126 Q120 150 144 126" fill="none" stroke="#ffd24d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="mouth-open"><path d="M103 127 H137 Q137 150 120 150 Q103 150 103 127 Z" fill="#ffd24d"/></g></g>
+    </g>
+    <g id="arm-l" data-pivot="92 184" data-pose="rest">
+    <path d="M92 184 Q74 206 76 230" fill="none" stroke="#1b1916" stroke-width="13" stroke-linecap="round"/>
+    <path d="M92 184 Q74 206 76 230" fill="none" stroke="#2f62e6" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="76" cy="230" r="11" fill="#ffd24d" stroke="#1b1916" stroke-width="4" stroke-linejoin="round"/></g>
+    <g id="arm-r" data-pivot="148 184" data-pose="point">
+    <path d="M148 184 Q182 178 204 160" fill="none" stroke="#1b1916" stroke-width="13" stroke-linecap="round"/>
+    <path d="M148 184 Q182 178 204 160" fill="none" stroke="#2f62e6" stroke-width="7" stroke-linecap="round"/>
+    <path d="M204 160 L224.1 143.5" stroke="#1b1916" stroke-width="12" stroke-linecap="round"/><path d="M204 160 L224.1 143.5" stroke="#ffd24d" stroke-width="5.5" stroke-linecap="round"/><circle cx="204" cy="160" r="11" fill="#ffd24d" stroke="#1b1916" stroke-width="4" stroke-linejoin="round"/></g>
+  </g>
+</svg>

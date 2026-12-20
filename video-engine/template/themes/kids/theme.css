@@ -1,0 +1,115 @@
+/* The Daily Brief Kids. Cream stage, chunky sticker cards (ink outline, hard shadow), round friendly type.
+   Everything animates through the engine (time-seeked); there are no CSS transitions or keyframes here. */
+:root {
+  --ink: #2b2340;
+  --cream: #fff7e4;
+  --card: #ffffff;
+  --acc: #ff7a59;
+  --acc-soft: #ffe6dc;
+  --acc-mid: #ffc3b0;
+  --acc-ink: #b85840;
+  --kf: "Satoshi", "DevaSerif", "Deva", "Text", ui-rounded, system-ui, sans-serif;
+}
+.t-kids, .t-kids body { background: var(--cream); }
+.t-kids #stage { background: var(--cream); font-family: var(--kf); color: var(--ink); }
+.t-kids body.v, body.v.t-kids { width: 1080px; height: 1920px; }
+
+/* ---------- backdrop ---------- */
+.k-bg { position: absolute; inset: 0; overflow: hidden; background:
+  radial-gradient(ellipse 70% 55% at 22% 18%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%),
+  radial-gradient(ellipse 60% 50% at 85% 90%, var(--acc-soft) 0%, rgba(255, 255, 255, 0) 72%),
+  var(--cream); }
+.k-cloud { position: absolute; width: 260px; height: 90px; border-radius: 60px; background: rgba(255, 255, 255, 0.85); }
+.k-cloud::before, .k-cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+.k-cloud::before { width: 120px; height: 120px; left: 40px; top: -52px; }
+.k-cloud::after { width: 90px; height: 90px; left: 130px; top: -34px; }
+.k-floor { position: absolute; left: -40px; right: -40px; bottom: -60px; height: 150px; border-radius: 50% 50% 0 0 / 60% 60% 0 0; background: var(--acc-soft); opacity: 0.9; }
+.k-scene { position: absolute; inset: 0; visibility: hidden; }
+.k-top { position: absolute; inset: 0; pointer-events: none; z-index: 70; }
+
+/* ---------- chip + progress ---------- */
+.k-chip { position: absolute; display: inline-flex; align-items: center; gap: 14px; height: 68px; padding: 0 30px 0 12px; border-radius: 40px; background: var(--card); border: 6px solid var(--ink); font: 900 34px/1 var(--kf); color: var(--ink); white-space: nowrap; }
+.k-chip i { width: 36px; height: 36px; border-radius: 50%; background: var(--acc); border: 5px solid var(--ink); flex: none; }
+.k-dots { position: absolute; display: flex; gap: 12px; align-items: center; }
+.k-dots i { display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--acc-mid); border: 4px solid var(--ink); }
+
+/* ---------- picture panel ---------- */
+.k-panel { position: absolute; overflow: hidden; border-radius: 64px; background: var(--acc-soft); border: 8px solid var(--ink); box-shadow: 0 14px 0 rgba(43, 35, 64, 0.22); }
+.k-in { position: absolute; inset: 0; }
+.k-art { position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; transform-origin: 50% 55%; }
+.k-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 50% 55%; }
+.k-qmark { position: absolute; font: 900 90px/1 var(--kf); color: var(--acc-ink); opacity: 0.55; }
+
+/* ---------- word card ---------- */
+.k-word, .k-q { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 60px; background: var(--card); border: 8px solid var(--ink); box-shadow: 0 14px 0 var(--ink); }
+.k-word span { display: block; white-space: nowrap; font: 900 190px/1.2 var(--kf); color: var(--ink); letter-spacing: 1px; text-align: center; }
+.k-word span b { font-weight: 900; color: var(--acc); background: var(--acc-soft); border-radius: 0.14em; padding: 0 0.05em; }
+.k-q span { font: 900 200px/1 var(--kf); color: var(--acc); }
+.k-q { background: var(--acc-soft); }
+
+/* ---------- sub-slot: caption, countdown, colours, sound ---------- */
+.k-slot { position: absolute; display: flex; align-items: center; justify-content: center; }
+.k-cap { font: 800 42px/1.25 var(--kf); color: var(--ink); text-align: center; }
+.k-cd { display: flex; gap: 26px; align-items: center; justify-content: center; }
+.k-cd i { display: block; width: 58px; height: 58px; border-radius: 50%; background: var(--card); border: 6px solid var(--ink); }
+.k-colors { display: flex; gap: 30px; align-items: center; justify-content: center; }
+.k-colors div { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 800 28px/1.1 var(--kf); color: var(--ink); }
+.k-colors i { display: block; width: 50px; height: 50px; border-radius: 50%; border: 6px solid var(--ink); }
+.k-bubble { display: inline-flex; align-items: center; gap: 22px; padding: 6px 40px; border-radius: 60px; background: var(--card); border: 8px solid var(--ink); box-shadow: 0 10px 0 var(--ink); font: 900 70px/1.2 var(--kf); color: var(--acc); white-space: nowrap; }
+.k-bubble span { display: inline-block; }
+.k-say { display: inline-flex; align-items: center; gap: 22px; padding: 6px 38px 6px 20px; border-radius: 60px; background: var(--acc); border: 8px solid var(--ink); box-shadow: 0 10px 0 var(--ink); font: 900 52px/1.2 var(--kf); color: #fff; white-space: nowrap; text-shadow: 0 3px 0 rgba(43, 35, 64, 0.35); }
+.k-say svg { width: 62px; height: 62px; flex: none; }
+.k-say .mic-ring { position: relative; width: 70px; height: 70px; flex: none; display: grid; place-items: center; }
+
+/* ---------- reveal props ---------- */
+.k-box-b, .k-box-l { position: absolute; background: var(--acc); border: 7px solid var(--ink); box-shadow: inset 0 -16px 0 rgba(43, 35, 64, 0.18); }
+.k-box-b { border-radius: 14px 14px 26px 26px; }
+.k-box-l { border-radius: 18px; }
+.k-box-b::after, .k-box-l::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 17%; margin-left: -8.5%; background: #ffd23f; border-left: 5px solid var(--ink); border-right: 5px solid var(--ink); }
+.k-cur { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(90deg, #e9476c 0 36px, #d22f56 36px 72px); box-shadow: inset 0 -30px 0 rgba(43, 35, 64, 0.18); }
+.k-cur.l { left: 0; width: 52%; border-right: 6px solid var(--ink); }
+.k-cur.r { right: 0; width: 52%; border-left: 6px solid var(--ink); }
+.k-val { position: absolute; left: 0; right: 0; top: 0; height: 11%; background: #ffd23f; border-bottom: 7px solid var(--ink); border-radius: 0 0 40px 40px / 0 0 28px 28px; }
+.k-dark { position: absolute; background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 8%, rgba(34, 27, 66, 0.9) 11%); }
+.k-bush { position: absolute; left: -4%; right: -4%; }
+.k-bush i { position: absolute; border-radius: 50%; background: #5ccf7a; border: 7px solid var(--ink); }
+.k-bush-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #5ccf7a; border-left: 7px solid var(--ink); border-right: 7px solid var(--ink); }
+.k-wall { position: absolute; left: 0; right: 0; bottom: 0; border-top: 10px solid var(--ink); background:
+  linear-gradient(rgba(43, 35, 64, 0.55) 0 5px, transparent 5px) 0 0 / 100% 22%,
+  linear-gradient(90deg, rgba(43, 35, 64, 0.55) 0 5px, transparent 5px) 0 0 / 25% 44%,
+  #ee8a62; }
+.k-pcbg { position: absolute; inset: 0; border-radius: 18px; background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 4px rgba(43, 35, 64, 0.3); }
+.k-piece { position: absolute; overflow: hidden; border-radius: 18px; }
+.k-wave { position: absolute; border: 14px solid var(--acc); border-left-color: transparent; border-bottom-color: transparent; border-top-color: transparent; border-radius: 50%; }
+.k-note { position: absolute; font: 900 84px/1 var(--kf); color: var(--acc-ink); }
+
+/* ---------- letters ---------- */
+.k-lcard { position: absolute; border-radius: 64px; background: var(--card); border: 8px solid var(--ink); box-shadow: 0 14px 0 var(--ink); overflow: hidden; }
+.k-lcard svg { position: absolute; left: 6%; top: 5%; width: 88%; height: 90%; overflow: visible; }
+.k-gtxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 520px/1 var(--kf); }
+.k-gclip { position: absolute; inset: 0; }
+
+/* ---------- story ---------- */
+.k-story { position: absolute; border-radius: 64px; border: 8px solid var(--ink); overflow: hidden; background: linear-gradient(180deg, #d9f1ff 0 62%, #8be0a0 62% 100%); box-shadow: 0 14px 0 rgba(43, 35, 64, 0.22); }
+.k-sitem { position: absolute; }
+.k-sitem svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.k-scap { position: absolute; display: flex; align-items: flex-start; justify-content: center; text-align: center; font: 900 58px/1.25 var(--kf); color: var(--ink); }
+.k-scap span { white-space: pre-wrap; }
+
+/* ---------- recap grid ---------- */
+.k-gcard { position: absolute; border-radius: 40px; background: var(--card); border: 7px solid var(--ink); box-shadow: 0 10px 0 var(--ink); overflow: hidden; }
+.k-gcard .k-gart { position: absolute; left: 7%; top: 5%; width: 86%; height: 72%; }
+.k-gcard svg { width: 100%; height: 100%; display: block; }
+.k-gcard b { position: absolute; left: 0; right: 0; bottom: 3%; text-align: center; font: 900 34px/1.2 var(--kf); color: var(--ink); white-space: nowrap; }
+
+/* ---------- hook / end ---------- */
+.k-hcard { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 64px; background: var(--card); border: 8px solid var(--ink); box-shadow: 0 14px 0 var(--ink); overflow: hidden; text-align: center; }
+.k-hcard small { font: 800 38px/1.2 var(--kf); color: var(--acc-ink); }
+.k-hcard span { font: 900 150px/1.2 var(--kf); color: var(--acc); white-space: nowrap; }
+.k-tag { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 40px; background: var(--acc); border: 6px solid var(--ink); font: 900 38px/1 var(--kf); color: #fff; box-shadow: 0 6px 0 var(--ink); white-space: nowrap; text-shadow: 0 3px 0 rgba(43, 35, 64, 0.3); }
+.k-mini { position: absolute; border-radius: 30px; background: var(--acc-soft); border: 6px solid var(--ink); overflow: hidden; }
+.k-mini svg { position: absolute; inset: 6%; width: 88%; height: 88%; }
+.k-endcard { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 60px; background: var(--card); border: 8px solid var(--ink); box-shadow: 0 14px 0 var(--ink); font: 900 100px/1.2 var(--kf); color: var(--acc); white-space: nowrap; text-align: center; overflow: hidden; }
+.k-think { position: absolute; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 6px solid var(--ink); font: 900 70px/1 var(--kf); color: var(--acc); }
+.k-think svg { width: 70%; height: 70%; }
+html[lang="hi"] .k-word span, html[lang="hi"] .k-hcard span { letter-spacing: 0; line-height: 1.35; }

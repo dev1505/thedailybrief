@@ -2,6 +2,24 @@
 
 Updated 2026-12-18. Everything not listed here is done and pushed. Each item says what is waiting on you.
 
+## Studio upgrade (2026-12-18): built, tested, NOT committed — waiting on you
+
+New: angle scoring + rejection (`score-angles`, `editorial-desk`), fact checks (`check-facts`), audio QA + preview
+(`audio-check`, `audio-preview`), run state / resume / render lock / overrides (`status`, `resume`, `override`,
+`invalidate`), release gate (`qa`, PASS/WARNING/FAIL/REVIEW), four upload kits (`package`), YouTube Studio CSV
+learning (`learn`), and agents knowledge-gap, fact-checker, retention-editor, hindi-adapter, performance-analyst.
+Audit docs in `docs/`. `cd video-engine && npm test` → 26/26 pass. A full render has NOT been run since these changes.
+
+A. **Voice decision.** The spec says "keep the local voice, no cloud TTS", but the voice in use is the free Microsoft
+   Edge voice (online). Keep Edge as a recorded exception (recommended), or move to a local voice (Kokoro, CPU)?
+B. **Listen to the name respellings** in `video-engine/config/pronunciation/*.json`. All are `status: "seed"` and
+   OFF; try them with `BRIEF_PRONUNCIATION_SEEDS=1`, then set `"ok"` or delete.
+C. **Dune English re-render.** `video-maker qa ~/Videos/dune-part-three-2026-12-16` FAILs: en-short still shows
+   Dec 16 and the en re-render was interrupted. Re-render en, then en-short (about 1 hour, voices again).
+D. **Dune titles.** `upload/*.json` titles are drafts (no engine title fit < 60 chars with its promise in the hook).
+E. **Commit?** Nothing from this upgrade is committed (the spec says commit only when you ask).
+F. Your own pictures now need an `images/manifest.json` entry with `"licence": "own"` and an author, or `package` FAILs.
+
 ## Your review (look / listen, then tell me)
 
 1. **Theme looks.** marquee, binge and faceoff now have their own sets (art-deco cinema, streaming app, boxing ring)

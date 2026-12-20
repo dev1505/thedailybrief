@@ -14,6 +14,13 @@ const FONTS: Array<[string, string, string]> = [
   ["Mono", "mono.woff2", "100 800"],
   ["Deva", "deva.woff2", "100 900"],
   ["DevaSerif", "devaserif.woff2", "400"],
+  // Pip's Street font pairs (config/street.json font_pairs; OFL, self-hosted, Latin subset; each passes the §6.3 word-gap test)
+  ["Bricolage", "bricolage.woff2", "200 800"],
+  ["Fraunces", "fraunces.woff2", "100 900"],
+  ["Sora", "sora.woff2", "100 800"],
+  ["SpaceGrotesk", "spacegrotesk.woff2", "300 700"],
+  ["Baloo2", "baloo2.woff2", "400 800"],
+  ["Manrope", "manrope.woff2", "200 800"],
 ];
 
 /** Writes the self-contained page (template + data) that is both the preview and the render source. */
@@ -50,10 +57,55 @@ export function writeProject(dir: string, brief: Brief, tl: Timeline, audioName:
   const imgs: Record<string, ResolvedImage> = {};
   for (const [k, v] of Object.entries(images)) imgs[k] = { ...v, src: path.relative(dir, path.join(imagesRoot, v.src)) };
 
+  // a 9:16 edition on the shared engine wears its source template's mascot accessory and words (theme.json "mascot", "labels")
+  let genre = tf.meta || null;
+  const skin = theme === "vertical" ? brief.theme?.skin : undefined;
+  if (!genre && skin && skin !== "vertical") {
+    try {
+      const sm = themeFiles(skin).meta;
+      if (sm?.mascot || sm?.labels) genre = { mascot: sm.mascot, labels: sm.labels };
+    } catch {}
+  }
   fs.writeFileSync(
     path.join(dir, "data.js"),
-    `window.__DATA = ${JSON.stringify({ brief, timeline: rel, audio: audioName, images: imgs, genre: tf.meta || null })};\nwindow.__DATA.capture = /[?&]capture/.test(location.search);\n`
+    `window.__DATA = ${JSON.stringify({ brief: onScreen(brief), timeline: rel, audio: audioName, images: imgs, genre, zones: layoutZones(), layout: layoutRecipes(), street: theme === "street" ? streetData() : undefined })};\nwindow.__DATA.capture = /[?&]capture/.test(location.search);\n`
   );
+}
+
+/** Pip's Street settings (config/street.json: camera, Pip sizes, worlds) for the street template. */
+export function streetData(file = path.join(TEMPLATE_DIR, "..", "config", "street.json")): any {
+  try {
+    const c = JSON.parse(fs.readFileSync(file, "utf-8"));
+    return { camera: c.camera, pip: c.pip, worlds: c.worlds };
+  } catch {
+    return null;
+  }
+}
+
+/** The layout zones (config/design-gates.json → zones): the page reads them as __DATA.zones through K.zones(format),
+ *  so the zone numbers live in one place (fix plan step 3). kit.js keeps the same numbers as a fallback. */
+export function layoutZones(file = path.join(TEMPLATE_DIR, "..", "config", "design-gates.json")): { short: any; long: any } | null {
+  try {
+    const z = JSON.parse(fs.readFileSync(file, "utf-8")).zones;
+    if (!z?.short || !z?.long) return null;
+    const strip = (o: any) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith("$")));
+    return { short: strip(z.short), long: strip(z.long) };
+  } catch {
+    return null;
+  }
+}
+
+/** The news-plan layout data (config/design-gates.json → recipes, text_fit, typography; docs/PLAN_NEWS_VIDEOS.md
+ *  §5, §6): the page reads it as __DATA.layout through K.recipe / K.fitText, the layout check reads the same file. */
+export function layoutRecipes(file = path.join(TEMPLATE_DIR, "..", "config", "design-gates.json")): { recipes: any; text_fit: any; typography: any } | null {
+  try {
+    const g = JSON.parse(fs.readFileSync(file, "utf-8"));
+    if (!g.recipes || !g.text_fit) return null;
+    const strip = (o: any): any => (Array.isArray(o) ? o.map(strip) : o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, strip(v)])) : o);
+    return { recipes: strip(g.recipes), text_fit: strip(g.text_fit), typography: strip(g.typography || {}) };
+  } catch {
+    return null;
+  }
 }
 
 /** Files of a template. A folder with theme.json {"extends": "premiere", ...} reuses the base theme.js and layers its
@@ -69,4 +121,26 @@ export function themeFiles(name: string): { js: string; css: string[]; base: str
     return { js: base.js, css: [...base.css, ...(fs.existsSync(own) ? [own] : [])], base: base.base, meta: { ...(base.meta || {}), ...meta, name } };
   }
   return { js: path.join(dir, "theme.js"), css: [path.join(dir, "theme.css")], base: name, meta };
+}
+
+/** The owner's rule: the video never names its sources (no outlet chips, "Sources:" bills, "Reporting" credits, feed
+ *  cards with an outlet name). The page gets a copy of the brief without any outlet field: every `source`,
+ *  `publisher` and `outlet` value is emptied wherever it is (prep feed, story lead/related/drivers, …), `sources`
+ *  and `refs` are emptied and the upload description is left out. brief.json keeps them for the fact check. */
+const SOURCE_KEYS = new Set(["source", "publisher", "outlet", "outlet_name", "outletName", "source_name", "sourceName", "via"]);
+export function onScreen(brief: Brief): Brief {
+  const strip = (v: any): any => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (!v || typeof v !== "object") return v;
+    const out: any = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (SOURCE_KEYS.has(k) && typeof x === "string") out[k] = "";
+      else if (k === "sources" || k === "refs") out[k] = [];
+      else out[k] = strip(x);
+    }
+    return out;
+  };
+  const b = strip(brief);
+  b.description = "";
+  return b as Brief;
 }

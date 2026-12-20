@@ -1,0 +1,17 @@
+{
+  "_note": "Hindi/Hinglish voice (Veena, or edge Madhur): a Latin-script name in a Hinglish line -> the Devanagari the voice is given instead. Only the SPOKEN text changes (src/pronounce.ts, applied in director.ts right before the speech engine); captions and titles keep `display`. Words not listed here still go through python/hinglish_lexicon.json and the run's pronounce.json inside the Veena worker; an entry here wins because it is applied first. Whole words only, Devanagari-safe. Add a word only after hearing it said wrong; listen to `test_phrase` (video-maker audio-preview --lang hi). status: seed = not yet confirmed by ear, ok = owner listened and it is right.",
+  "entries": [
+    { "display": "Denis Villeneuve", "spoken": "डनी विलनव", "lang": "hi", "context": "director of Dune (French name; the lexicon only had the surname)", "test_phrase": "Denis Villeneuve फिर से लौट आए हैं।", "status": "seed" },
+    { "display": "Villeneuve", "spoken": "विलनव", "lang": "hi", "context": "surname alone (lexicon: विलन्यूव)", "test_phrase": "Villeneuve की ये तीसरी Dune है।", "status": "seed" },
+    { "display": "Timothée Chalamet", "spoken": "टिमोथे शालमे", "lang": "hi", "context": "actor, Paul Atreides", "test_phrase": "Timothée Chalamet फिर से Paul बने हैं।", "status": "seed" },
+    { "display": "Timothee Chalamet", "spoken": "टिमोथे शालमे", "lang": "hi", "context": "same name without the accent", "test_phrase": "Timothee Chalamet फिर से Paul बने हैं।", "status": "seed" },
+    { "display": "Zendaya", "spoken": "ज़ेंडाया", "lang": "hi", "context": "actor, Chani", "test_phrase": "Zendaya फिर से Chani के रोल में हैं।", "status": "seed" },
+    { "display": "Robert Pattinson", "spoken": "रॉबर्ट पैटिनसन", "lang": "hi", "context": "actor, Scytale", "test_phrase": "Robert Pattinson भी cast में हैं।", "status": "seed" },
+    { "display": "Florence Pugh", "spoken": "फ़्लोरेंस प्यू", "lang": "hi", "context": "actor, Irulan (Pugh = प्यू, not पग)", "test_phrase": "Florence Pugh फिर से Irulan बनी हैं।", "status": "seed" },
+    { "display": "Anya Taylor-Joy", "spoken": "आन्या टेलर-जॉय", "lang": "hi", "context": "actor, Alia", "test_phrase": "Anya Taylor-Joy, Alia के रोल में।", "status": "seed" },
+    { "display": "Arrakis", "spoken": "अराकिस", "lang": "hi", "context": "the desert planet", "test_phrase": "कहानी फिर से Arrakis पर लौटती है।", "status": "seed" },
+    { "display": "Paul Atreides", "spoken": "पॉल अट्रेडीज़", "lang": "hi", "context": "the hero of Dune", "test_phrase": "Paul Atreides अब emperor है।", "status": "seed" },
+    { "display": "Atreides", "spoken": "अट्रेडीज़", "lang": "hi", "context": "family name alone", "test_phrase": "House Atreides का राज।", "status": "seed" },
+    { "display": "Maoyan", "spoken": "माओयेन", "lang": "hi", "context": "Chinese ticketing platform (PENDING 7a)", "test_phrase": "Maoyan के हिसाब से China में बड़ा weekend है।", "status": "seed" }
+  ]
+}

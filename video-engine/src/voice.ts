@@ -4,6 +4,7 @@ import { spawnSync } from "child_process";
 import { FFMPEG, PYTHON_DIR, log, mediaDuration, py, sh } from "./util.js";
 import { Brief, Line } from "./brief.js";
 import { directVoice, VoiceGroup } from "./director.js";
+import { gapConfig } from "./gapplan.js";
 
 export interface Token {
   w: string; // display word
@@ -18,6 +19,12 @@ export interface Clip {
   duration: number;
   tokens: Token[];
   pause?: number; // natural pause the narrator took after this line (same speech group only)
+  words?: Array<{ text: string; start: number; end: number }>; // the engine's word times (clip time)
+  // measured by src/gaps.ts (faster-whisper + the audio's quiet stretches), clip time:
+  speechStart?: number;
+  speechEnd?: number;
+  quiet?: Array<[number, number]>;
+  gapFix?: number; // seconds added to the pause after this line (a gap-gate redo's correction)
 }
 
 /** Split markup text into display tokens; **phrase** marks emphasis. */
@@ -75,7 +82,7 @@ function glue(toks: Array<{ w: string; em: boolean }>): Array<{ w: string; em: b
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 
 /** Map word-boundary events from the speech engine onto display tokens. */
-function align(tokens: Array<{ w: string; em: boolean }>, words: Array<{ text: string; start: number; end: number }>, dur: number): Token[] {
+export function alignTokens(tokens: Array<{ w: string; em: boolean }>, words: Array<{ text: string; start: number; end: number }>, dur: number): Token[] {
   const res: Array<Token & { hit: boolean }> = tokens.map((t) => ({ ...t, s: -1, e: -1, hit: false }));
   let ti = 0;
   for (const b of words) {
@@ -138,7 +145,8 @@ export interface VoiceOpts {
   lang: string;
   provider?: string; // "pocket" | "kokoro" | "edge" | "veena"; see python/tts.py PROVIDERS
   maxPause?: number;
-  pauseScale?: number; // 1 = long video breaths; Shorts a little tighter
+  pauseScale?: number; // no longer used: the pause lengths come from config/design-gates.json gaps (same for Shorts)
+  gapFix?: Record<string, Record<string, number>>; // line id → {"s<k>": ms added to sentence end k's built pause}
 }
 
 /**
@@ -213,7 +221,7 @@ function providerFor(lang: string): string {
   return localVoiceReady() ? "pocket" : "edge";
 }
 
-const ENGINE_VERSION = 7; // bump when synthesis changes so cached clips are redone (3: phrase-by-phrase + breaths, 4: tighter trims, 5: dead air over a pause's target taken out, 6: pauses measured from the real silence, 7: "No." ends a sentence, pause = longest silence near the gap)
+const ENGINE_VERSION = 8; // 8: pauses built to the config lengths with room tone (gap gate); bump when synthesis changes so cached clips are redone (3: phrase-by-phrase + breaths, 4: tighter trims, 5: dead air over a pause's target taken out, 6: pauses measured from the real silence, 7: "No." ends a sentence, pause = longest silence near the gap)
 
 /**
  * Speak the edition. Lines are grouped and prosody-directed by director.ts, spoken per group, and cut back into
@@ -227,8 +235,18 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
   const toks = new Map(lines.map((l) => [l.id, tokenize(l.text)]));
   // jean reads at ~195 wpm on her own (edge Andrew ~180): local voices get a slightly slower base on every format
   const local = provider === "pocket" || provider === "kokoro";
-  const groups = directVoice(brief, lines, o.lang, local ? process.env.BRIEF_TTS_RATE || "-3%" : o.rate);
-  const sig = (g: VoiceGroup) => JSON.stringify([ENGINE_VERSION, provider, provider === "veena" ? `${process.env.VEENA_VOICE || "kavya"}@${process.env.VEENA_TEMPO || "1.12"}` : o.voice, g.rate, g.pitch, g.volume, o.pauseScale ?? 1, g.lines]);
+  const byId = new Map(lines.map((l) => [l.id, l as any]));
+  const nextOf = new Map(lines.map((l, i) => [l.id, lines[i + 1] as any]));
+  // what the pause builder (tts.py perform) needs per line: [pause N], `~` pickups, and a redo's corrections
+  const groups = directVoice(brief, lines, o.lang, local ? process.env.BRIEF_TTS_RATE || "-3%" : o.rate).map((g) => ({
+    ...g,
+    lines: g.lines.map((gl) => {
+      const l = byId.get(gl.id) || {};
+      const fx = Object.fromEntries(Object.entries(o.gapFix?.[gl.id] || {}).filter(([k, v]) => /^s\d+$/.test(k) && v).map(([k, v]) => [k.slice(1), Math.round(v)]));
+      return { ...gl, pause: l.pause, pickups: l.pickups?.length ? l.pickups : undefined, pickupEnd: l.pickupEnd || nextOf.get(gl.id)?.pickupStart || undefined, fix: Object.keys(fx).length ? fx : undefined };
+    }),
+  }));
+  const sig = (g: VoiceGroup | (typeof groups)[number]) => JSON.stringify([ENGINE_VERSION, provider, provider === "veena" ? `${process.env.VEENA_VOICE || "kavya"}@${process.env.VEENA_TEMPO || "1.12"}` : o.voice, g.rate, g.pitch, g.volume, gapConfig().lengths_ms, g.lines]);
   const cacheFile = path.join(outDir, "cache.json");
   type Entry = { sig: string; file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null };
   let cache: Record<string, Entry> = fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, "utf-8")) : {};
@@ -241,7 +259,7 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
   for (let i = 0; i < todo.length; i += BATCH) {
     const part = todo.slice(i, i + BATCH);
     if (todo.length > BATCH) log("VOICE", `groups ${i + 1}–${i + part.length} of ${todo.length}`);
-    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.8, pauseScale: o.pauseScale ?? 1, concurrency: 3, groups: part };
+    const payload = { provider, voice: o.voice, outDir, maxPause: o.maxPause ?? 0.8, gapTable: gapConfig().lengths_ms, concurrency: 3, groups: part };
     let out: Record<string, { file: string; words: Array<{ text: string; start: number; end: number }>; pause: number | null }>;
     try {
       out = py("tts.py", payload, 30 * 60 * 1000);
@@ -270,7 +288,7 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
     const duration = mediaDuration(c.file);
     const extra = (l as any).pause as number | undefined;
     const pause = extra ? Math.max(c.pause ?? 0, extra) : c.pause ?? undefined;
-    clips.set(l.id, { id: l.id, file: c.file, duration, tokens: align(toks.get(l.id)!, c.words, duration), pause });
+    clips.set(l.id, { id: l.id, file: c.file, duration, tokens: alignTokens(toks.get(l.id)!, c.words, duration), pause, words: c.words });
   }
   return clips;
 }

@@ -1,0 +1,126 @@
+{
+  "A": {
+    "upper": "A",
+    "lower": "a",
+    "sound_show": "a",
+    "sound_say_en": "ah",
+    "sound": "short-a",
+    "words": [
+      { "word": "apple", "key": "apple", "asset": "fruits/apple.svg", "sound": "short-a", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "ant", "key": "ant", "asset": "animals/ant.svg", "sound": "short-a", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "alligator", "key": "alligator", "asset": "animals/alligator.svg", "sound": "short-a", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] }
+    ],
+    "avoid": [
+      { "word": "aeroplane", "why": "starts with an 'air' sound, not the short a" },
+      { "word": "apron", "why": "starts with the long a sound, as in 'ay'" },
+      { "word": "acorn", "why": "starts with the long a sound, as in 'ay'" }
+    ],
+    "story_en": [
+      "An ant finds a big apple. The ant is very happy. An alligator wants a bite.",
+      "An alligator sits by the pond. It sees an ant with an apple. The ant says hello."
+    ]
+  },
+  "B": {
+    "upper": "B",
+    "lower": "b",
+    "sound_show": "b",
+    "sound_say_en": "buh",
+    "sound": "b-sound",
+    "words": [
+      { "word": "ball", "key": "ball", "asset": "things/ball.svg", "sound": "b-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "banana", "key": "banana", "asset": "fruits/banana.svg", "sound": "b-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "bus", "key": "bus", "asset": "vehicles/bus.svg", "sound": "b-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] }
+    ],
+    "avoid": [
+      { "word": "bee", "why": "the b is right, but the word is about the long e vowel; teach it in the e lesson" },
+      { "word": "butter", "why": "the b is right, but the u vowel is a different sound; too hard for a 2-year-old" }
+    ],
+    "story_en": [
+      "A ball rolls to a bus. A banana is on the bus too. The bus goes beep beep!",
+      "I have a ball and a banana. The bus is big and yellow. Buzz, buzz, the bus goes by."
+    ]
+  },
+  "C": {
+    "upper": "C",
+    "lower": "c",
+    "sound_show": "c",
+    "sound_say_en": "kuh",
+    "sound": "hard-c",
+    "words": [
+      { "word": "cat", "key": "cat", "asset": "animals/cat.svg", "sound": "hard-c", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "car", "key": "car", "asset": "vehicles/car.svg", "sound": "hard-c", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "cake", "key": "cake", "asset": "things/cake.svg", "sound": "hard-c", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "cow", "key": "cow", "asset": "animals/cow.svg", "sound": "hard-c", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] }
+    ],
+    "avoid": [
+      { "word": "chair", "why": "starts with the 'ch' sound, not the hard c" },
+      { "word": "city", "why": "soft c, which sounds like s" },
+      { "word": "circus", "why": "soft c, which sounds like s" }
+    ],
+    "story_en": [
+      "A cat sees a cake. The cat says meow. The cow wants a bite too.",
+      "A car goes beep beep. The cat rides in the car. The cat gets a cake at home."
+    ]
+  },
+  "D": {
+    "upper": "D",
+    "lower": "d",
+    "sound_show": "d",
+    "sound_say_en": "duh",
+    "sound": "d-sound",
+    "words": [
+      { "word": "dog", "key": "dog", "asset": "animals/dog.svg", "sound": "d-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "duck", "key": "duck", "asset": "animals/duck.svg", "sound": "d-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "drum", "key": "drum", "asset": "things/drum.svg", "sound": "d-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] }
+    ],
+    "avoid": [
+      { "word": "dime", "why": "starts with the d sound, but the vowel is the long i" },
+      { "word": "doughnut", "why": "the d is right, but the 'ough' spelling is a tricky trap for little readers" }
+    ],
+    "story_en": [
+      "A dog sees a duck. The duck says quack, quack. The dog beats a drum!",
+      "The dog likes to play. A duck swims in the pond. A drum goes boom boom."
+    ]
+  },
+  "E": {
+    "upper": "E",
+    "lower": "e",
+    "sound_show": "e",
+    "sound_say_en": "eh",
+    "sound": "short-e",
+    "words": [
+      { "word": "egg", "key": "egg", "asset": "things/egg.svg", "sound": "short-e", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "elephant", "key": "elephant", "asset": "animals/elephant.svg", "sound": "short-e", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "elbow", "key": "elbow", "asset": "things/elbow.svg", "sound": "short-e", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "envelope", "key": "envelope", "asset": "things/envelope.svg", "sound": "short-e", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] }
+    ],
+    "avoid": [
+      { "word": "eagle", "why": "starts with the long e sound, as in 'ee'" },
+      { "word": "easel", "why": "starts with the long e sound, as in 'ee'" }
+    ],
+    "story_en": [
+      "An elephant finds an egg. The egg is in an envelope. The elephant hugs the egg.",
+      "I bend my elbow. I put an egg in the envelope. The elephant says hello."
+    ]
+  },
+  "F": {
+    "upper": "F",
+    "lower": "f",
+    "sound_show": "f",
+    "sound_say_en": "fff",
+    "sound": "f-sound",
+    "words": [
+      { "word": "fish", "key": "fish", "asset": "animals/fish.svg", "sound": "f-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "fan", "key": "fan", "asset": "things/fan.svg", "sound": "f-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] },
+      { "word": "frog", "key": "frog", "asset": "animals/frog.svg", "sound": "f-sound", "regions": ["en-US", "en-GB", "en-IN"], "highlight": [0] }
+    ],
+    "avoid": [
+      { "word": "phone", "why": "makes the f sound, but is spelled 'ph', which confuses little readers" },
+      { "word": "of", "why": "ends with a v sound, so it is not an f word" }
+    ],
+    "story_en": [
+      "A fish swims in the pond. A frog jumps on a log. A fan is on the wall.",
+      "A frog sees a fish. The fish is orange. The frog waves a fan."
+    ]
+  }
+}

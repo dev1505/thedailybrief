@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Brief, ImageSlot } from "./brief.js";
-import { log, py } from "./util.js";
+import { ENGINE_ROOT, log, py } from "./util.js";
 
 export interface ResolvedImage {
   src: string; // relative to the output root (rewritten per project)
@@ -11,6 +11,10 @@ export interface ResolvedImage {
   attribution?: string; // full attribution line for the description
   w?: number; // pixel size, so templates can lay out tall and wide pictures differently
   h?: number;
+  /** owner-supplied | promo-official | open-licence | web (news plan §8, owner decisions 2026-12-19/20) */
+  tier?: string;
+  /** an owner picture under owner_min_long_px: may only be shown small (≤ owner_small_max_px) */
+  smallOnly?: boolean;
 }
 
 /** Width/height from a JPEG, PNG or WebP header (no decoding). */
@@ -51,6 +55,19 @@ export interface ImageNeed {
   suggestion: string;
 }
 
+/** news plan §8.1: a query that names no person/film/venue gets the slot's entity in front ("crowd" → "Shubman Gill crowd") */
+export function entityQueries(slot: ImageSlot, nouns?: string[]): string[] {
+  const g = gatesImages();
+  const generic = new Set<string>(nouns || g.generic_nouns || []);
+  const who = slot.person || slot.must?.[0] || "";
+  return (slot.queries || []).map((q) => {
+    const words = q.split(/\s+/).filter(Boolean);
+    const proper = words.some((w) => /^[A-Z][a-z]/.test(w) && !generic.has(w.toLowerCase()));
+    const named = who && who.toLowerCase().split(/\s+/).some((w) => w.length >= 3 && q.toLowerCase().includes(w));
+    return who && !proper && !named ? `${who} ${q}` : q;
+  });
+}
+
 const EXT = [".jpg", ".jpeg", ".png", ".webp"];
 
 /**
@@ -69,7 +86,7 @@ function staleWish(s: ImageSlot, m: any): boolean {
   return !!m.want && m.want !== wish(s);
 }
 
-export function resolveImages(root: string, brief: Brief, opts: { auto: boolean; refresh: boolean; allowWeb: boolean }) {
+export function resolveImages(root: string, brief: Brief, opts: { auto: boolean; refresh: boolean; allowWeb: boolean; ownerDir?: string | null }) {
   const imgDir = path.join(root, "images");
   const autoDir = path.join(imgDir, "auto");
   fs.mkdirSync(autoDir, { recursive: true });
@@ -79,10 +96,19 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
 
   const out: Record<string, ResolvedImage> = {};
   const missing: string[] = [];
+  const small: string[] = [];
   for (const slot of Object.keys(slots)) {
     const own = EXT.map((e) => path.join(imgDir, slot + e)).find((f) => fs.existsSync(f));
     if (own) {
-      out[slot] = { src: path.relative(root, own), credit: "", license: "own", safe: true, ...imageSize(own) };
+      out[slot] = { src: path.relative(root, own), credit: "", license: "own", safe: true, tier: "owner-supplied", ...imageSize(own) };
+      continue;
+    }
+    // the owner's picture folder (news plan owner decision 2026-12-20): a picture line `| owner: <file>` always wins
+    const ow = ownerPicture(root, slot, slots[slot], opts.ownerDir);
+    if (ow) {
+      // under owner_min_long_px: the templates have no small-only place yet, so it is skipped (never blown up)
+      if (ow.smallOnly) small.push(slot);
+      else out[slot] = ow;
       continue;
     }
     const auto = path.join(autoDir, `${slot}.jpg`);
@@ -102,7 +128,7 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
           allowWeb: opts.allowWeb,
           slots: missing.map((s) => ({
             slot: s,
-            queries: slots[s].queries,
+            queries: entityQueries(slots[s]),
             must: slots[s].must || [],
             ctx: slots[s].ctx || [],
             urls: slots[s].urls || [],
@@ -128,8 +154,11 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
   const needs: ImageNeed[] = [];
   for (const [slot, def] of Object.entries(slots)) {
     const file = `images/${slot}.jpg`;
-    if (!out[slot]) needs.push({ slot, file, status: "missing", message: `IMAGE REQUIRED: ${def.label}`, suggestion: def.queries[0] || "" });
-    else if (out[slot].license !== "own" && out[slot].safe)
+    if (!out[slot] && !small.includes(slot)) needs.push({ slot, file, status: "missing", message: `IMAGE REQUIRED: ${def.label}`, suggestion: def.queries[0] || "" });
+    if (small.includes(slot))
+      needs.push({ slot, file, status: "check", message: `IMAGE CHECK: owner picture ${def.owner} is under ${gatesImages().owner_min_long_px || 800} px on the long side: skipped (only small use allowed)`, suggestion: "" } as any);
+    else if (!out[slot]) {}
+    else if (!["own", "promo"].includes(out[slot].license) && out[slot].safe)
       needs.push({ slot, file, status: "check", message: `IMAGE CHECK: auto-picked open-licence picture "${(meta[slot]?.title || "").slice(0, 60)}"; replace it if it does not fit the story`, suggestion: def.queries[0] || "" } as any);
     if (out[slot] && !out[slot].safe) needs.push({ slot, file, status: "review", message: `IMAGE REVIEW: licence unknown (${out[slot].credit}); replace with your own or an open-licence picture`, suggestion: def.queries[0] || "" });
   }
@@ -158,6 +187,48 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
   return { images: out, needs, credits };
 }
 
+/** gates.images (owner_min_long_px etc.) without a hard dependency on the config loader here */
+function gatesImages(): any {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(ENGINE_ROOT, "config", "design-gates.json"), "utf-8")).images || {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * An owner picture named by the slot (`owner: <file>`), copied into images/owner/<slot>.<ext> so the run folder keeps
+ * what it shows. Tier owner-supplied, or promo-official when the line names a rights holder (`credit: BCCI`) or a
+ * poster/promo role. Under owner_min_long_px on the long side: smallOnly (the templates skip it as a main picture).
+ */
+export function ownerPicture(root: string, slot: string, def: ImageSlot, dir?: string | null): ResolvedImage | null {
+  if (!def?.owner || !dir) return null;
+  const src = path.join(dir, def.owner);
+  if (!fs.existsSync(src)) {
+    log("WARN", `picture ${slot}: owner picture ${def.owner} not found in ${dir}`);
+    return null;
+  }
+  const ext = path.extname(src).toLowerCase() || ".jpg";
+  const destDir = path.join(root, "images", "owner");
+  fs.mkdirSync(destDir, { recursive: true });
+  const dest = path.join(destDir, `${slot}${ext}`);
+  if (!fs.existsSync(dest) || fs.statSync(dest).size !== fs.statSync(src).size) fs.copyFileSync(src, dest);
+  const size = imageSize(dest) || { w: 0, h: 0 };
+  const g = gatesImages();
+  const promo = !!def.credit || def.role === "poster" || def.role === "promo";
+  const holder = def.credit || "rights holder";
+  return {
+    src: path.relative(root, dest),
+    credit: "",
+    license: promo ? "promo" : "own",
+    safe: true,
+    tier: promo ? "promo-official" : "owner-supplied",
+    attribution: promo ? promoCreditText(g.promo_credit, holder, def.role) : undefined,
+    smallOnly: Math.max(size.w, size.h) < (g.owner_min_long_px || 800),
+    ...size,
+  };
+}
+
 function fromMeta(root: string, file: string, m: any): ResolvedImage {
   const lic = String(m.license || "web").toLowerCase();
   const open = ["cc0", "pdm", "by", "by-sa"].includes(lic);
@@ -176,6 +247,12 @@ function fromMeta(root: string, file: string, m: any): ResolvedImage {
     license: lic,
     safe: !!m.safe && open,
     attribution: open ? m.attribution || `${m.title} by ${m.creator} (${licLabel})` : `${m.url} (licence unknown)`,
+    tier: open ? "open-licence" : "web",
     ...(imageSize(file) || {}),
   };
+}
+
+/** "Poster/stills © X" for posters, "Graphics © X" for official team/brand graphics (role promo) */
+export function promoCreditText(tpl: string | undefined, holder: string, role?: string): string {
+  return String(tpl || "{kind} © {studio}, shown for news commentary.").replace("{kind}", role === "poster" ? "Poster/stills" : "Graphics").replace("{studio}", holder || "rights holder");
 }

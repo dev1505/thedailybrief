@@ -24,6 +24,7 @@ The mascot stays the same owl. A genre only adds "a fresh change that feels diff
 | `marquee` | `movie` | premiere | midnight blue + amber, cinema marquee | beret (gold band) |
 | `binge` | `series` | premiere | violet + teal streaming app, progress bars on pictures | headphones (white/magenta) |
 | `faceoff` | `comparison` | premiere | blue corner vs red corner, yellow VS | headband + boxing gloves |
+| `firstday` | `bollywood` (aliases `desi`, `hindi film`, `box office clash`) | premiere | desi single screen on release day: hot pink / saffron / turquoise / gold, chalk HOUSEFULL board, marigold toran, ticket stubs, confetti flash; labels Housefull / Climax / Interval; Short on the shared vertical engine (`"vertical": "shared"`, skin `firstday`) | aviators pushed up on the head + filmy muffler (`filmy`) |
 
 They live in `video-engine/template/themes/<name>/` and contain only `theme.json` and `theme.css` (no theme.js).
 
@@ -42,7 +43,7 @@ They live in `video-engine/template/themes/<name>/` and contain only `theme.json
   - `frame`: a class `ps-<frame>` added to full-screen pictures (style it in your CSS), or `null`;
   - `style`: optional preset merged over the brief's per-video style (fields of `Style` in `src/style.ts`: `frame`, `emphasis`, `motion`, `reveal`, `titleCase`, `titleWeight`, `titleAlign`, `grid`, `layout`…). E.g. faceoff pins sharp frames, boxed emphasis, upper-case 900 titles.
 - `--template <name>` on a brief made for another template rolls a fresh style for that template (seeded by topic + format + template) instead of reusing the one saved in brief.json.
-- 9:16: the base's own vertical layout is kept when the base is in `OWN_VERTICAL` (`src/pipeline.ts`). Otherwise the Short runs on the shared vertical engine.
+- 9:16: the base's own vertical layout is kept when the base is in `OWN_VERTICAL` (`src/pipeline.ts`). Otherwise the Short runs on the shared vertical engine. `"vertical": "shared"` in theme.json forces the shared engine; give it a skin (`SKIN_OF` in `themes/vertical/theme.js` + `.skin-<name>` in its theme.css). On the shared engine the page still gets the skin theme's `mascot` and `labels` (`src/project.ts`), so the accessory and words carry over.
 
 ## Make a new one (step by step)
 

@@ -1,0 +1,398 @@
+{
+  "theme": "vehicles",
+  "label_en": "Vehicles",
+  "label_hi": "गाड़ियाँ",
+  "series": [
+    "what-is-this",
+    "first-words"
+  ],
+  "age_band": "2-5",
+  "goal_en": "Name ten vehicles and copy the sound each one makes.",
+  "goal_hi": "दस गाड़ियों के नाम बोलना और उनकी आवाज़ की नकल करना।",
+  "items": [
+    {
+      "key": "car",
+      "en": "car",
+      "hi": "कार",
+      "hi_roman": "car",
+      "article_en": "a",
+      "colors_en": [
+        "red",
+        "blue",
+        "white"
+      ],
+      "colors_hi": [
+        "लाल",
+        "नीला",
+        "सफ़ेद"
+      ],
+      "sound_en": "beep beep",
+      "sound_hi": "पीं पीं",
+      "clues_en": [
+        "It has four wheels.",
+        "It takes families on the road.",
+        "It goes beep beep."
+      ],
+      "clues_hi": [
+        "इसमें चार पहिए होते हैं।",
+        "यह परिवार को सड़क पर ले जाती है।",
+        "यह फट फट की आवाज़ करती है।"
+      ],
+      "facts_en": [
+        "Cars run on fuel or electricity.",
+        "A car has a steering wheel to turn it."
+      ],
+      "facts_hi": [
+        "कार पेट्रोल, डीज़ल या बिजली से चलती है।",
+        "कार को मोड़ने के लिए स्टीयरिंग होता है।"
+      ],
+      "asset": "vehicles/car.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "bus",
+      "en": "bus",
+      "hi": "बस",
+      "hi_roman": "bus",
+      "article_en": "a",
+      "colors_en": [
+        "yellow",
+        "red",
+        "blue"
+      ],
+      "colors_hi": [
+        "पीला",
+        "लाल",
+        "नीला"
+      ],
+      "sound_en": "honk",
+      "sound_hi": "पों पों",
+      "clues_en": [
+        "It carries many people at once.",
+        "It has many seats inside.",
+        "It makes a loud honk."
+      ],
+      "clues_hi": [
+        "इसमें एक साथ बहुत लोग बैठते हैं।",
+        "इसके अंदर बहुत सारी सीटें होती हैं।",
+        "यह ज़ोर से पों-पों का हॉर्न बजाती है।"
+      ],
+      "facts_en": [
+        "Buses carry many people at once.",
+        "School buses take children to school."
+      ],
+      "facts_hi": [
+        "ये एक साथ बहुत लोगों को ले जाती हैं।",
+        "स्कूल की बस बच्चों को स्कूल ले जाती है।"
+      ],
+      "asset": "vehicles/bus.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "train",
+      "en": "train",
+      "hi": "रेलगाड़ी",
+      "hi_roman": "relgaadi",
+      "article_en": "a",
+      "colors_en": [
+        "red",
+        "blue"
+      ],
+      "colors_hi": [
+        "लाल",
+        "नीला"
+      ],
+      "sound_en": "choo choo",
+      "sound_hi": "छुक छुक",
+      "clues_en": [
+        "It runs on long tracks.",
+        "It has many carriages joined together.",
+        "It goes choo choo."
+      ],
+      "clues_hi": [
+        "यह लंबी पटरियों पर चलती है।",
+        "इसमें बहुत सारे डिब्बे जुड़े होते हैं।",
+        "यह छुक-छुक करती है।"
+      ],
+      "facts_en": [
+        "Trains run on steel tracks called rails.",
+        "Many people travel by train every day."
+      ],
+      "facts_hi": [
+        "यह लोहे की पटरियों पर चलती है।",
+        "बहुत लोग रोज़ रेल से सफ़र करते हैं।"
+      ],
+      "asset": "vehicles/train.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "airplane",
+      "en": "airplane",
+      "hi": "हवाई जहाज़",
+      "hi_roman": "havai jahaz",
+      "article_en": "an",
+      "colors_en": [
+        "white",
+        "blue"
+      ],
+      "colors_hi": [
+        "सफ़ेद",
+        "नीला"
+      ],
+      "sound_en": "zoom",
+      "sound_hi": "ज़ूऊऊम",
+      "clues_en": [
+        "It flies high in the sky.",
+        "It has two big wings.",
+        "It takes people far away."
+      ],
+      "clues_hi": [
+        "यह आसमान में बहुत ऊँचा उड़ता है।",
+        "इसके दो बड़े पंख होते हैं।",
+        "यह लोगों को दूर-दूर ले जाता है।"
+      ],
+      "facts_en": [
+        "Airplanes can fly above the clouds.",
+        "A pilot flies the airplane."
+      ],
+      "facts_hi": [
+        "हवाई जहाज़ बादलों के ऊपर उड़ सकता है।",
+        "इसे पायलट उड़ाता है।"
+      ],
+      "asset": "vehicles/airplane.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "bicycle",
+      "en": "bicycle",
+      "hi": "साइकिल",
+      "hi_roman": "cycle",
+      "article_en": "a",
+      "colors_en": [
+        "red",
+        "blue",
+        "black"
+      ],
+      "colors_hi": [
+        "लाल",
+        "नीला",
+        "काला"
+      ],
+      "sound_en": "ring ring",
+      "sound_hi": "टिन टिन",
+      "clues_en": [
+        "It has two wheels.",
+        "You pedal to make it go.",
+        "It goes ring ring."
+      ],
+      "clues_hi": [
+        "इसमें दो पहिए होते हैं।",
+        "इसे पैडल मारकर चलाते हैं।",
+        "यह टिन-टिन की घंटी बजाती है।"
+      ],
+      "facts_en": [
+        "You need to balance to ride a bicycle.",
+        "A bicycle does not need fuel."
+      ],
+      "facts_hi": [
+        "साइकिल चलाने के लिए संतुलन चाहिए।",
+        "साइकिल को पेट्रोल की ज़रूरत नहीं होती।"
+      ],
+      "asset": "vehicles/bicycle.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "boat",
+      "en": "boat",
+      "hi": "नाव",
+      "hi_roman": "naav",
+      "article_en": "a",
+      "colors_en": [
+        "blue",
+        "white",
+        "brown"
+      ],
+      "colors_hi": [
+        "नीला",
+        "सफ़ेद",
+        "भूरा"
+      ],
+      "sound_en": "toot toot",
+      "sound_hi": "टूट-टूट",
+      "clues_en": [
+        "It floats on water.",
+        "It carries people across a river.",
+        "It moves with oars or a motor."
+      ],
+      "clues_hi": [
+        "यह पानी पर तैरती है।",
+        "यह लोगों को नदी के पार ले जाती है।",
+        "इसे चप्पू या इंजन से चलाते हैं।"
+      ],
+      "facts_en": [
+        "Some boats are rowed with oars.",
+        "Big ships are also a kind of boat."
+      ],
+      "facts_hi": [
+        "कुछ नावें चप्पू से चलती हैं।",
+        "बड़े जहाज़ भी एक तरह की नाव होते हैं।"
+      ],
+      "asset": "vehicles/boat.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "truck",
+      "en": "truck",
+      "hi": "ट्रक",
+      "hi_roman": "truck",
+      "article_en": "a",
+      "colors_en": [
+        "blue",
+        "red",
+        "white"
+      ],
+      "colors_hi": [
+        "नीला",
+        "लाल",
+        "सफ़ेद"
+      ],
+      "sound_en": "honk",
+      "sound_hi": "पों पों",
+      "clues_en": [
+        "It is big and carries heavy things.",
+        "It has a large back for the load.",
+        "It goes honk honk."
+      ],
+      "clues_hi": [
+        "यह बड़ा होता है और भारी सामान ले जाता है।",
+        "इसके पीछे सामान रखने की बड़ी जगह होती है।",
+        "यह पों-पों का हॉर्न बजाता है।"
+      ],
+      "facts_en": [
+        "Trucks carry food and goods from place to place.",
+        "Big trucks have many wheels."
+      ],
+      "facts_hi": [
+        "ये एक जगह से दूसरी जगह सामान ले जाते हैं।",
+        "बड़े ट्रकों में बहुत सारे पहिए होते हैं।"
+      ],
+      "asset": "vehicles/truck.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "helicopter",
+      "en": "helicopter",
+      "hi": "हेलीकॉप्टर",
+      "hi_roman": "helicopter",
+      "article_en": "a",
+      "colors_en": [
+        "red",
+        "blue",
+        "white"
+      ],
+      "colors_hi": [
+        "लाल",
+        "नीला",
+        "सफ़ेद"
+      ],
+      "sound_en": "whirr whirr",
+      "sound_hi": "घर्र-घर्र",
+      "clues_en": [
+        "It has a big spinning blade on top.",
+        "It can fly straight up.",
+        "It goes whirr whirr."
+      ],
+      "clues_hi": [
+        "इसके ऊपर एक बड़ा घूमता हुआ पंखा होता है।",
+        "यह सीधा ऊपर उड़ सकता है।",
+        "यह घर्र-घर्र की आवाज़ करता है।"
+      ],
+      "facts_en": [
+        "Helicopters can stay still in the air.",
+        "Helicopters can take off from small places."
+      ],
+      "facts_hi": [
+        "यह हवा में एक जगह पर रुक सकता है।",
+        "यह छोटी जगह से भी उड़ सकता है।"
+      ],
+      "asset": "vehicles/helicopter.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "tractor",
+      "en": "tractor",
+      "hi": "ट्रैक्टर",
+      "hi_roman": "tractor",
+      "article_en": "a",
+      "colors_en": [
+        "red",
+        "green",
+        "blue"
+      ],
+      "colors_hi": [
+        "लाल",
+        "हरा",
+        "नीला"
+      ],
+      "sound_en": "chug chug",
+      "sound_hi": "ढक-ढक",
+      "clues_en": [
+        "It has big back wheels.",
+        "It helps farmers in the fields.",
+        "It goes chug chug."
+      ],
+      "clues_hi": [
+        "इसके पीछे बड़े पहिए होते हैं।",
+        "यह खेत में किसानों की मदद करता है।",
+        "यह ढक-ढक की आवाज़ करता है।"
+      ],
+      "facts_en": [
+        "Tractors pull ploughs through the fields.",
+        "Tractors can pull heavy loads."
+      ],
+      "facts_hi": [
+        "यह खेत की जुताई करता है।",
+        "यह भारी सामान भी खींच सकता है।"
+      ],
+      "asset": "vehicles/tractor.svg",
+      "hi_checked": false
+    },
+    {
+      "key": "auto-rickshaw",
+      "en": "auto-rickshaw",
+      "hi": "ऑटो रिक्शा",
+      "hi_roman": "auto rickshaw",
+      "article_en": "an",
+      "colors_en": [
+        "yellow",
+        "green"
+      ],
+      "colors_hi": [
+        "पीला",
+        "हरा"
+      ],
+      "sound_en": "putt putt",
+      "sound_hi": "फट फट",
+      "clues_en": [
+        "It has three wheels.",
+        "It carries a few people around a town.",
+        "It has a roof on top."
+      ],
+      "clues_hi": [
+        "इसमें तीन पहिए होते हैं।",
+        "यह शहर में कुछ लोगों को ले जाता है।",
+        "इसके ऊपर छत होती है।"
+      ],
+      "facts_en": [
+        "Auto-rickshaws are good for short trips in towns.",
+        "Auto-rickshaws have an engine."
+      ],
+      "facts_hi": [
+        "शहर में छोटी दूरी के लिए यह अच्छा होता है।",
+        "इसमें एक इंजन होता है।"
+      ],
+      "asset": "vehicles/auto-rickshaw.svg",
+      "hi_checked": false
+    }
+  ]
+}

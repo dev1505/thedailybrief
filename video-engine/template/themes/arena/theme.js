@@ -393,7 +393,7 @@
     const P = V ? 20 : 28;
     const src = pos(h("div", "ar-src", c), P, P, cw - 2 * P, 40);
     K.mono(v.lead.source, src, "mono ar-mono");
-    h("div", "ar-srct", src, `${esc(v.lead.source)} <em>· ${esc(v.lead.ago)}</em>`);
+    h("div", "ar-srct", src, `<em>${esc(v.lead.ago)}</em>`);
     const covH = V ? 64 : 90;
     const whyH = V ? 0 : 56;
     const tTop = P + 40 + 14;
@@ -745,7 +745,7 @@
         badge = txt(c, "ar-team " + team[0], cw - 132, ry, 118, 34, team[1], 11, 16);
         const tt = txt(c, "ar-plt", 16, ry + 46, cw - 32, AH - ry - 46 - 44, dv.title, 0, 0);
         K.clampLines(tt, Math.max(1, Math.floor((AH - ry - 46 - 44) / 29)));
-        txt(c, "ar-plm", 16, AH - 36, cw - 32, 24, `${dv.source} · ${dv.ago} · ${dv.outlets} ${tr(dv.outlets === 1 ? "outlet" : "outlets")}`, 0, 0);
+        txt(c, "ar-plm", 16, AH - 36, cw - 32, 24, `${dv.ago} · ${dv.outlets} ${tr(dv.outlets === 1 ? "outlet" : "outlets")}`, 0, 0);
       } else {
         const rh = (AH - (n - 1) * 12) / n;
         c = card(vis, `ar-player row ${team[0]}`, 0, k * (rh + 12), VW, rh);
@@ -996,7 +996,7 @@
         const f = slot ? frame(slot, 300, rh - 20, 190) : { w: 220, h: rh - 20 };
         im = pic(slot, el, "ar-hl-img", 10, (rh - f.h) / 2, f.w, f.h).img;
         const x0 = f.w + 26;
-        txt(el, "ar-hlk", x0, 12, VW - x0 - 16, 26, `${tr("HIGHLIGHT")} ${k + 1} · ${it.source}`, 10, 18);
+        txt(el, "ar-hlk", x0, 12, VW - x0 - 16, 26, [`${tr("HIGHLIGHT")} ${k + 1}`, it.source].filter(Boolean).join(" · "), 10, 18);
         const tt = txt(el, "ar-hlt", x0, 44, VW - x0 - 16, rh - 54, it.title, 0, 0);
         K.clampLines(tt, Math.max(1, Math.floor((rh - 54) / 32)));
       }

@@ -1,0 +1,60 @@
+/* Pip's Street / Pip's Tower (news plan §4, §10). Colours and fonts come from the seeded theme (vars set by theme.js). */
+#stage { overflow: hidden; background: var(--paper); }
+.st-sky, .st-layer, .st-fx, .st-rain, .st-flock, .st-tramlayer, .st-pip, .st-brandlayer { position: absolute; left: 0; top: 0; }
+.st-sky, .st-fx, .st-rain, .st-flock, .st-tramlayer, .st-pip, .st-brandlayer { width: 100%; height: 100%; }
+.st-skyart { position: absolute; inset: 0; }
+.st-layer { will-change: translate; }
+.st-street { z-index: 10; }
+.st-tramlayer { z-index: 5; }
+.st-fx { z-index: 12; pointer-events: none; }
+.st-rain { z-index: 40; }
+.st-flock { z-index: 41; }
+.st-pip { z-index: 60; }
+.st-brandlayer { z-index: 70; }
+.st-station { position: absolute; width: 100%; height: 100%; }
+
+.st-art { position: absolute; left: 0; top: 0; }
+.st-art svg { display: block; }
+
+/* the picture: whole, contain, in its frame; a soft copy of itself fills the frame's spare space */
+.st-frame { background: #111318; border-radius: 6px; }
+.st-img-bg { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(26px) saturate(1.1) brightness(.55); }
+.st-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 50%; }
+
+/* signs: text lives only on boards */
+.st-sign { perspective: 900px; color: var(--ink); }
+.st-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 40px; text-align: center; transform-origin: 50% 50%; backface-visibility: hidden; }
+.st-big { font-family: var(--head), "Display", sans-serif; font-weight: 800; line-height: 1.08; letter-spacing: 0; }
+.st-small { font-family: var(--body), "Satoshi", sans-serif; font-weight: 600; line-height: 1.2; opacity: .9; }
+.sign-wood .st-sign { background: linear-gradient(180deg, #a4703f, #7d4f29); color: #fff6e2; border-radius: 12px; box-shadow: inset 0 0 0 6px #5e3a1c; }
+.sign-enamel .st-sign { background: var(--paper); color: var(--ink); border-radius: 18px; box-shadow: inset 0 0 0 8px var(--acc); }
+.sign-neon .st-sign { background: #14121c; color: #fff; border-radius: 22px; box-shadow: inset 0 0 0 5px var(--acc), 0 0 40px color-mix(in srgb, var(--acc) 50%, transparent); }
+.sign-neon .st-big { text-shadow: 0 0 18px var(--acc); }
+.sign-led .st-sign { background: #0d0f14; color: #ffd84a; border-radius: 10px; box-shadow: inset 0 0 0 6px #2a2f3a; }
+.sign-chalk .st-sign { background: #23302a; color: #f4f1e6; border-radius: 10px; box-shadow: inset 0 0 0 10px #7a5434; }
+.sign-paper .st-sign { background: #fffdf6; color: var(--ink); border-radius: 6px; box-shadow: 0 10px 0 rgba(0,0,0,.15); }
+
+/* flip counter (numbers roll on tiles) */
+.st-flips { display: flex; gap: 10px; justify-content: center; }
+.st-tile { display: inline-block; text-align: center; border-radius: 10px; background: #15171d; color: #fff; font-family: var(--head), "Display", sans-serif; font-weight: 800; position: relative; overflow: hidden; }
+.st-tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; background: rgba(0,0,0,.55); }
+.sign-led .st-tile { color: #ffd84a; }
+
+/* reaction wall cards, coming-up list */
+.st-cards { background: transparent !important; box-shadow: none !important; overflow: visible; }
+.st-card { position: absolute; box-sizing: border-box; background: #fffdf6; color: #1d1a14; border-radius: 16px; box-shadow: 0 10px 0 rgba(0,0,0,.18); display: flex; align-items: center; justify-content: center; text-align: center; border-top: 14px solid var(--acc); }
+.st-card-tx { font-family: var(--body), "Satoshi", sans-serif; font-weight: 700; line-height: 1.15; }
+.st-list { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 30px 40px; box-sizing: border-box; }
+.st-list-head { font-family: var(--head), "Display", sans-serif; font-weight: 800; color: var(--acc); }
+.st-list-row { font-family: var(--body), "Satoshi", sans-serif; font-weight: 700; }
+.sign-neon .st-list-head, .sign-led .st-list-head, .sign-chalk .st-list-head, .sign-wood .st-list-head { color: #ffd84a; }
+
+/* brand mark */
+.st-brand { display: flex; align-items: center; }
+.st-brand-tx { font-family: "Satoshi", sans-serif; font-weight: 800; color: #fff; background: rgba(15,16,22,.78); padding: 0 16px; border-radius: 10px; white-space: nowrap; }
+.vertical .st-brand { justify-content: center; }
+
+/* ambient life */
+.pip .pip-pose svg { overflow: visible; display: block; }
+.m-emote { position: absolute; border-radius: 50%; background: #fff; color: #1d1a14; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 0 rgba(0,0,0,.2); font-family: "Display", sans-serif; font-weight: 800; }
+.st-unit { font-family: var(--head), "Display", sans-serif; font-weight: 800; align-self: flex-end; }
