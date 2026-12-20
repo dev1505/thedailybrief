@@ -10,7 +10,7 @@ import { toHindi } from "./translate.js";
 import { checkVoice, synthesize, voiceCredit } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline, Timeline } from "./schedule.js";
-import { themeFiles, writeProject } from "./project.js";
+import { themeFiles, writeProject, classicTemplate, classicThemeJs } from "./project.js";
 import { resolveImages, ResolvedImage } from "./images.js";
 import { fillFromOpenverse, ownerDir, pickImages, storyPeople } from "./imagepick.js";
 import { cacheDirFor, checkLayoutEdition } from "./layoutcheck.js";
@@ -338,12 +338,22 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
   const lang = brief.lang || "en";
   const ed = vertical ? `${lang}-${fmt}` : lang;
   if (!TEMPLATES.includes(brief.theme?.template)) brief.theme = { ...(brief.theme || {}), template: "workspace" } as Brief["theme"];
+  // the original templates (template/classic, commit 7720593) run on their own core, exactly as they were
+  const classic = brief.theme.engine === "classic" || classicTemplate(brief.theme.template);
+  if (classic) brief.theme = { ...brief.theme, engine: "classic" };
   // a genre skin may pin parts of the look (theme.json "style": frames, emphasis, motion…) so it reads as its own theme
-  const preset = themeFiles(brief.theme.template).meta?.style;
+  const preset = classic ? null : themeFiles(brief.theme.template).meta?.style;
   if (preset && brief.style) brief.style = { ...brief.style, ...preset };
   const dir = path.join(root, ed);
   const size = vertical ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
-  if (vertical) {
+  if (vertical && classic) {
+    // the original rule: a template that handles K.VERTICAL draws its own 9:16; the others hand over to the
+    // original "vertical" template in their colours
+    if (brief.theme.template !== "vertical" && !fs.readFileSync(classicThemeJs(brief.theme.template), "utf-8").includes("K.VERTICAL")) {
+      log("TEMPLATE", `"${brief.theme.template}" has no 9:16 layout; using the original "vertical" in its colours`);
+      brief.theme = { ...brief.theme, template: "vertical" };
+    }
+  } else if (vertical) {
     // Shorts / Reels run on the shared 9:16 engine ("vertical": safe zones, karaoke captions, mascot pod), dressed
     // in the source template's skin. Only templates whose own 9:16 layout passed QA keep it (OWN_VERTICAL).
     const own = (process.env.BRIEF_OWN_VERTICAL || OWN_VERTICAL.join(",")).split(",").map((x) => x.trim());

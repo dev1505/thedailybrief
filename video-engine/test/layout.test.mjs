@@ -108,7 +108,8 @@ test("§6.1 typography: no negative letter-spacing, no word-spacing hacks, no -w
   const walk = (d) => {
     for (const f of fs.readdirSync(d)) {
       const p = path.join(d, f);
-      if (fs.statSync(p).isDirectory()) walk(p);
+      // template/classic: the original templates (commit 7720593), restored unchanged on the owner's request
+      if (fs.statSync(p).isDirectory()) { if (path.relative(ROOT, p) !== path.join("template", "classic")) walk(p); }
       else if (/\.(css|js)$/.test(f) && f !== "designprobe.js") {
         const s = fs.readFileSync(p, "utf8");
         for (const [re, what] of [[/letter-spacing:\s*-\d/, "negative letter-spacing"], [/word-spacing\s*:/, "word-spacing"], [/-webkit-text-stroke/, "text-stroke"], [/letterSpacing:\s*["']-/, "negative letterSpacing"]])

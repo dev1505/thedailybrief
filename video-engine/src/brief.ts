@@ -49,7 +49,7 @@ export interface Brief {
   stats: { headlines: number; outlets: number; searches: number };
   hook: Line[];
   facts: Array<{ big: string; small: string; tone: "up" | "down" | "flat" }>;
-  theme: { template: string; accent: string; accentInk: string; category: string; skin?: string };
+  theme: { template: string; accent: string; accentInk: string; category: string; skin?: string; engine?: "classic" };
   images: Record<string, ImageSlot>;
   ticker: Array<{ label: string; value?: string; change?: number }>;
   topics: string[];

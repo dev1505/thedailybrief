@@ -53,6 +53,9 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   const blocks: Record<string, Block> = {};
   let cursor = 0;
   const vertical = b.format === "short" || b.format === "reel";
+  // the original templates (template/classic) keep their original scene room: 3.0 s into / 1.9 s out of a
+  // section, a 9.5 s warm-up and the full typing time (commit 7720593)
+  const classic = b.theme?.engine === "classic";
 
   // Measured clips (src/gaps.ts: speech edges and word times from the audio): every pause between two lines is
   // BUILT here to its planned length (config/design-gates.json gaps.lengths_ms), from where the speech really ends
@@ -162,7 +165,7 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   const typing: number[] = [];
   let t = wsStart + LEAD.workspace + 0.35;
   const steps = [...b.prompt].map((ch) => 0.048 + rnd() * 0.05 + (ch === " " ? 0.05 : 0) + (/[:,&]/.test(ch) ? 0.18 : 0));
-  const k = Math.min(1, MAX_TYPING / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
+  const k = classic ? 1 : Math.min(1, MAX_TYPING / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
   for (const st of steps) {
     typing.push(+t.toFixed(3));
     t += st * k;
@@ -171,10 +174,10 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   ws.end = +Math.max(ws.end, typing[typing.length - 1] + 0.45 + 1.0).toFixed(3);
   cursor = ws.end;
 
-  add("prep", LEAD.prep, b.prep, TAIL.prep, { min: MIN_PREP });
+  add("prep", LEAD.prep, b.prep, TAIL.prep, { min: classic ? 9.5 : MIN_PREP });
   add("board", LEAD.board, b.board, TAIL.board);
   // a beat of silence before the twist lands
-  b.sections.forEach((s, i) => add(`sec-${i}`, LEAD.section, [s.title, ...s.lines], TAIL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP, beatFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
+  b.sections.forEach((s, i) => add(`sec-${i}`, classic ? 3.0 : LEAD.section, [s.title, ...s.lines], classic ? 1.9 : TAIL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP, beatFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
   add("recap", LEAD.recap, b.takeaways, TAIL.recap);
   add("outro", LEAD.outro, b.outro, TAIL.outro);
 

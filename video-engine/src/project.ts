@@ -23,9 +23,22 @@ const FONTS: Array<[string, string, string]> = [
   ["Manrope", "manrope.woff2", "200 800"],
 ];
 
+/** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:
+ *  animations, the pixel owl's moves, cursor, camera/zoom, section layouts) and their own theme files, unchanged.
+ *  Audio, pictures and the script still come from the current pipeline. */
+export const CLASSIC_DIR = path.join(TEMPLATE_DIR, "classic");
+/** true when a template exists in the original set and BRIEF_ENGINE is not "current" */
+export function classicTemplate(name: string | undefined): boolean {
+  return process.env.BRIEF_ENGINE !== "current" && !!name && fs.existsSync(path.join(CLASSIC_DIR, "themes", name, "theme.js"));
+}
+export function classicThemeJs(name: string): string {
+  return path.join(CLASSIC_DIR, "themes", name, "theme.js");
+}
+
 /** Writes the self-contained page (template + data) that is both the preview and the render source. */
 export function writeProject(dir: string, brief: Brief, tl: Timeline, audioName: string, images: Record<string, ResolvedImage>, imagesRoot: string) {
   fs.mkdirSync(dir, { recursive: true });
+  if (brief.theme?.engine === "classic") return writeClassic(dir, brief, tl, audioName, images, imagesRoot);
   const theme = brief.theme?.template || "workspace";
   const tf = themeFiles(theme);
   for (const f of ["engine.js", "kit.js", "base.css"]) fs.copyFileSync(path.join(TEMPLATE_DIR, "core", f), path.join(dir, f));
@@ -143,4 +156,44 @@ export function onScreen(brief: Brief): Brief {
   const b = strip(brief);
   b.description = "";
   return b as Brief;
+}
+
+/** The original page (commit 7720593 writeProject), built from template/classic. The page still gets the
+ *  on-screen copy of the brief (no outlet names, the owner's rule). */
+function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string, images: Record<string, ResolvedImage>, imagesRoot: string) {
+  const theme = brief.theme?.template || "workspace";
+  const themeDir = path.join(CLASSIC_DIR, "themes", theme);
+  if (!fs.existsSync(themeDir)) throw new Error(`unknown original template "${theme}"`);
+  for (const f of ["engine.js", "kit.js", "base.css"]) fs.copyFileSync(path.join(CLASSIC_DIR, "core", f), path.join(dir, f));
+  // arena styles itself from theme.js and never had a theme.css
+  for (const f of ["theme.js", "theme.css"]) {
+    if (fs.existsSync(path.join(themeDir, f))) fs.copyFileSync(path.join(themeDir, f), path.join(dir, f));
+    else fs.writeFileSync(path.join(dir, f), "");
+  }
+  fs.writeFileSync(
+    path.join(dir, "fonts.css"),
+    FONTS.slice(0, 8).map(
+      ([fam, file, w]) =>
+        `@font-face{font-family:"${fam}";src:url(data:font/woff2;base64,${fs.readFileSync(path.join(TEMPLATE_DIR, "fonts", file)).toString("base64")}) format("woff2");font-weight:${w};font-display:block}`
+    ).join("\n")
+  );
+  fs.writeFileSync(
+    path.join(dir, "index.html"),
+    `<!doctype html>
+<html lang="${brief.lang || "en"}">
+<head><meta charset="utf-8"><title>${brief.title.replace(/</g, "&lt;")}</title>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="theme.css"></head>
+<body class="t-${theme} fmt-${brief.format || "long"}${brief.format === "short" || brief.format === "reel" ? " v" : ""}"><div id="stage"></div>
+<script src="data.js"></script><script src="engine.js"></script><script src="kit.js"></script><script src="theme.js"></script>
+</body></html>
+`
+  );
+  const rel = JSON.parse(JSON.stringify(tl)) as Timeline;
+  for (const b of Object.values(rel.blocks)) for (const l of b.lines) l.file = path.relative(dir, l.file);
+  const imgs: Record<string, ResolvedImage> = {};
+  for (const [k, v] of Object.entries(images)) imgs[k] = { ...v, src: path.relative(dir, path.join(imagesRoot, v.src)) };
+  fs.writeFileSync(
+    path.join(dir, "data.js"),
+    `window.__DATA = ${JSON.stringify({ brief: onScreen(brief), timeline: rel, audio: audioName, images: imgs })};\nwindow.__DATA.capture = /[?&]capture/.test(location.search);\n`
+  );
 }
