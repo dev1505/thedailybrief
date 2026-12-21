@@ -264,17 +264,23 @@
 
   /* ---------- hook: flash, hero punch-in, headline slam, number sticker, owl bursts in ---------- */
   const hk = scene("vt-hook");
-  const heroSlot = pick("story", "topic", "portrait", "gallery-0", "trends");
+  // the hero is the picture the first hook line names (else the story picture)
+  const heroSlot = pick(...((HK.lines[0] && K.lineSlots(HK.lines[0].id)) || []), "story", "topic", "portrait", "gallery-0", "trends");
   const hero = heroSlot ? image(heroSlot, hk, "vt-hero", { position: "center 34%" }) : null;
   h("div", "vt-hero-shade", hk);
   const L1 = HK.lines[0];
   const L2 = HK.lines[1];
   const L3 = HK.lines[2];
-  const headBox = place(h("div", "vt-head", hk), X0 + 10, 262, VW - 20, 600);
+  // starts under the LIVE chip and ends above the number sticker (888)
+  const headBox = place(h("div", "vt-head", hk), X0 + 10, 320, VW - 20, 550);
   const headIn = h("div", "vt-head-in", headBox);
   const headHl = h("div", "vt-head-hl see-through", headIn);
   const headSpans = L1 ? words(headIn, L1, "vt-hw") : [];
-  const fact = (B.facts || [])[1];
+  // the number sticker sits on the hero picture, so it must be about who/what that picture shows
+  const normN = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ");
+  const heroSubj = normN(heroSlot && K.SUBJ[heroSlot]);
+  const factOk = (f) => !heroSlot || normN(f.small).split(/\s+/).some((w) => w.length >= 3 && /^[a-z]/.test(w) && heroSubj.split(/\s+/).includes(w));
+  const fact = (B.facts || []).slice(1).concat((B.facts || []).slice(0, 1)).find((f) => f && f.big && factOk(f));
   let stk = null;
   if (fact && fact.big) {
     stk = h("div", "vt-stk " + (fact.tone || "flat"), hk);
@@ -978,7 +984,7 @@
   await K.ready();
   K.setRoot(stage);
 
-  K.fit(headIn, { min: 54, max: 124, maxH: 600 });
+  K.fit(headIn, { min: 54, max: 124, maxH: 550 });
   if (stk) {
     K.fit(stkBig, { min: 40, max: 112, maxH: 112, maxW: 360 });
     K.fit(stkSmall, { min: 16, max: 26, maxH: 36, maxW: 360 });
