@@ -207,6 +207,15 @@ export function storyCut(scriptFile: string, factsStatus: Map<string, string>, c
       detail: `short: ${length.toFixed(1)} s ${measured ? "measured (voice timeline)" : "estimated from the words"}; the limit is ${g.short_max_s} s${ok ? "" : `. Cut ${(length - g.short_max_s).toFixed(1)} s of narration.`}`,
     });
   }
+  // the owner's rule (2026-12-21): a long video is at most long_max_s (4 minutes), never more
+  if (cut === "long" && g.long_max_s) {
+    const ok = length <= g.long_max_s;
+    items.push({
+      verdict: ok ? "PASS" : "FAIL",
+      check: "story.long-length",
+      detail: `long: ${length.toFixed(1)} s ${measured ? "measured (voice timeline)" : "estimated from the words"}; the limit is ${g.long_max_s} s${ok ? "" : `. Cut ${(length - g.long_max_s).toFixed(1)} s of narration.`}`,
+    });
+  }
   return { cut, edition, lines: out, length_s: length, length_measured: measured, items };
 }
 

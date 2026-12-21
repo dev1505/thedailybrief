@@ -8,7 +8,10 @@ stdin JSON:
                          lapvar, gray, aspect, fit_aspect, fit_score, crop: [x0,y0,x1,y1] px | null, reasons: [..]}}}
 
   {"cmd": "cutout", "face_model": path, "items": [{"file": path, "out": png path}], "model": "u2netp"}
-  -> {"results": {file: {ok, out, fg, face_alpha, reason}}}
+  -> {"results": {file: {ok, out, fg, face_alpha, fuzzy, reason, w, h, bottom, faces, bands}}}  (cached next to out)
+
+  {"cmd": "thumbstats", "face_model": path, "files": [path]}
+  -> {"results": {file: {sat, vivid, spread}}}
 
 Methods:
   faces      YuNet (OpenCV zoo) on the picture scaled to 1024 px on the long side. The main face is the tallest; other
@@ -21,8 +24,9 @@ Methods:
   fit        aspect distance to the frame it sits in (2:3 poster case, 16:9 billboard): min(a,b)/max(a,b).
   crop       the largest crop of the frame's aspect that keeps the whole head, with headroom = 15 % of the crop height
              above the estimated hair line; null when no such crop exists inside the picture.
-  cut-out    rembg u2netp on CPU; ok when the foreground is 5-85 % of the picture and the main face box is >= 80 %
-             opaque (a cut-out that loses the face is useless: the caller falls back to a rounded frame).
+  cut-out    rembg (isnet-general-use, else u2netp) on CPU, cached per file; specks dropped, holes filled, soft edge; ok when the foreground is 5-85 % of the picture and the main face box is >= 80 %
+             opaque, the outline is clean (<= 25 % half-transparent pixels) and the mask does not hug the top / sides
+             (a cut-out that loses the face is useless: the caller falls back to a rounded frame).
 """
 import json
 import os
@@ -167,33 +171,114 @@ def score(req):
     return {"results": res}
 
 
+def _clean_alpha(a):
+    """drop specks and holes, then a soft 1.5 px edge: keeps the largest blobs (>= 3 % of the biggest), fills holes"""
+    m = (a > 0.5).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    if n > 2:
+        big = st[1:, cv2.CC_STAT_AREA].max()
+        keep = np.zeros(n, np.uint8)
+        keep[1:] = (st[1:, cv2.CC_STAT_AREA] >= 0.03 * big).astype(np.uint8)
+        m = keep[lab]
+    inv = (1 - m).astype(np.uint8)
+    n2, lab2, st2, _ = cv2.connectedComponentsWithStats(inv, 4)
+    h, w = m.shape
+    for k in range(1, n2):
+        x, y, bw, bh, ar = st2[k]
+        if x > 0 and y > 0 and x + bw < w and y + bh < h and ar < 0.002 * h * w:
+            m[lab2 == k] = 1
+    k = max(1, int(round(max(h, w) / 900)))
+    m = cv2.erode(m, np.ones((2 * k + 1, 2 * k + 1), np.uint8))
+    soft = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.9 * k)
+    return np.clip(soft, 0, 1)
+
+
 def cutout(req):
     try:
         from rembg import new_session, remove
         from PIL import Image
     except Exception as e:
         fail(f"cut-outs need rembg + pillow in video-engine/python/.venv (~/.local/bin/uv pip install --python video-engine/python/.venv/bin/python -r video-engine/python/requirements-vision.txt): {e}")
-    sess = new_session(req.get("model", "u2netp"))
+    name = req.get("model", "u2netp")
+    sess = None
     model = req["face_model"]
     res = {}
     for it in req.get("items", []):
         f, out = it["file"], it["out"]
+        # cache: the same file (size + mtime) cut with the same model gives the same result
+        meta = out + ".json"
+        sig = f"{name}|{os.path.getsize(f) if os.path.exists(f) else 0}|{int(os.path.getmtime(f)) if os.path.exists(f) else 0}|v9"
+        if os.path.exists(meta) and os.path.exists(out):
+            try:
+                old = json.load(open(meta))
+                if old.get("sig") == sig:
+                    res[f] = old["res"]
+                    continue
+            except Exception:
+                pass
         img = load(f)
         if img is None:
             res[f] = {"ok": False, "reason": "cannot read picture file"}
             continue
+        if sess is None:
+            sess = new_session(name)
         im = Image.fromarray(img[..., ::-1])
-        cut = remove(im, session=sess)
-        a = np.array(cut)[..., 3].astype(np.float32) / 255.0
-        h, w = a.shape
-        fg = float((a > 0.5).mean())
+        raw = np.array(remove(im, session=sess, only_mask=True)).astype(np.float32) / 255.0
+        h, w = raw.shape
+        # edge sanity: a clean mask is mostly 0 or 1; a share of half-transparent pixels next to the foreground means
+        # a fuzzy, uncertain outline (hair against a busy crowd, two people merged)
+        fg = float((raw > 0.5).mean())
+        fuzzy = float(((raw > 0.15) & (raw < 0.85)).mean()) / max(fg, 1e-6)
+        a = _clean_alpha(raw)
         fc = faces(img, model, 0.75)
         fa = None
+        if fc and not any((b[3] - b[1]) >= 0.7 * (fc[0][3] - fc[0][1]) for b in fc[1:]):
+            # one person (no second face 70 % as big): whatever the mask kept further than 2.3 face heights left / right of the face (a second
+            # person, a chair, a crowd) is not them; faded out over half a face height
+            fh = (fc[0][3] - fc[0][1]) * h
+            cx = (fc[0][0] + fc[0][2]) / 2 * w
+            xs_ = np.arange(w, dtype=np.float32)
+            keep = np.clip(1 - (np.abs(xs_ - cx) - 2.3 * fh) / (0.5 * fh), 0, 1)
+            a = a * keep[None, :]
+            # at head height only the head belongs to them: whatever sits beside it (a fan's face, a guard's cap)
+            # further than half a face width from the face is someone else
+            # below the chin the allowed width widens like shoulders do (a head-and-shoulders outline), so someone
+            # standing just behind a shoulder is cut away too
+            fx0, fx1 = fc[0][0] * w, fc[0][2] * w
+            fw = fx1 - fx0
+            fcx = (fx0 + fx1) / 2
+            chin = fc[0][3] * h + 0.1 * fh
+            ys_ = np.arange(h, dtype=np.float32)
+            t = np.clip((ys_ - chin) / (0.9 * fh), 0, 1)
+            half = fw * 1.0 + t * max(0.0, 2.3 * fh - fw * 1.0)
+            allow = np.abs(xs_[None, :] - fcx) <= half[:, None]
+            a = a * allow
+        islands = 0
+        if fc:
+            # keep only the blob that holds the face (another person's arm, a chair, a crowd fragment is dropped)
+            m = (a > 0.5).astype(np.uint8)
+            n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+            fx0, fy0, fx1, fy1 = int(fc[0][0] * w), int(fc[0][1] * h), int(fc[0][2] * w), int(fc[0][3] * h)
+            sub = lab[max(0, fy0):max(fy0 + 1, fy1), max(0, fx0):max(fx0 + 1, fx1)]
+            ids, cnt = np.unique(sub[sub > 0], return_counts=True)
+            if len(ids):
+                keep_id = int(ids[np.argmax(cnt)])
+                a = a * (lab == keep_id)
+            # what is left besides the person: blobs over 0.2 % of the picture (should be none)
+            n2, _, st2, _ = cv2.connectedComponentsWithStats((a > 0.5).astype(np.uint8), 8)
+            islands = int(sum(1 for k in range(1, n2) if st2[k, cv2.CC_STAT_AREA] >= 0.002 * h * w)) - 1
+            islands = max(0, islands)
         if fc:
             x0, y0, x1, y1 = int(fc[0][0] * w), int(fc[0][1] * h), int(fc[0][2] * w), int(fc[0][3] * h)
             fa = float(a[y0:y1, x0:x1].mean()) if x1 > x0 and y1 > y0 else None
-        ok = 0.05 <= fg <= 0.85 and (fa is None or fa >= 0.8) and bool(fc)
-        reason = "" if ok else ("no face" if not fc else f"foreground {fg * 100:.0f} %, face {0 if fa is None else fa * 100:.0f} % opaque")
+        # the subject may run off the bottom edge (a bust) but a mask touching the top or both sides along much of
+        # their length kept the background
+        edge_top = float((a[0, :] > 0.5).mean())
+        edge_lr = float(((a[:, 0] > 0.5).mean() + (a[:, -1] > 0.5).mean()) / 2)
+        ok = 0.05 <= fg <= 0.85 and (fa is None or fa >= 0.8) and bool(fc) and fuzzy <= 0.25 and edge_top <= 0.35 and edge_lr <= 0.6 and islands == 0
+        reason = "" if ok else ("no face" if not fc else f"foreground {fg * 100:.0f} %, face {0 if fa is None else fa * 100:.0f} % opaque, fuzzy edge {fuzzy * 100:.0f} %, top edge {edge_top * 100:.0f} %, sides {edge_lr * 100:.0f} %")
+        rgba = np.dstack([img[..., ::-1], (a * 255).astype(np.uint8)])
+        cut = Image.fromarray(rgba, "RGBA")
         # trim to the subject so the page can place it by its real box
         ys, xs = np.where(a > 0.5)
         box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(xs) else [0, 0, w, h]
@@ -203,8 +288,33 @@ def cutout(req):
         # every face at least half the main face's height, in the trimmed cut-out's own 0..1 coordinates
         faces_in_cut = [[(b[0] * w - box[0]) / bw, (b[1] * h - box[1]) / bh, (b[2] * w - box[0]) / bw, (b[3] * h - box[1]) / bh]
                         for b in fc if (b[3] - b[1]) >= 0.5 * main_h]
-        res[f] = {"ok": ok, "out": out, "fg": round(fg, 3), "face_alpha": None if fa is None else round(fa, 3), "reason": reason,
-                  "w": bw, "h": bh, "faces": faces_in_cut}
+        # the subject's left/right edge in 64 horizontal bands (0..1 of the trimmed cut-out; null = empty band), so the
+        # page knows the person's real outline at any scale and crop
+        sub = a[box[1]:box[3], box[0]:box[2]] > 0.5
+        bands = []
+        for k in range(64):
+            r0, r1 = int(k * bh / 64), max(int((k + 1) * bh / 64), int(k * bh / 64) + 1)
+            cols = np.where(sub[r0:r1].any(axis=0))[0]
+            bands.append([round(float(cols.min()) / bw, 4), round(float(cols.max() + 1) / bw, 4)] if len(cols) else None)
+        r = {"ok": ok, "out": out, "fg": round(fg, 3), "face_alpha": None if fa is None else round(fa, 3), "fuzzy": round(fuzzy, 3), "reason": reason,
+             "w": bw, "h": bh, "bottom": box[3] >= h - 2, "top_touch": round(edge_top, 3), "islands": islands, "faces": faces_in_cut, "bands": bands, "model": name}
+        res[f] = r
+        json.dump({"sig": sig, "res": r}, open(meta, "w"))
+    return {"results": res}
+
+
+def thumbstats(req):
+    """colour punch of a finished thumbnail: mean HSV saturation, share of strongly saturated pixels, luminance spread"""
+    res = {}
+    for f in req.get("files", []):
+        img = load(f)
+        if img is None:
+            res[f] = {"error": "cannot read"}
+            continue
+        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32) / 255.0
+        g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+        res[f] = {"sat": round(float(hsv[..., 1].mean()), 3), "vivid": round(float(((hsv[..., 1] > 0.5) & (hsv[..., 2] > 0.35)).mean()), 3),
+                  "spread": round(float(np.percentile(g, 95) - np.percentile(g, 5)), 3)}
     return {"results": res}
 
 
@@ -218,6 +328,8 @@ def main():
         out = score(req)
     elif cmd == "cutout":
         out = cutout(req)
+    elif cmd == "thumbstats":
+        out = thumbstats(req)
     else:
         fail(f"unknown cmd {cmd!r}")
     json.dump(out, sys.stdout)

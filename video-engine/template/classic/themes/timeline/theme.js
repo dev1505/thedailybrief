@@ -79,6 +79,20 @@
   const camX = track(X_BOOT);
   const camY = track(RY - 20);
   const camZ = track(0);
+  // screen x of the camera's centre: 960, or the middle of the space left of the picture dock while it is up
+  const DOCK = { x: 1200, y: 170, w: 600, h: 690 };
+  const VXL = DOCK.x / 2 + 20;
+  const VX = track(VXL);
+  const dockWins = []; // { t0, t1, y, pool } stretches with the picture dock on screen
+  const dockY = (t) => {
+    const w = dockWins.find((d) => t >= d.t0 - 0.3 && t <= d.t1 + 0.4);
+    return w ? w.y : null;
+  };
+  // the rider dodges the dock in the warm-up and the recap; in a section it perches by the label, far from it
+  const riderDock = (t) => {
+    const w = dockWins.find((d) => !d.free && t >= d.t0 - 0.3 && t <= d.t1 + 0.4);
+    return w ? w.y : null;
+  };
   const cam = {
     to(t, d, s, x, y, e = "inOut") {
       camX.to(t, d, x, e);
@@ -90,7 +104,7 @@
     },
     map(t, x, y) {
       const c = cam.at(t);
-      return { x: 960 + (x - c.x) * c.s, y: 540 + (y - c.y) * c.s };
+      return { x: VX.at(t) + (x - c.x) * c.s, y: 540 + (y - c.y) * c.s };
     },
   };
 
@@ -487,6 +501,8 @@
   const panelLayer = h("div", "players", camEl);
   const PNW = 1800;
   const PNH = 860;
+  const DATA_KINDS = ["numbers", "market", "trends", "twist"];
+  const COLW = 1010; // text column width inside a panel (left of the picture dock)
   const panels = B.sections.map((s, i) => {
     const c = cards[i];
     const r = { x: NODE[i] - PNW / 2, y: c.up ? RY - 70 - PNH : RY + 70, w: PNW, h: PNH };
@@ -504,11 +520,13 @@
     K.particles(el, { n: 16, min: 5, max: 14, kind: "bokeh", colors: [s.color, "#ffffff"], seed: "tl" + i, w: PNW, h: PNH, rise: 80, period: 9 });
     const tx = K.sectionText(el, s);
     const bt = v3Beats(tx);
+    // owner rule 2026-12-21: the right of the panel belongs to the pictures (the screen dock); the left shows the
+    // title, the line being spoken and, for number kinds only, a compact data panel without pictures
     const vis = h("div", "d-vis", el);
-    let trendImg = null;
-    if (s.kind === "trends" && IMG.trends) trendImg = image("trends", vis, "trend-img");
-    const items = K.buildVisual(s, vis, { chartW: 560, chartH: 170 });
-    v3Shape(s, vis, items, 620);
+    const trendImg = null;
+    const items = DATA_KINDS.includes(s.kind) ? K.buildVisual(s, vis, { chartW: 560, chartH: 170, noImages: true }) : {};
+    if (!Object.keys(items).length) vis.remove();
+    else v3Shape(s, vis, items, 620);
     bt.punch.forEach((q) => v3Stamp(el, q));
     return { s, i, el, r, spine, wash, numEl, label, back, tx, bt, vis, items, trendImg, up: c.up };
   });
@@ -546,7 +564,8 @@
   const subBtn = h("div", "sbtn", subW, `${icon("bell")}${esc(tr("Subscribe"))}`);
   const subOn = h("div", "sbtn on", subW, `${icon("check")}${esc(tr("Subscribed"))}`);
   const endLW = ef(camEl, "cx", `left:${END}px;top:${RY - 326}px`);
-  const endImgW = IMG.topic ? ef(camEl, "", `left:${END + 380}px;top:${RY - 560}px;width:400px;height:300px`) : null;
+  // the end scene's picture is the screen dock now (owner rule 2026-12-21), not a small framed print
+  const endImgW = false && IMG.topic ? ef(camEl, "", `left:${END + 380}px;top:${RY - 560}px;width:400px;height:300px`) : null;
   const endImgC = endImgW ? h("div", "end-img", endImgW) : null;
   const endImg = endImgC ? image("topic", endImgC, "end-pic", { credit: false }) : null;
   if (endImgC) h("div", "end-cap", endImgC, `${esc(B.topic)} · ${esc(B.dateShort)}`);
@@ -572,13 +591,22 @@
   const onRail = (t, d, x, s, e = "inOut") => put(t, d, x, RY - 8, s, e);
   hook((t) => {
     const c = cam.at(t);
+    const vx = VX.at(t);
     const sc = rS.at(t);
     const half = 100 * sc;
     const m = half + 16;
-    const sx = clamp(960 + (rX.at(t) - c.x) * c.s, m, 1920 - m);
     const sy = clamp(540 + (rY.at(t) - c.y) * c.s - half, m, 1080 - m);
-    rider.style.transform = `translate(${(c.x + (sx - 960) / c.s).toFixed(1)}px, ${(c.y + (sy - 540) / c.s).toFixed(1)}px) scale(${(sc / c.s).toFixed(4)})`;
+    // never under the picture dock
+    const dy = riderDock(t);
+    const right = dy != null && sy + half > dy - 10 && sy - half < dy + DOCK.h + 10 ? DOCK.x - 14 - half : 1920 - m;
+    const sx = clamp(vx + (rX.at(t) - c.x) * c.s, m, right);
+    rider.style.transform = `translate(${(c.x + (sx - vx) / c.s).toFixed(1)}px, ${(c.y + (sy - 540) / c.s).toFixed(1)}px) scale(${(sc / c.s).toFixed(4)})`;
   });
+
+  /* ================= picture dock (owner rule 2026-12-21) ================= */
+  // one screen-fixed frame on the right, always beside (never under) the text, showing the planned pictures
+  const dock = h("div", "pdock", stage);
+  dock.style.cssText = `left:${DOCK.x}px;top:0;width:${DOCK.w}px;height:${DOCK.h}px`;
 
   /* ================= screen UI ================= */
   const ui = h("div", "ui", stage);
@@ -639,26 +667,31 @@
   });
   // panels
   panels.forEach((p) => {
-    K.fitSection(p.tx, { titleMin: 40, titleMax: 62, titleMaxH: 214, bodyMin: 20, bodyMax: p.tx.paras.length <= 2 ? 46 : 36, bottom: PNH - 48, gap: 30 });
-    const maxV = PNH - 120 - 44;
-    for (const key of ["volume", "income", "range", "why"]) {
-      if (p.vis.scrollHeight <= maxV) break;
-      const it = p.items[key];
-      if (it) (it.el.remove(), delete p.items[key]);
-    }
-    if (p.vis.scrollHeight > maxV && p.trendImg) (p.trendImg.el.remove(), (p.trendImg = null));
-    K.fitBox(p.vis, maxV);
-    if (p.vis.offsetHeight < maxV * 0.85 && parseFloat(p.vis.style.zoom || 1) >= 1) {
-      let z = 1.26;
-      for (; z > 1.01; z -= 0.04) {
-        p.vis.style.width = 620 / z + "px";
-        if (p.vis.offsetHeight * z <= maxV * 0.97) break;
+    // left column: title, then one spoken line at a time (all lines share one spot and one size), then data
+    const tx = p.tx;
+    K.fit(tx.title, { min: 40, max: 62, maxW: COLW, maxH: 150 });
+    const hasVis = p.vis.isConnected;
+    const VIS_H = 280;
+    let visH = 0;
+    if (hasVis) {
+      for (const key of ["volume", "income", "range", "why"]) {
+        if (p.vis.scrollHeight <= VIS_H) break;
+        const it = p.items[key];
+        if (it) (it.el.remove(), delete p.items[key]);
       }
-      if (z <= 1.01) p.vis.style.width = "620px";
-      else p.vis.style.scale = z.toFixed(3);
+      K.fitBox(p.vis, VIS_H, 0.5);
+      v3Fit(p.items);
+      visH = Math.min(VIS_H, p.vis.offsetHeight * (parseFloat(p.vis.style.zoom) || 1));
     }
-    v3Fit(p.items);
-    p.bt.punch.forEach((q) => K.fit(q.stamp.stk, { min: 50, max: 130, maxW: 1100, maxH: 380 }));
+    const bodyTop = tx.title.offsetTop + tx.title.offsetHeight + 40;
+    tx.body.style.top = bodyTop + "px";
+    const avail = Math.min(330, (hasVis ? PNH - 44 - visH - 40 : PNH - 70) - bodyTop);
+    tx.body.style.height = avail + "px";
+    const els = tx.paras.map((q) => q.card || q.p);
+    let fs = 50;
+    els.forEach((e) => (fs = Math.min(fs, K.fit(e, { min: 28, max: 50, maxW: COLW, maxH: avail }))));
+    els.forEach((e) => (e.style.fontSize = fs + "px"));
+    p.bt.punch.forEach((q) => K.fit(q.stamp.stk, { min: 50, max: 120, maxW: 900, maxH: 380 }));
     K.measureText(p.tx);
     Object.values(p.items).forEach((it) => (it.rect = K.rectOf(it.el)));
     p.backRect = K.rectOf(p.back);
@@ -680,24 +713,30 @@
   /* ================= global hooks ================= */
   hook((t) => {
     const c = cam.at(t);
-    camEl.style.transform = `translate(${(960 - c.x * c.s).toFixed(2)}px, ${(540 - c.y * c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`;
+    const vx = VX.at(t);
+    camEl.style.transform = `translate(${(vx - c.x * c.s).toFixed(2)}px, ${(540 - c.y * c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`;
     bgFar.style.backgroundPosition = `${(-c.x * c.s * 0.12).toFixed(1)}px ${(-c.y * c.s * 0.08).toFixed(1)}px`;
     bgMid.style.backgroundPosition = `${(-c.x * c.s * 0.42).toFixed(1)}px 0px`;
+    // world items fade at the frame edge, and at the picture dock's edge while it is up (no text under a picture)
+    const dy = dockY(t);
     for (const f of fades) {
-      const x0 = 960 + (f.x - c.x) * c.s;
-      const x1 = 960 + (f.x + f.w - c.x) * c.s;
+      const x0 = vx + (f.x - c.x) * c.s;
+      const x1 = vx + (f.x + f.w - c.x) * c.s;
       const y0 = 540 + (f.y - c.y) * c.s;
       const y1 = 540 + (f.y + f.h - c.y) * c.s;
-      const d = Math.min(x0, 1920 - x1, y0, 1080 - y1) + (f.tol || 0);
+      let d = Math.min(x0, 1920 - x1, y0, 1080 - y1);
+      if (dy != null && y1 > dy && y0 < dy + DOCK.h && x1 > DOCK.x - 24) d = Math.min(d, DOCK.x - 24 - x1);
+      d += f.tol || 0;
       f.el.style.opacity = clamp((d + 2) / 56, 0, 1).toFixed(3);
     }
     const hx = head.at(t);
     railFill.style.width = Math.max(0, hx + 6000).toFixed(1) + "px";
     headDot.style.transform = `translate(${hx.toFixed(1)}px, ${RY}px)`;
     // minimap
-    const vw = 1920 / c.s;
-    mmWin.style.left = (mmX(c.x - vw / 2)).toFixed(1) + "px";
-    mmWin.style.width = Math.max(6, mmX(c.x + vw / 2) - mmX(c.x - vw / 2)).toFixed(1) + "px";
+    const wl = c.x - vx / c.s;
+    const wr = c.x + (1920 - vx) / c.s;
+    mmWin.style.left = mmX(wl).toFixed(1) + "px";
+    mmWin.style.width = Math.max(6, mmX(wr) - mmX(wl)).toFixed(1) + "px";
     mmFill.style.width = mmX(hx).toFixed(1) + "px";
   });
   const curTo = (t, d, x, y) => {
@@ -767,7 +806,7 @@
   const rideB = il[1] ? il[1].end + 0.2 : it0.end - 1;
   onRail(rideA, rideB - rideA, MX1, 0.9);
   head.to(rideA, rideB - rideA, MX1, "inOut");
-  cam.to(rideA, rideB - rideA + 0.4, 1, X_WS - 120, RY - 260);
+  cam.to(rideA, rideB - rideA + 0.4, 1, X_WS - 460, RY - 260); // 460, not 120: the frame's centre sits left of the picture dock
   cue(rideA, "whoosh", 0.5);
   anim([bootName, bootDate], [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -70px" }], rideA + 0.9, 1.1, { ease: "inOut", fill: "forwards" });
   // topic chips appear as the host passes them (and becomes each one)
@@ -806,7 +845,7 @@
   const typing = ws.typing && ws.typing.length ? ws.typing : [w0 + 1.5];
   const tS = typing[0];
   const tE = typing[typing.length - 1];
-  cam.to(tS - 0.8, 1.0, 1.2, X_WS, wsTop + WS_H / 2 + 10);
+  cam.to(tS - 0.8, 1.0, 0.8, X_WS, wsTop + WS_H / 2 + 10); // 0.8 (was 1.2): the card fits left of the picture dock
   set(wsPh, { opacity: 0 }, tS);
   anim(wsLineFill, [{ scale: "0 1" }, { scale: "1 1" }], tS, tE - tS + 0.2, { ease: "linear" });
   typing.forEach((tt) => cue(tt, "key", 0.7));
@@ -826,7 +865,7 @@
   cur.to(press - 1.0, 0.75, goScreen.x + 6, goScreen.y + 4).click(press);
   anim(wsGo, [{ scale: 1 }, { scale: 0.92 }, { scale: 1 }], press - 0.05, 0.3, { ease: "inOut" });
   cue(press + 0.02, "enter");
-  cam.to(press + 0.25, 0.9, 1, X_WS - 120, RY - 260);
+  cam.to(press + 0.25, 0.9, 1, X_WS - 460, RY - 260);
   host.morph(press + 0.2, "owl");
   onRail(press + 0.3, 0.9, MX1 + 260, 0.9);
   caps(ws, ws.end - 0.1);
@@ -840,8 +879,9 @@
   const cyP = RY - 40 / PS;
   const sw0 = p0 + 1.4;
   const sw1 = p1 - 1.1;
-  cam.to(p0, 1.5, PS, PX0 + 820, cyP);
-  cam.to(sw0 + 0.4, sw1 - sw0 + 0.2, PS, PX1 - 760, cyP, "sine");
+  // the sweep ends with the playhead and the "now" pill left of the picture dock
+  cam.to(p0, 1.5, PS, PX0 + 500, cyP);
+  cam.to(sw0 + 0.4, sw1 - sw0 + 0.2, PS, PX1 - 530, cyP, "sine");
   cue(p0, "whoosh", 0.8);
   const ph = track(PX0 - 60);
   ph.to(sw0, sw1 - sw0, PX1, "sine");
@@ -898,6 +938,9 @@
   const BRS = 0.52;
   const spot = (i) => (cards[i].up ? RY + 74 + (200 * BRS) / BS : RY - 72);
   cam.to(bb, 1.8, BS, bcx, bcy);
+  // the warm-up (boot → prep) keeps a picture in the dock; the board takes the full frame
+  dockWins.push({ t0: b0 + 0.6, t1: bb + 0.2, y: DOCK.y, pool: [] });
+  VX.to(bb, 1.8, 960);
   cue(bb + 0.1, "whoosh", 0.9);
   anim(playhead, [{ opacity: 1 }, { opacity: 0 }], bb, 0.4, { fill: "forwards" });
   anim(hudPrep, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 -16px" }], bb, 0.4, { fill: "forwards" });
@@ -939,6 +982,7 @@
 
   /* ---------- sections: click a milestone, glide in, read, go back ---------- */
   const boardView = (t, d) => cam.to(t, d, BS, bcx, bcy);
+  const lineWins = [];
   B.sections.forEach((s, i) => {
     const blk = T(`sec-${i}`);
     const S = blk.start;
@@ -968,7 +1012,24 @@
     anim(p.wash, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], ci0, 1.4);
     anim(p.spine, [{ scale: "0 1" }, { scale: "1 1" }], ci0, 0.9);
     anim(p.tx.titleSpans, [{ opacity: 0, translate: "0 26px" }, { opacity: 1, translate: "0 0" }], ci0 + 0.15, 0.55, { stagger: 0.035 });
-    p.tx.paras.forEach((q, k) => anim(q.p, [{ opacity: 0, translate: "0 18px" }, { opacity: 1, translate: "0 0" }], ci0 + 0.45 + k * 0.1, 0.5));
+    // one line at a time: each spoken line appears in the caption spot as it starts and gives way to the next
+    const after = (l) => {
+      const k = blk.lines.findIndex((x) => x.id === l.id);
+      return k >= 0 && blk.lines[k + 1] ? blk.lines[k + 1].start - 0.3 : Eend - 0.8;
+    };
+    p.tx.paras.forEach((q) => {
+      const e = q.card || q.p;
+      const tin = Math.max(ci0 + 0.3, q.line.start - 0.25);
+      lineWins.push(() => {
+        set(e, { visibility: "hidden" }, 0);
+        set(e, { visibility: "visible" }, tin);
+        set(e, { visibility: "hidden" }, after(q.line));
+      });
+      anim(e, [{ opacity: 0, translate: "0 18px" }, { opacity: 1, translate: "0 0" }], tin, 0.35);
+    });
+    // the section's pictures in the dock while the panel is open
+    // (it stays up while the camera pulls back to the board, so the opened card's own picture never flashes up)
+    dockWins.push({ t0: z0 + 0.75, t1: Eend + 0.2, y: (p.up ? 70 : 150) + 116, pool: K.sectionSlots(s), free: true });
     anim([...p.vis.children].filter((c) => !c.classList.contains("twist-card")), [{ opacity: 0, transform: "perspective(1400px) rotateY(-30deg) translateX(60px)" }, { opacity: 1, transform: "perspective(1400px) rotateY(0deg) translateX(0px)" }], ci0 + 0.35, 0.7, { stagger: 0.12, ease: "out" });
     if (p.trendImg) kenBurns(p.trendImg, ci0, Eend - ci0, { from: 1.2, to: 1.05 });
     K.karaokeText(p.tx, s.color);
@@ -1018,11 +1079,17 @@
     anim(mmNodes[i], [{ background: "#ffffff" }, { background: s.color }], co + 0.8, 0.3);
     cue(co + 0.85, "tick", 0.7);
   });
+  lineWins.forEach((f) => f());
 
   /* ---------- recap: three flags at the end of the rail ---------- */
   const rc = T("recap");
   const r0 = rc.start;
-  cam.to(r0, 1.8, 1, REC_X, RY - 380);
+  // 0.66 (was 1): the three flags fit left of the picture dock
+  cam.to(r0, 1.8, 0.66, REC_X, RY - 400);
+  VX.to(r0, 1.8, VXL);
+  const ouBlk = T("outro");
+  dockWins.push({ t0: r0 + 1.0, t1: cmt ? ouBlk.start : total, y: DOCK.y, pool: [...B.takeaways.flatMap((l) => K.lineSlots(l.id)), ...ouBlk.lines.flatMap((l) => K.lineSlots(l.id))] });
+  if (cmt) VX.to(ouBlk.start, 1.8, 960);
   cue(r0, "whoosh", 0.9);
   anim(hud, [{ opacity: 1 }, { opacity: 0 }], r0, 0.4, { fill: "forwards" });
   set(hud, { visibility: "hidden" }, r0 + 0.4);
@@ -1084,6 +1151,21 @@
   host.morph(subT + 0.2, "check").hop(subT + 0.3).morph(subT + 1.4, "owl");
   anim(endLine, [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], subT + 0.6, 0.6);
   anim([camEl, ui, capEl, cur.el], [{ opacity: 1 }, { opacity: 0 }], total - 0.9, 0.9, { ease: "linear", fill: "forwards" });
+
+  /* ---------- picture dock: planned shots, one picture every 5–7 s ---------- */
+  const shots = K.planShots(dockWins);
+  K.slideshow(dock, shots);
+  set(dock, { visibility: "hidden", opacity: 0 }, 0);
+  dockWins.forEach((w, k) => {
+    set(dock, { translate: `0 ${w.y}px` }, k ? Math.max(dockWins[k - 1].t1 + 0.45, w.t0 - 0.4) : 0);
+    set(dock, { visibility: "visible" }, w.t0);
+    anim(dock, [{ opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1 }], w.t0, 0.4, { ease: "out" });
+    if (w.t1 < total - 0.05) {
+      anim(dock, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.96 }], w.t1, 0.3, { fill: "forwards" });
+      set(dock, { visibility: "hidden" }, w.t1 + 0.32);
+    }
+  });
+  anim(dock, [{ opacity: 1 }, { opacity: 0 }], total - 0.9, 0.9, { ease: "linear", fill: "forwards" });
 
   K.finalize();
 })().catch((e) => {

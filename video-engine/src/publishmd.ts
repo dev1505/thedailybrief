@@ -44,7 +44,7 @@ const sizeOf = (f: string) => {
 /** YouTube Studio category, suggested from the run's genre (the engine's youtube.json always says 25) */
 export function suggestCategory(category: string | null, template: string | null): string {
   const c = `${category || ""} ${template || ""}`.toLowerCase();
-  if (/movie|film|trailer|premiere|marquee|binge|faceoff|fanpulse|streamer|comic|music|celebr|entertain/.test(c)) return "Entertainment";
+  if (/movie|film|trailer|premiere|marquee|binge|faceoff|fanpulse|championship|streamer|comic|music|celebr|entertain/.test(c)) return "Entertainment";
   if (/sport|cricket|arena/.test(c)) return "Sports";
   if (/tech|science|product|keynote|expo/.test(c)) return "Science & Technology";
   if (/gam/.test(c)) return "Gaming";

@@ -81,7 +81,7 @@ test("runfolder: tidy moves only engine files; owner files stay; commands keep w
   assert.ok(fs.existsSync(path.join(run, "brief.json")), "dry run moves nothing");
   const r = RF.tidy(run, true);
   const left = fs.readdirSync(run).sort();
-  assert.deepEqual(left, ["facts.json", "images", "index.md", "script.md", "thumbnails", "video", "youtube"]);
+  assert.deepEqual(left, ["facts.json", "images", "index.md", "pages", "script.md", "thumbnails", "video", "youtube"]);
   // used and owner pictures stay; unused searched pictures and side files moved
   assert.ok(fs.existsSync(path.join(run, "images", "auto", "1.jpg")));
   assert.ok(fs.existsSync(path.join(run, "images", "mine.jpg")));

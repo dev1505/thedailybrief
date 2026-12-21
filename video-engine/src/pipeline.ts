@@ -548,9 +548,11 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
         ...shots.rules.filter((x) => x.verdict === "FAIL").map((x) => `shot list ${x.id}: ${x.measured}`),
       ];
       st.stage(`gate:${ed}`, bad.length ? "failed" : "done", { layout: lay.verdict, shots: shots.verdict, fails: bad.slice(0, 20) });
-      if (bad.length)
+      // BRIEF_SKIP_GATE=1: the owner's per-run override; the failures are logged as WARN and the render goes on
+      if (bad.length && process.env.BRIEF_SKIP_GATE === "1") log("WARN", `[${ed}] check-layout / shot list FAIL (${bad.length}) skipped (BRIEF_SKIP_GATE=1): ${bad.slice(0, 6).join("; ")}${bad.length > 6 ? " …" : ""}`);
+      else if (bad.length)
         throw new Error(`[${ed}] full render blocked: check-layout / shot list FAIL (${bad.length}): ${bad.slice(0, 6).join("; ")}${bad.length > 6 ? " …" : ""}. Fix the input and run \`video-maker check-layout ${root}\`; --preview-only still works.`);
-      log("CHECK", `[${ed}] layout + shot list PASS: full render allowed`);
+      if (!bad.length) log("CHECK", `[${ed}] layout + shot list PASS: full render allowed`);
     }
     const video = path.join(dir, "video.mp4");
     const videoKey = hashOf([pageKey, audioKey, String(o.fps)]);

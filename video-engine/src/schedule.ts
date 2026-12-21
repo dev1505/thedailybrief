@@ -36,6 +36,19 @@ const TAIL = { boot: 0, intro: 0.6, prep: 1.6, board: 0.7, section: 1.2, recap: 
 const BOOT = 2.4;
 const MIN_PREP = 6; // dead air before the first fact loses viewers: keep the warm-up short
 const MAX_TYPING = 2.5; // the typed prompt never takes longer than this
+// the original templates (template/classic): owner 2026-12-21, "long pauses at the start, no text for the audio".
+// Commit 7720593 had 9.5 s of prep, uncapped typing and 3.0 / 1.9 s around sections, which left ~23 s of silence
+// in the first 32 s after the hook. Now the voice runs over the motion: the welcome line starts as the LED logo
+// lights, the workspace line is spoken over the typing, and every scene change is at most ~2.5 s of sound-backed
+// motion (a pixel wipe, a whoosh) with no talking.
+const MIN_PREP_CLASSIC = 4.2;
+const MAX_TYPING_CLASSIC = 2.4;
+const CLASSIC = {
+  boot: 1.6,
+  lead: { intro: 0.4, workspace: 0.6, prep: 0.6, board: 1.2, section: 1.5, recap: 1.1, outro: 1.1 },
+  tail: { hook: 0.7, intro: 0.4, prep: 0.7, board: 0.5, section: 0.9, recap: 0.5, outro: 3.6 },
+  typedHold: 0.5, // the finished prompt stays this long before "Build brief" is pressed
+};
 
 function seeded(seed: number) {
   let s = seed >>> 0 || 1;
@@ -53,8 +66,7 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   const blocks: Record<string, Block> = {};
   let cursor = 0;
   const vertical = b.format === "short" || b.format === "reel";
-  // the original templates (template/classic) keep their original scene room: 3.0 s into / 1.9 s out of a
-  // section, a 9.5 s warm-up and the full typing time (commit 7720593)
+  // the original templates (template/classic) use the CLASSIC timing table above (voice over the motion)
   const classic = b.theme?.engine === "classic";
 
   // Measured clips (src/gaps.ts: speech edges and word times from the audio): every pause between two lines is
@@ -153,33 +165,39 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
     const d = +(Math.ceil(cursor * fps) / fps).toFixed(3);
     return { fps, duration: d, blocks };
   }
-  add("hook", 0.6, b.hook || [], 1.1, { gap: 0.42 });
-  blocks.boot = { id: "boot", start: cursor, end: +(cursor + BOOT).toFixed(3), lines: [] };
-  cursor += BOOT;
-  add("intro", LEAD.intro, b.intro, TAIL.intro);
+  const LD = classic ? CLASSIC.lead : LEAD;
+  const TL = classic ? { ...TAIL, ...CLASSIC.tail } : { ...TAIL, hook: 1.1 };
+  add("hook", 0.6, b.hook || [], TL.hook, { gap: 0.42 });
+  const boot = classic ? CLASSIC.boot : BOOT;
+  blocks.boot = { id: "boot", start: cursor, end: +(cursor + boot).toFixed(3), lines: [] };
+  cursor += boot;
+  // (the boot has no words, so the scene-gap floor does not push the welcome line past the logo sting)
+  if (classic) lastSpeechEnd = null;
+  add("intro", LD.intro, b.intro, TL.intro);
 
   // Workspace: the host types the prompt while saying the first line.
   const wsStart = cursor;
-  const ws = add("workspace", LEAD.workspace, b.workspace, 0);
+  const ws = add("workspace", LD.workspace, b.workspace, 0);
   const rnd = seeded(b.prompt.length * 97 + 13);
   const typing: number[] = [];
-  let t = wsStart + LEAD.workspace + 0.35;
+  let t = wsStart + LD.workspace + (classic ? 0.15 : 0.35);
   const steps = [...b.prompt].map((ch) => 0.048 + rnd() * 0.05 + (ch === " " ? 0.05 : 0) + (/[:,&]/.test(ch) ? 0.18 : 0));
-  const k = classic ? 1 : Math.min(1, MAX_TYPING / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
+  // owner 2026-12-21: long silent typing at the start loses viewers, so the original templates type faster too
+  const k = Math.min(1, (classic ? MAX_TYPING_CLASSIC : MAX_TYPING) / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
   for (const st of steps) {
     typing.push(+t.toFixed(3));
     t += st * k;
   }
   ws.typing = typing;
-  ws.end = +Math.max(ws.end, typing[typing.length - 1] + 0.45 + 1.0).toFixed(3);
+  ws.end = +Math.max(ws.end, typing[typing.length - 1] + 0.45 + (classic ? CLASSIC.typedHold : 1.0)).toFixed(3);
   cursor = ws.end;
 
-  add("prep", LEAD.prep, b.prep, TAIL.prep, { min: classic ? 9.5 : MIN_PREP });
-  add("board", LEAD.board, b.board, TAIL.board);
+  add("prep", LD.prep, b.prep, TL.prep, { min: classic ? MIN_PREP_CLASSIC : MIN_PREP });
+  add("board", LD.board, b.board, TL.board);
   // a beat of silence before the twist lands
-  b.sections.forEach((s, i) => add(`sec-${i}`, classic ? 3.0 : LEAD.section, [s.title, ...s.lines], classic ? 1.9 : TAIL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP, beatFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
-  add("recap", LEAD.recap, b.takeaways, TAIL.recap);
-  add("outro", LEAD.outro, b.outro, TAIL.outro);
+  b.sections.forEach((s, i) => add(`sec-${i}`, LD.section, [s.title, ...s.lines], TL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP, beatFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));
+  add("recap", LD.recap, b.takeaways, TL.recap);
+  add("outro", LD.outro, b.outro, TL.outro);
 
   const duration = +(Math.ceil(cursor * fps) / fps).toFixed(3);
   return { fps, duration, blocks };

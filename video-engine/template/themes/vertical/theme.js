@@ -24,7 +24,11 @@
   const X1 = TZ.x + TZ.w;
   const VW = X1 - X0;
   const CX = Z.frame.w / 2;
-  const VY = PZ.y + 12;
+  // fanpulse: its scoreboard sits at the top of the picture zone (bottom edge y 308), so beat visuals and pictures
+  // start under it instead of being covered by it
+  const SB_BOTTOM = 308;
+  const FP_TOP = B.theme && B.theme.skin === "fanpulse" ? SB_BOTTOM + 14 : 0;
+  const VY = FP_TOP || PZ.y + 12;
   const VB = PZ.y + PZ.h - 12;
   const PX0 = PZ.x; // pictures: the full picture zone
   const PW = PZ.w;
@@ -44,7 +48,8 @@
   const mix = (a, b, p) => a.map((v, i) => Math.round(v + (b[i] - v) * p));
   const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
   // the trailer skin keeps its own gold instead of the brief accent (pink bars and bokeh broke the film look)
-  const ACC = rgb(B.theme && B.theme.skin === "trailer" ? "#f4c867" : K.ACCENT);
+  // the championship skin keeps its stage gold too
+  const ACC = rgb(B.theme && B.theme.skin === "trailer" ? "#f4c867" : B.theme && B.theme.skin === "championship" ? "#f5c542" : K.ACCENT);
   let HI = ACC;
   for (let p = 0.05; p <= 0.8 && lum(HI) < 0.3; p += 0.05) HI = mix(ACC, [255, 255, 255], p);
   const rs = document.documentElement.style;
@@ -63,6 +68,7 @@
     trailer: "trailer",
     fanpulse: "fanpulse",
     firstday: "firstday",
+    championship: "championship",
   };
   const SKIN = (B.theme && B.theme.skin && SKIN_OF[B.theme.skin]) || K.pick("skin", ["neon", "glass", "broadcast", "paper", "terminal"]);
   document.documentElement.classList.add("skin-" + SKIN);
@@ -306,9 +312,16 @@
 
   /* ---------- hook: flash, hero punch-in, headline slam, number sticker, owl bursts in ---------- */
   const hk = scene("vt-hook");
-  const heroSlot = pick((HK.lines[0] && picsOf(HK.lines[0].id)[0]) || null, "story", "topic", "portrait", "gallery-0", "trends");
-  const hero = heroSlot ? image(heroSlot, hk, "vt-hero", { position: "center 34%" }) : null;
-  const heroMark = h("div", "vt-hero-end", hk); // later hook pictures go in before this (the old shade's place)
+  // the hero's pictures (brief "hero: Name | 1, 14"): the Short opens on one when the first line names it
+  const HERO_SLOTS = new Set(
+    String(B.hero || "")
+      .split("|")[1]
+      ?.split(",")
+      .map((x) => x.trim())
+      .filter((k) => k && IMG[k]) || []
+  );
+  const firstPics = HK.lines[0] ? picsOf(HK.lines[0].id) : [];
+  const heroSlot = pick(firstPics.find((k) => HERO_SLOTS.has(k)) || firstPics[0] || null, "story", "topic", "portrait", "gallery-0", "trends");
   const L1 = HK.lines[0];
   const L2 = HK.lines[1];
   const L3 = HK.lines[2];
@@ -316,11 +329,17 @@
   const headIn = h("div", "vt-head-in", headBox);
   const headHl = h("div", "vt-head-hl see-through", headIn);
   const headSpans = L1 ? words(headIn, L1, "vt-hw") : [];
-  const fact = (B.facts || [])[1];
+  // the number sticker shows the fact the second hook line says ("moved to 31 December" → "31 Dec"), else facts[1]
+  const lineSays = (L, big) => {
+    const n = (String(big).replace(/,(?=\d)/g, "").match(/\d+(\.\d+)?/) || [])[0];
+    const txt = L ? L.tokens.map((x) => x.w).join(" ").replace(/,(?=\d)/g, "") : "";
+    return !!n && new RegExp(`(^|[^\\d.])${n.replace(".", "\\.")}(?![\\d])`).test(txt);
+  };
+  const fact = (B.facts || []).find((f) => f && f.big && lineSays(L2, f.big)) || (B.facts || [])[1];
   let stk = null;
   if (fact && fact.big) {
     stk = h("div", "vt-stk " + (fact.tone || "flat"), hk);
-    place(stk, CX - 320, TZ.y + 14, 640, 168); // top of the text panel while the number is spoken
+    place(stk, CX - 360, TZ.y + 14, 720, 168); // top of the text panel while the number is spoken
     stk.innerHTML = `<div class="vt-stk-big"></div><div class="vt-stk-small">${esc(fact.small || "")}</div>`;
   }
   const stkBig = stk && K.$(".vt-stk-big", stk);
@@ -336,11 +355,11 @@
      team B), the meter swinging toward the team each line names (K.fanPulse, same logic as the 16:9 fanpulse);
      opens with a VS beat. The beat chip moves into the scoreboard's centre. No numbers, no scores. ---------- */
   const FPV = SKIN === "fanpulse" ? K.fanPulse() : null;
-  const CHIP_LB_W = FPV ? 236 : 560;
+  const CHIP_LB_W = 560; // fanpulse too: its chip sits centred in the top margin, above the scoreboard
   const VS_END = 1.3; // the VS beat in the scoreboard's centre, then the LIVE chip + meter take over
   let fpb = null;
   if (FPV) {
-    const sbx = place(h("div", "vt-fp", topLayer), X0, 222, VW, 86);
+    const sbx = place(h("div", "vt-fp", topLayer), X0, SB_BOTTOM - 86, VW, 86);
     const team = (k) => {
       const el = h("div", "vt-fp-team " + (k ? "b" : "a"), sbx);
       h("i", "vt-fp-crest see-through qa-skip", el);
@@ -359,269 +378,94 @@
     const vs = h("div", "vt-fp-vs", sbx, "VS");
     fpb = { sbx, A, B: Bt, live, liveDot, meter, mA, mB, knot, vs };
   }
+  /** fanpulse scoreboard geometry: both team names whole (one line, else two lines, else the team's short code),
+   *  both chips as wide as the wider name, the meter / VS / LIVE dot in the room left between them */
+  function layoutScoreboard() {
+    const { sbx, A, B: Bt, live, meter, vs } = fpb;
+    const GAP = 16;
+    const METER_MIN = 140;
+    const PADX = 16 * 2 + 18 + 12; // chip padding + crest + gap
+    const TMAX = Math.floor((VW - METER_MIN - 2 * GAP) / 2 - PADX);
+    const code = (name) => {
+      const ws = String(name).trim().split(/\s+/).filter(Boolean);
+      return (ws.length > 1 ? ws.map((w) => w[0]).join("") : ws[0].slice(0, 3)).toUpperCase();
+    };
+    const textW = (el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      return Math.ceil(r.getBoundingClientRect().width);
+    };
+    const fitName = (tm, k) => {
+      const n = tm.n;
+      n.style.maxWidth = "none";
+      n.style.width = "auto";
+      n.style.whiteSpace = "nowrap";
+      K.fit(n, { min: 42, max: 44, maxH: 56, maxW: TMAX });
+      if (n.scrollWidth <= TMAX + 1) return { w: textW(n), lines: 1 };
+      n.style.whiteSpace = "normal";
+      n.style.lineHeight = "1";
+      n.style.width = TMAX + "px";
+      K.fit(n, { min: 42, max: 44, maxH: 92, maxW: TMAX });
+      if (n.scrollWidth <= TMAX + 1 && n.scrollHeight <= 93) {
+        // shrink the box to the longest line so the chip hugs the name
+        let w = 0;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const q of r.getClientRects()) w = Math.max(w, Math.ceil(q.width));
+        n.style.width = Math.min(TMAX, w) + "px";
+        return { w: Math.min(TMAX, w), lines: 2 };
+      }
+      n.textContent = code(FPV.TEAMS[k]);
+      n.style.whiteSpace = "nowrap";
+      n.style.lineHeight = "";
+      n.style.width = "auto";
+      K.fit(n, { min: 42, max: 44, maxH: 56, maxW: TMAX });
+      return { w: textW(n), lines: 1 };
+    };
+    const fa = fitName(A, 0);
+    const fb = fitName(Bt, 1);
+    const bw = Math.max(200, Math.max(fa.w, fb.w) + PADX + 2);
+    const bh = Math.max(86, Math.max(A.n.offsetHeight, Bt.n.offsetHeight) + 7 + 18);
+    [A.el, Bt.el].forEach((el) => place(el, null, null, bw, bh));
+    place(sbx, null, SB_BOTTOM - bh, null, bh); // a taller (two-line) board grows upward, never over the pictures
+    const mx = bw + GAP;
+    const mw = VW - 2 * mx;
+    place(meter, mx, Math.round(bh / 2 - 7), mw);
+    place(vs, mx, 0, mw, bh);
+    place(live, mx, Math.round(bh / 2 - 36));
+  }
   if (heroSlot) backdrop(heroSlot);
 
   /* ---------- beats ---------- */
   const BUILD = {};
 
-  BUILD.story = (s, sc) => {
+  /* every other beat (story, coverage, profile, people, numbers, twist, watch, drivers, gallery) puts its numbers,
+     names and facts on cards in the text panel (vt-card, top half; the caption moves under it meanwhile) while the
+     picture track keeps a picture in the picture zone: text never sits on a picture, and the picture never gives way
+     to a text card. Each card is shown when the line carrying its cue starts, else the beat's cards take turns. */
+  function cardsOf(s) {
     const v = s.visual || {};
-    const lead = v.lead || {};
-    const slot = pick("story", "topic", "gallery-0", "portrait", "trends", "market");
-    const o = { backdrop: slot, reveal: {}, fits: [], bursts: [] };
-    let fr = null;
-    let card = null;
-    let bottom;
-    if (slot) {
-      fr = frame(slot, sc, VW, 520, "vt-hero-frame");
-      place(fr.el, CX - fr.w / 2, 352);
-      bottom = 352 + fr.h;
-      h("div", "vt-tag", fr.el, `<i></i>${esc(tr("Top story"))}`);
-    } else {
-      card = place(h("div", "vt-leadcard", sc), X0, 372, VW, 440);
-      const tx = h("div", "vt-leadtx", card, esc(lead.title || B.topic));
-      o.fits.push(() => K.fit(tx, { min: 34, max: 68, maxH: 360 }));
-      bottom = 812;
+    const out = [];
+    const tone = (t) => (t === "up" || t === "down" ? t : "flat");
+    if (s.kind === "numbers") (v.stats || []).slice(0, 4).forEach((st, k) => out.push({ key: `stat-${k}`, big: st.big, small: tr(st.small || ""), tone: tone(st.tone), count: true, react: st.tone === "down" ? "oops" : k === 0 ? "money" : "fire" }));
+    else if (s.kind === "twist") out.push({ key: "twist", kicker: tr(v.kicker || "Plot twist"), big: v.big || "", small: v.small || "", tone: tone(v.tone), count: true, slot: v.slot, twist: true });
+    else if (s.kind === "people") (v.people || []).slice(0, 6).forEach((p, k) => out.push({ key: `person-${k}`, big: p.name, small: p.role || "", slot: p.slot, react: k === 0 ? "love" : "yay" }));
+    else if (s.kind === "profile") (v.facts || []).slice(0, 5).forEach((f, k) => out.push({ key: `fact-${k}`, kicker: tr(f.label || ""), big: f.value, slot: k === 0 ? v.image : null }));
+    else if (s.kind === "watch") (v.items || []).slice(0, 3).forEach((it, k) => out.push({ key: `watch-${k}`, kicker: `${k + 1}`, big: it.title || "", react: "hmm" }));
+    else if (s.kind === "drivers")
+      (v.drivers || []).slice(0, 3).forEach((d, k) => out.push({ key: `driver-${k}`, kicker: d.category || "", big: d.title || "", tone: d.tone === "pressure" ? "down" : d.tone === "support" ? "up" : "flat", slot: K.anySlot(`driver-${k}`, k + 1), react: "hmm" }));
+    else if (s.kind === "gallery")
+      (v.items || [])
+        .filter((it) => it.slot && IMG[it.slot])
+        .slice(0, 6)
+        .forEach((it, k) => out.push({ key: `pic-${k}`, big: it.title || "", small: [it.source, it.ago].filter(Boolean).join(" · "), slot: it.slot, quiet: !it.title }));
+    else {
+      const lead = v.lead || {};
+      if (v.outlets) out.push({ key: "coverage", kicker: lead.source || "", big: String(v.outlets), small: tr("outlets"), count: true, react: "wow" });
+      else if (lead.title) out.push({ key: "lead", kicker: tr("Top story"), big: lead.title, small: [lead.source, lead.ago].filter(Boolean).join(" · ") });
     }
-    const src = place(h("div", "vt-src", sc), X0, bottom + 26, VW);
-    if (lead.source) {
-      K.mono(lead.source, src, "mono vt-mono");
-      h("b", "", src, esc(lead.source));
-      if (lead.ago) h("span", "", src, esc(lead.ago));
-    }
-    const srcs = [...new Set((v.related || []).map((r) => r.source).filter((x) => x && x !== lead.source))].slice(0, 5);
-    const avs = place(h("div", "vt-avs", sc), X0, bottom + 112, VW);
-    const avEls = srcs.map((x) => K.mono(x, avs, "mono vt-av"));
-    const nOut = v.outlets || 0;
-    const more = nOut > srcs.length + 1 ? h("div", "vt-more", avs, `+${nOut - srcs.length - 1}`) : null;
-    let cov = null;
-    let covN = null;
-    if (nOut) {
-      cov = h("div", "vt-cov", sc);
-      const right = fr ? CX + fr.w / 2 : X1;
-      place(cov, Math.min(right - 150, X1 - 214), (fr ? 352 + fr.h : bottom) - 180, 214, 214);
-      covN = h("b", "", cov, String(nOut));
-      h("span", "", cov, esc(tr("outlets")));
-    }
-    o.enter = (tV, tEnd, cued) => {
-      const main = fr ? fr.el : card;
-      anim(main, [{ opacity: 0, translate: "780px 80px", rotate: "16deg", scale: 1.2 }, { opacity: 1, translate: "0px 0px", rotate: "-1.2deg", scale: 1 }], tV, 0.55, { ease: "out" });
-      cue(tV, "whoosh", 0.9);
-      if (fr) kenBurns(fr.img, tV, tEnd - tV + 1);
-      const tag = fr && K.$(".vt-tag", fr.el);
-      if (tag) anim(tag, [{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], tV + 0.4, 0.35, { ease: "spring" });
-      anim(src, [{ opacity: 0, translate: "0 40px" }, { opacity: 1, translate: "0 0" }], tV + 0.3, 0.4);
-      anim([...avEls, ...(more ? [more] : [])], [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1 }], tV + 0.5, 0.35, { stagger: 0.07, ease: "spring" });
-      if (cov) set(cov, { opacity: 0 }, 0);
-      if (cov && !cued.has("coverage")) o.reveal.coverage(tV + 1.3);
-    };
-    o.reveal.lead = (t) => {
-      const main = fr ? fr.el : card;
-      anim(main, [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }], t, 0.5, { ease: "inOut" });
-    };
-    o.reveal.coverage = (t) => {
-      if (!cov) return;
-      anim(cov, [{ opacity: 0, scale: 2.6, rotate: "-30deg" }, { opacity: 1, scale: 1, rotate: "8deg" }], t, 0.32, { ease: "out" });
-      loop(cov, [{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], t + 0.5, 1.4);
-      counter(covN, String(nOut), [[t, 1.0]]);
-      cue(t, "boom", 0.7);
-      shake(t + 0.08, 10);
-      o.bursts.push([t + 0.1, cov]);
-      react(t + 0.1, "wow");
-    };
-    o.reveal.why = (t) => o.reveal.lead(t);
-    return o;
-  };
-
-  BUILD.profile = (s, sc) => {
-    const v = s.visual || {};
-    const slot = pick(v.image, "portrait", "topic", "logo", "gallery-0");
-    const o = { backdrop: slot, reveal: {}, fits: [], bursts: [] };
-    const facts = (v.facts || []).slice(0, 5);
-    const ar = slot ? K.imageAR(slot) : 0.75;
-    const side = ar < 1.15 && facts.length;
-    let fr = null;
-    let tile = null;
-    let colX = X0;
-    let colY = VY + 8;
-    let colW = VW;
-    if (side) {
-      if (slot) {
-        fr = frame(slot, sc, 420, 700, "vt-portrait", { minW: 0.8 });
-        place(fr.el, X0, VY + 6 + (712 - fr.h) / 2);
-      } else {
-        tile = initialsTile(sc, B.vars && B.vars.name, "vt-portrait");
-        place(tile, X0, VY + 76, 420, 560);
-      }
-      colX = X0 + 450;
-      colW = VW - 450;
-    } else if (slot) {
-      fr = frame(slot, sc, VW, facts.length ? 330 : 640, "vt-portrait");
-      place(fr.el, CX - fr.w / 2, VY + 8);
-      colY = VY + 8 + fr.h + 26;
-    }
-    const n = Math.max(1, facts.length);
-    const gap = 16;
-    const avail = VB - colY;
-    const ch = Math.min(190, (avail - gap * (n - 1)) / n);
-    const startY = colY + (avail - (ch * n + gap * (n - 1))) / 2;
-    const cards = facts.map((f, k) => {
-      const c = place(h("div", "vt-fact", sc), colX, startY + k * (ch + gap), colW, ch);
-      const lb = h("div", "vt-fl", c, esc(tr(f.label)));
-      const val = h("div", "vt-fv", c, esc(f.value));
-      o.fits.push(() => {
-        K.fit(lb, { min: 42, max: 44, maxH: 54 });
-        K.fit(val, { min: 42, max: side ? 50 : 56, maxH: ch - 30 - lb.offsetHeight - 6 });
-      });
-      return c;
-    });
-    if (!facts.length && v.description) {
-      const d = place(h("div", "vt-fact vt-desc", sc), X0, Math.min(VB - 170, colY + 10), VW, 160);
-      const dv = h("div", "vt-fv", d, esc(v.description));
-      o.fits.push(() => K.fit(dv, { min: 24, max: 52, maxH: 120 }));
-      cards.push(d);
-    }
-    o.enter = (tV, tEnd) => {
-      const main = fr ? fr.el : tile;
-      if (main) {
-        anim(main, [{ opacity: 0, scale: 1.5, filter: "brightness(2.2)" }, { opacity: 1, scale: 1, filter: "brightness(1)" }], tV, 0.45, { ease: "out" });
-        if (fr) kenBurns(fr.img, tV, tEnd - tV + 1);
-        cue(tV, "boom", 0.5);
-      }
-      cards.forEach((c, k) => {
-        anim(c, [{ opacity: 0, translate: "120px 0" }, { opacity: 0.62, translate: "0 0" }], tV + 0.25 + k * 0.12, 0.4, { ease: "out" });
-        cue(tV + 0.25 + k * 0.12, "tick", 0.3);
-      });
-    };
-    facts.forEach((f, k) => {
-      o.reveal[`fact-${k}`] = (t) => {
-        const c = cards[k];
-        anim(c, [{ opacity: 0.62 }, { opacity: 1 }], t - 0.1, 0.2);
-        anim(c, [{ scale: 1 }, { scale: 1.06 }, { scale: 1 }], t - 0.1, 0.45, { ease: "out" });
-        anim(c, [{ boxShadow: `0 0 0 0px rgba(${ACC.join(",")},0)` }, { boxShadow: `0 0 0 5px rgba(${ACC.join(",")},1)` }], t - 0.1, 0.25);
-        cue(t, "pop", 0.5);
-      };
-    });
-    return o;
-  };
-
-  BUILD.people = (s, sc) => {
-    const v = s.visual || {};
-    const ppl = (v.people || []).slice(0, 6);
-    const o = { backdrop: pick(...ppl.map((p) => p.slot), "topic"), reveal: {}, fits: [], bursts: [] };
-    const CW = 430;
-    const CH = 574;
-    const cy = 680;
-    const cards = ppl.map((p) => {
-      const c = place(h("div", "vt-pcard", sc), CX - CW / 2, cy - CH / 2, CW, CH);
-      const im = p.slot && IMG[p.slot] ? image(p.slot, c, "vt-pimg", { credit: false }) : null;
-      if (!im) initialsTile(c, p.name, "vt-pini");
-      const capEl = h("div", "vt-pcap", c);
-      const nm = h("b", "", capEl, esc(p.name));
-      const rl = h("span", "", capEl, esc(p.role || ""));
-      o.fits.push(() => {
-        K.fit(nm, { min: 42, max: 52, maxH: 110 });
-        K.fit(rl, { min: 42, max: 44, maxH: 54 });
-      });
-      return { c, im, capEl };
-    });
-    const posOf = (d) => {
-      const a = Math.abs(d);
-      if (a === 0) return { translate: "0px 0px", scale: 1, rotate: "0deg", opacity: 1, filter: "brightness(1)" };
-      if (a === 1) return { translate: `${d * 285}px 40px`, scale: 0.72, rotate: `${d * 7}deg`, opacity: 1, filter: "brightness(0.5)" };
-      return { translate: `${Math.sign(d) * 420}px 70px`, scale: 0.5, rotate: `${d * 6}deg`, opacity: 0, filter: "brightness(0.4)" };
-    };
-    const focus = (f, t, dur = 0.5) => {
-      cards.forEach((cd, j) => {
-        const d = j - f;
-        anim(cd.c, [posOf(d)], t, dur, { ease: "out", fill: "forwards" });
-        set(cd.c, { zIndex: 20 - Math.abs(d) }, t + (Math.abs(d) === 0 ? 0 : 0.12));
-        anim(cd.capEl, [{ opacity: d === 0 ? 1 : 0 }], t + (d === 0 ? 0.2 : 0), 0.2, { fill: "forwards" });
-      });
-    };
-    let cuedAny = false;
-    o.enter = (tV, tEnd, cued) => {
-      cuedAny = ppl.some((p, k) => cued.has(`person-${k}`));
-      cards.forEach((cd, j) => {
-        set(cd.c, { translate: `${(j - 0) * 120}px 1300px`, scale: 0.6, rotate: `${(j % 2 ? 1 : -1) * 20}deg`, opacity: 1, filter: "brightness(1)" }, 0);
-        set(cd.capEl, { opacity: 0 }, 0);
-      });
-      focus(0, tV, 0.6);
-      cue(tV, "whoosh", 0.8);
-      cards.forEach((cd) => cd.im && kenBurns(cd.im, tV, tEnd - tV + 1));
-      if (!cuedAny && cards.length > 1) {
-        const step = Math.max(1.1, (tEnd - 1 - tV) / cards.length);
-        for (let k = 1; k < cards.length && tV + k * step < tEnd - 0.8; k++) {
-          focus(k, tV + k * step);
-          cue(tV + k * step, "whoosh", 0.4);
-        }
-      }
-    };
-    ppl.forEach((p, k) => {
-      o.reveal[`person-${k}`] = (t) => {
-        focus(k, t - 0.15);
-        cue(t - 0.1, "whoosh", 0.5);
-        anim(cards[k].c, [{ outlineColor: "rgba(255,255,255,0)" }, { outlineColor: "rgba(255,255,255,1)" }], t, 0.2);
-        o.bursts.push([t + 0.15, cards[k].c]);
-        react(t + 0.1, k === 0 ? "love" : "yay");
-      };
-    });
-    return o;
-  };
-
-  BUILD.numbers = (s, sc) => {
-    const v = s.visual || {};
-    const stats = (v.stats || []).slice(0, 4);
-    const o = { backdrop: pick("gallery-1", "gallery-2", "topic", "story"), reveal: {}, fits: [], bursts: [] };
-    const n = stats.length;
-    const G = 30;
-    const rects = [];
-    const top = VY + 14;
-    const HH = VB - top - 10;
-    if (n === 1) rects.push([X0, top + 120, VW, 440]);
-    else if (n === 2) [0, 1].forEach((k) => rects.push([X0, top + k * ((HH - G) / 2 + G), VW, (HH - G) / 2]));
-    else if (n === 3) {
-      const h1 = HH * 0.46;
-      rects.push([X0, top, VW, h1]);
-      const w2 = (VW - G) / 2;
-      [0, 1].forEach((k) => rects.push([X0 + k * (w2 + G), top + h1 + G, w2, HH - h1 - G]));
-    } else {
-      const w2 = (VW - G) / 2;
-      const h2 = (HH - G) / 2;
-      for (let k = 0; k < 4; k++) rects.push([X0 + (k % 2) * (w2 + G), top + Math.floor(k / 2) * (h2 + G), w2, h2]);
-    }
-    const tiles = stats.map((st, k) => {
-      const [x, y, w, hh] = rects[k];
-      const c = place(h("div", `vt-num ${st.tone || "flat"}`, sc), x, y, w, hh);
-      const big = h("div", "vt-nbig", c, esc(st.big));
-      const small = h("div", "vt-nsmall", c, esc(tr(st.small || "")));
-      o.fits.push(() => {
-        K.fit(big, { min: 44, max: Math.min(190, hh * 0.5), maxH: hh * 0.56, maxW: w - 56 });
-        K.fit(small, { min: 42, max: 48, maxH: Math.max(56, hh * 0.3), maxW: w - 56 });
-      });
-      return { c, big, st, rot: `${k % 2 ? 1.6 : -1.6}deg` };
-    });
-    const revealed = new Set();
-    const slam = (k, t) => {
-      if (revealed.has(k)) return;
-      revealed.add(k);
-      const tl = tiles[k];
-      set(tl.c, { visibility: "visible" }, t - 0.06);
-      anim(tl.c, [{ opacity: 0, scale: 1.9, rotate: "-12deg" }, { opacity: 1, scale: 1, rotate: tl.rot }], t - 0.06, 0.3, { ease: "out" });
-      if (/\d/.test(tl.st.big)) counter(tl.big, tl.st.big, [[t, 0.9]]);
-      cue(t, "boom", 0.55);
-      shake(t + 0.1, 9, 0.3);
-      o.bursts.push([t + 0.12, tl.c, tl.st.tone]);
-      react(t + 0.05, tl.st.tone === "down" ? "oops" : k === 0 ? "money" : "fire");
-    };
-    o.enter = (tV, tEnd, cued) => {
-      tiles.forEach((tl) => set(tl.c, { visibility: "hidden" }, 0));
-      const un = stats.map((_, k) => k).filter((k) => !cued.has(`stat-${k}`));
-      un.forEach((k, j) => slam(k, tV + 0.15 + j * 0.55));
-    };
-    stats.forEach((_, k) => (o.reveal[`stat-${k}`] = (t) => slam(k, t)));
-    return o;
-  };
+    return out.filter((c) => c.quiet || c.big || c.small);
+  }
 
   BUILD.market = (s, sc) => {
     const v = s.visual || {};
@@ -768,232 +612,10 @@
     return o;
   };
 
-  BUILD.gallery = (s, sc) => {
-    const v = s.visual || {};
-    let items = (v.items || []).filter((it) => it.slot && IMG[it.slot]).slice(0, 6);
-    const extra = (B.gallery || []).filter((g) => IMG[g] && !items.some((it) => it.slot === g)).slice(0, Math.max(0, 4 - items.length));
-    items = items.concat(extra.map((g) => ({ slot: g, title: "", extra: true })));
-    const o = { backdrop: items[0] ? items[0].slot : pick("topic"), reveal: {}, fits: [], bursts: [] };
-    const r = rand(K.hash(s.id + "pile"));
-    const pics = items.map((it, k) => {
-      const fr = frame(it.slot, sc, 800, 560, "vt-polaroid", { credit: true });
-      const rot = (r() - 0.5) * 12;
-      place(fr.el, CX - fr.w / 2 + (r() - 0.5) * 50, 640 - fr.h / 2 + (r() - 0.5) * 30);
-      const lb = it.title ? place(h("div", "vt-glabel", sc), X0, 944, VW, 120) : null;
-      if (lb) {
-        const t2 = h("div", "vt-gt", lb, esc(it.title));
-        const m = h("div", "vt-gm", lb, esc([it.source, it.ago].filter(Boolean).join(" · ")));
-        void m;
-        K.clampLines(t2, 2);
-      }
-      return { fr, lb, k, rot };
-    });
-    items.forEach((it, k) => {
-      if (!it.extra) o.reveal[`pic-${k}`] = () => {};
-    });
-    o.enter = (tV, tEnd, cued) => {
-      const n = pics.length;
-      if (!n) return;
-      const hit = {};
-      items.forEach((it, k) => !it.extra && cued.has(`pic-${k}`) && (hit[k] = cued.get(`pic-${k}`)));
-      const step = clamp((tEnd - 0.9 - tV) / n, 0.7, 2.2);
-      const times = pics.map((p, k) => (hit[k] != null ? hit[k] - 0.15 : tV + k * step));
-      for (let k = 1; k < n; k++) times[k] = Math.max(times[k], times[k - 1] + 0.6);
-      pics.forEach((p, k) => {
-        const t = times[k];
-        const side = k % 2 ? 1 : -1;
-        set(p.fr.el, { visibility: "hidden" }, 0);
-        if (p.lb) set(p.lb, { visibility: "hidden" }, 0);
-        if (t > tEnd - 0.4) return;
-        set(p.fr.el, { visibility: "visible", zIndex: 10 + k }, t);
-        anim(p.fr.el, [{ opacity: 0, translate: `${side * 760}px ${-120 + k * 20}px`, rotate: `${side * 28}deg`, scale: 1.15 }, { opacity: 1, translate: "0px 0px", rotate: p.rot.toFixed(1) + "deg", scale: 1 }], t, 0.42, { ease: "out" });
-        kenBurns(p.fr.img, t, tEnd - t + 1);
-        cue(t, k % 2 ? "whoosh" : "pop", 0.6);
-        shake(t + 0.36, 6, 0.25);
-        const nt = times[k + 1];
-        if (nt != null && nt < tEnd - 0.4) {
-          anim(p.fr.el, [{ filter: "brightness(1)" }, { filter: "brightness(0.42)" }], nt, 0.3, { fill: "forwards" });
-          if (k + 3 < n) set(p.fr.el, { visibility: "hidden" }, times[k + 3] + 0.5);
-        }
-        if (p.lb) {
-          set(p.lb, { visibility: "visible" }, t + 0.1);
-          anim(p.lb, [{ opacity: 0, translate: "0 30px" }, { opacity: 1, translate: "0 0" }], t + 0.1, 0.3);
-          if (nt != null && nt < tEnd - 0.4) set(p.lb, { visibility: "hidden" }, nt + 0.05);
-        }
-        if (k === 0) react(t + 0.2, "yay");
-      });
-    };
-    return o;
-  };
-
-  BUILD.drivers = (s, sc) => {
-    const v = s.visual || {};
-    const drv = (v.drivers || []).slice(0, 3);
-    const o = { backdrop: pick("driver-0", "driver-1", "topic", "story"), reveal: {}, fits: [], bursts: [] };
-    const cards = drv.map((dv, k) => {
-      const slot = K.anySlot(`driver-${k}`, k + 1); // always a picture (falls back to another of this run)
-      const ih = slot ? clamp(VW / K.imageAR(slot), 280, 390) : 0;
-      const bodyH = 310;
-      const chh = ih + bodyH;
-      const c = place(h("div", "vt-drv", sc), X0, VY + 6 + (712 - chh) / 2, VW, chh);
-      const im = slot ? image(slot, place(h("div", "vt-dimg", c), 0, 0, VW, ih), "vt-dimgi") : null;
-      const body = place(h("div", "vt-dbody", c), 0, ih, VW, bodyH);
-      const top = h("div", "vt-dtop", body);
-      h("span", "vt-dcat", top, esc(dv.category || ""));
-      const tone = dv.tone === "pressure" ? ["down", "down", "Pressure"] : dv.tone === "support" ? ["up", "up", "Support"] : ["flat", "flat", "Unclear"];
-      h("span", `vt-dtone ${tone[0]}`, top, `${icon(tone[1])}${esc(tr(tone[2]))}`);
-      const tt = h("div", "vt-dtitle", body, esc(dv.title || ""));
-      h("div", "vt-dmeta", body, esc([dv.source, dv.ago].filter(Boolean).join(" · ")));
-      o.fits.push(() => K.fit(tt, { min: 26, max: 46, maxH: 140, maxW: VW - 64 }));
-      return { c, im };
-    });
-    drv.forEach((_, k) => (o.reveal[`driver-${k}`] = () => {}));
-    o.reveal.meter = () => {};
-    o.enter = (tV, tEnd, cued) => {
-      const hit = {};
-      drv.forEach((_, k) => cued.has(`driver-${k}`) && (hit[k] = cued.get(`driver-${k}`)));
-      const n = cards.length;
-      const step = clamp((tEnd - 0.8 - tV) / Math.max(1, n), 1.0, 3);
-      const times = cards.map((c, k) => (hit[k] != null ? Math.max(tV, hit[k] - 0.2) : tV + k * step));
-      times[0] = tV;
-      for (let k = 1; k < n; k++) times[k] = Math.max(times[k], times[k - 1] + 0.9);
-      cards.forEach((cd, k) => {
-        const t = times[k];
-        set(cd.c, { visibility: "hidden" }, 0);
-        if (t > tEnd - 0.4) return;
-        set(cd.c, { visibility: "visible", zIndex: 10 + k }, t);
-        anim(cd.c, [{ opacity: 0, translate: "1100px 60px", rotate: "14deg" }, { opacity: 1, translate: "0px 0px", rotate: "0deg" }], t, 0.45, { ease: "out" });
-        cue(t, "whoosh", 0.7);
-        if (cd.im) kenBurns(cd.im, t, tEnd - t + 1);
-        const nt = times[k + 1];
-        if (nt != null && nt < tEnd - 0.4) {
-          anim(cd.c, [{ opacity: 0, translate: "-1100px 40px", rotate: "-14deg" }], nt, 0.42, { ease: "in", fill: "forwards" });
-          set(cd.c, { visibility: "hidden" }, nt + 0.45);
-        }
-        if (k === 0) react(t + 0.2, "hmm");
-      });
-    };
-    return o;
-  };
-
-  BUILD.watch = (s, sc) => {
-    const v = s.visual || {};
-    const items = (v.items || []).slice(0, 3);
-    const hasImpact = s.lines.some((l) => l.cue === "impact");
-    const o = { backdrop: pick("topic", "story", "gallery-3"), reveal: {}, fits: [], bursts: [] };
-    let imp = null;
-    let y0 = VY + 10;
-    if (hasImpact) {
-      imp = place(h("div", "vt-impact", sc), X0, VY + 6, VW, 250);
-      h("div", "vt-impic", imp, icon("bolt"));
-      const it = h("div", "vt-imptx", imp, esc(tr("Why it matters to you")));
-      o.fits.push(() => K.fit(it, { min: 40, max: 74, maxH: 190, maxW: VW - 230 }));
-      y0 = VY + 6 + 250 + 30;
-    }
-    const n = Math.max(1, items.length);
-    const gap = 22;
-    const rh = Math.min(190, (VB - y0 - gap * (n - 1)) / n);
-    const rows = items.map((it, k) => {
-      const r = place(h("div", "vt-witem", sc), X0, y0 + k * (rh + gap), VW, rh);
-      h("div", "vt-wn", r, String(k + 1));
-      const ck = h("div", "vt-wck", r, icon("check"));
-      const tt = h("div", "vt-wt", r, esc(it.title || ""));
-      const bd = h("div", "vt-wb", r, esc(it.body || ""));
-      o.fits.push(() => {
-        K.fit(tt, { min: 26, max: 44, maxH: rh * 0.42, maxW: VW - 170 });
-        K.fit(bd, { min: 42, max: 44, maxH: Math.max(54, rh - 36 - tt.offsetHeight), maxW: VW - 170 });
-      });
-      return { r, ck };
-    });
-    o.reveal.impact = (t) => {
-      if (!imp) return;
-      set(imp, { visibility: "visible" }, t - 0.1);
-      anim(imp, [{ opacity: 0, scale: 1.6, rotate: "-6deg" }, { opacity: 1, scale: 1, rotate: "-1.5deg" }], t - 0.1, 0.32, { ease: "out" });
-      cue(t, "boom", 0.6);
-      shake(t + 0.1, 10, 0.3);
-      o.bursts.push([t + 0.12, imp]);
-      react(t + 0.1, "wow", true);
-    };
-    const tick = (k, t) => {
-      anim(rows[k].ck, [{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1 }], t + 0.3, 0.35, { ease: "spring" });
-      anim(rows[k].r, [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }], t, 0.45, { ease: "out" });
-      cue(t + 0.3, "tick", 0.6);
-    };
-    items.forEach((_, k) => (o.reveal[`watch-${k}`] = (t) => tick(k, t)));
-    o.enter = (tV, tEnd, cued) => {
-      if (imp) set(imp, { visibility: "hidden" }, 0);
-      rows.forEach((rw, k) => {
-        set(rw.ck, { opacity: 0 }, 0);
-        const a = (hasImpact && cued.has("impact") ? Math.max(tV, firstCueAfter(s, "impact") + 0.9) : tV) + k * 0.14;
-        anim(rw.r, [{ opacity: 0, translate: "0 80px" }, { opacity: 1, translate: "0 0" }], a, 0.4, { ease: "out" });
-        if (!cued.has(`watch-${k}`)) tick(k, a + 0.3 + k * 0.1);
-      });
-      if (imp && !cued.has("impact")) o.reveal.impact(tV);
-      cue(tV, "whoosh", 0.6);
-    };
-    return o;
-  };
-
-  BUILD.twist = (s, sc) => {
-    const v = s.visual || {};
-    const o = { backdrop: null, reveal: {}, fits: [], bursts: [] };
-    h("div", "vt-twbg", sc);
-    const slot = v.slot && IMG[v.slot] ? v.slot : null;
-    let fr = null;
-    let bigY = 520;
-    if (slot) {
-      fr = frame(slot, sc, 720, 360, "vt-twpic", { credit: true });
-      place(fr.el, CX - fr.w / 2, VY + 8);
-      bigY = VY + 8 + fr.h + 30;
-    }
-    const box = place(h("div", `vt-twbox ${v.tone || "flat"}`, sc), X0, bigY, VW, VB - bigY);
-    h("div", "vt-twk", box, esc(tr(v.kicker || "Plot twist")));
-    const big = h("div", "vt-twbig", box, esc(v.big || ""));
-    const small = h("div", "vt-twsmall", box, esc(v.small || ""));
-    o.fits.push(() => {
-      const bh = VB - bigY;
-      K.fit(big, { min: 50, max: slot ? 170 : 220, maxH: bh * 0.5, maxW: VW - 60 });
-      K.fit(small, { min: 42, max: 48, maxH: Math.max(110, bh * 0.28), maxW: VW - 40 });
-    });
-    let done = false;
-    o.reveal.twist = (t) => {
-      if (done) return;
-      done = true;
-      flashAt(t - 0.04, 0.95, 0.5);
-      shake(t + 0.02, 26, 0.6);
-      if (fr) {
-        anim(fr.el, [{ opacity: 0, scale: 1.7, rotate: "8deg" }, { opacity: 1, scale: 1, rotate: "-2.5deg" }], t - 0.04, 0.35, { ease: "out" });
-        kenBurns(fr.img, t, 10);
-      }
-      anim(box, [{ opacity: 0, scale: 2.4 }, { opacity: 1, scale: 1 }], t, 0.3, { ease: "out" });
-      if (/\d/.test(v.big || "")) counter(big, v.big, [[t + 0.05, 0.9]]);
-      cue(t - 0.03, "boom", 1);
-      o.bursts.push([t + 0.12, box, v.tone], [t + 0.35, fr ? fr.el : box, "flat"]);
-      react(t + 0.05, "wow", true);
-      anim(redGlow, [{ opacity: 0 }, { opacity: 1 }], t, 0.4);
-      // a cued reveal is created after enter(): re-add the fade-out so it stays the later (winning) animation
-      if (glowOff != null) anim(redGlow, [{ opacity: 1 }, { opacity: 0 }], glowOff, 0.5, { fill: "forwards" });
-    };
-    let glowOff = null;
-    o.enter = (tV, tEnd, cued) => {
-      if (fr) set(fr.el, { opacity: 0 }, 0);
-      set(box, { opacity: 0 }, 0);
-      if (!cued.has("twist")) o.reveal.twist(tV + 0.5);
-      glowOff = tEnd - 0.2;
-      anim(redGlow, [{ opacity: 1 }, { opacity: 0 }], glowOff, 0.5, { fill: "forwards" });
-    };
-    return o;
-  };
-
-  BUILD.coverage = BUILD.story;
-  const firstCueAfter = (s, key) => {
-    const l = s.lines.find((x) => x.cue === key);
-    return l ? LINES[l.id].start : 0;
-  };
-
+  const TC = { x: Z.text.x, y: Z.text.y + 10, w: Z.text.w, h: Z.text.h - 16 }; // the text panel's box
   const beats = B.sections.map((s, i) => {
     const sc = scene("vt-beat vt-" + s.kind);
-    const bt = (BUILD[s.kind] || BUILD.story)(s, sc);
+    const bt = BUILD[s.kind] ? BUILD[s.kind](s, sc) : { backdrop: null, reveal: {}, fits: [], bursts: [], enter() {}, cards: cardsOf(s) };
     bt.s = s;
     bt.i = i;
     bt.sc = sc;
@@ -1001,11 +623,11 @@
     const secPic = s.lines.map((l) => picsOf(l.id)[0]).find(Boolean);
     bt.bd = secPic || bt.backdrop ? backdrop(secPic || bt.backdrop) : null;
     bt.chip = chip(s.label || s.kind, K.KIND_ICON[s.kind] || "news", `${i + 1}/${B.sections.length}`);
-    // title card: the spoken kicker slams in on a full-screen wipe
-    const tc = h("div", `vt-tc vt-tc${i % 4}` + (s.kind === "twist" ? " vt-tc-twist" : ""), tcLayer);
+    // title card: the spoken kicker slams in on a wipe over the text panel (the picture above stays on screen)
+    const tc = place(h("div", `vt-tc vt-tc${i % 4}` + (s.kind === "twist" ? " vt-tc-twist" : ""), tcLayer), TC.x, TC.y, TC.w, TC.h);
     h("div", "vt-tc-stripes see-through", tc);
     tc.insertAdjacentHTML("beforeend", `<svg class="vt-tc-num" viewBox="0 0 1080 700"><text x="540" y="560" text-anchor="middle">${String(i + 1).padStart(2, "0")}</text></svg>`);
-    const tt = place(h("div", "vt-tt", tc), X0, 380, VW, 560);
+    const tt = place(h("div", "vt-tt", tc), X0 - TC.x, 12, VW, TC.h - 24);
     const ttIn = h("div", "vt-tt-in", tt);
     const ttHl = h("div", "vt-tt-hl see-through", ttIn);
     const tl = LINES[s.title.id];
@@ -1019,7 +641,14 @@
 
   /* ---------- outro: the shared CTA in this look ---------- */
   const ouSc = scene("vt-out");
-  const endHead = h("div", "vt-endhead", ouSc, `<i>${icon("bellring")}</i><span>${esc(tr("New brief every weekday"))}</span>`);
+  /* every Short sends viewers on to the long video (owner rule 2026-12-21): a "watch the full video" card over the
+     CTA buttons, its arrow pointing down-left at the related-video link YouTube shows under the Short */
+  const endHead = h("div", "vt-endhead vt-fullvid", ouSc);
+  const fvArrow = h("i", "vt-fv-arrow see-through qa-skip", endHead, `<svg viewBox="0 0 64 64"><path d="M50 14 18 46M18 22v24h24" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+  const fvTx = h("div", "vt-fv-tx", endHead);
+  const fvTitle = h("div", "vt-fv-t", fvTx, esc(tr("Watch the full video")));
+  const fvSub = h("div", "vt-fv-s", fvTx, esc(tr("Full video on the channel")));
+  h("i", "vt-fv-play see-through qa-skip", endHead, icon("play"));
   const CTA_X = X0;
   const cta = K.cta(ouSc, { x: CTA_X, y: 470, w: VW });
   const outChip = chip(B.channel, "play");
@@ -1049,34 +678,129 @@
     })
   );
 
+  /* beat cards: when each shows (its cue line, else the beat's cards in turn), never over a punch / up-next stamp */
+  const beatTimes = (s) => {
+    const tl = LINES[s.title.id];
+    return { tl, tOut: tl.end + 0.12, tV: s.kind === "twist" ? tl.end + 0.25 : tl.end + 0.14 };
+  };
+  const stampWin = stamps.map((p) => [p.L.start - 0.1, p.tEnd != null ? p.tEnd : beats[p.i].blk.end + 0.2]);
+  const cards = [];
+  const picHints = []; // { t, slot }: a card's own picture, wanted on screen while it shows
+  beats.forEach((bt) => {
+    if (!bt.cards || !bt.cards.length) return;
+    const { s, blk } = bt;
+    const { tV } = beatTimes(s);
+    const end = blk.end - 0.12;
+    const cuedAt = new Map();
+    s.lines.forEach((l) => l.cue && !cuedAt.has(l.cue) && cuedAt.set(l.cue, Math.max(tV + 0.05, LINES[l.id].start - 0.1)));
+    const step = Math.max(2.4, (end - tV) / bt.cards.length);
+    const list = bt.cards.map((c, k) => ({ ...c, bt, t0: cuedAt.has(c.key) ? cuedAt.get(c.key) : tV + 0.05 + k * step }));
+    list.sort((a, b) => a.t0 - b.t0);
+    for (let k = 1; k < list.length; k++) list[k].t0 = Math.max(list[k].t0, list[k - 1].t0 + 1.6);
+    list.forEach((c) => c.slot && IMG[c.slot] && c.t0 < end && picHints.push({ t: c.t0, slot: c.slot }));
+    const shown = list.filter((c) => !c.quiet && c.t0 < end - 1.0);
+    shown.forEach((c, k) => {
+      c.t1 = Math.min(shown[k + 1] ? shown[k + 1].t0 - 0.06 : end, end, c.t0 + 7);
+      stampWin.forEach(([a, b]) => {
+        if (a < c.t1 && b > c.t0) {
+          if (a > c.t0) c.t1 = Math.min(c.t1, a - 0.06);
+          else c.t0 = b + 0.05;
+        }
+      });
+      if (c.t1 - c.t0 < 1.0) return;
+      c.el = h("div", "vt-stk vt-card " + (c.tone || "flat"), stampLayer);
+      c.kEl = c.kicker ? h("div", "vt-card-k", c.el, esc(c.kicker)) : null;
+      c.bigEl = c.big ? h("div", "vt-stk-big", c.el, esc(c.big)) : null;
+      c.smEl = c.small ? h("div", "vt-stk-small", c.el, esc(c.small)) : null;
+      cards.push(c);
+    });
+  });
+
   /* ================= measure ================= */
   await K.ready();
   K.setRoot(stage);
 
   K.fit(headIn, { min: 54, max: 96, maxH: CAP.h - 10, maxW: VW - 140 });
+  // the sticker's small line: one line if it fits at the font floor, else two lines with a smaller number, and the
+  // sticker (and the caption under it) grow to hold them
+  let stkBottom = TZ.y + 182;
   if (stk) {
-    K.fit(stkBig, { min: 60, max: 104, maxH: 104, maxW: 600 });
-    K.fit(stkSmall, { min: 42, max: 44, maxH: 52, maxW: 600 });
+    const SW = 660;
+    K.fit(stkSmall, { min: 42, max: 44, maxH: 52, maxW: SW });
+    const two = stkSmall.scrollWidth > SW + 1;
+    if (two) {
+      stkSmall.style.whiteSpace = "normal";
+      stkSmall.style.lineHeight = "1.05";
+      K.fit(stkSmall, { min: 42, max: 44, maxH: 96, maxW: SW });
+    }
+    K.fit(stkBig, { min: 60, max: two ? 84 : 104, maxH: two ? 84 : 104, maxW: SW });
+    const hh = Math.max(168, stkBig.offsetHeight + 10 + stkSmall.offsetHeight + 26);
+    stk.style.height = Math.round(hh) + "px";
+    stkBottom = TZ.y + 14 + hh;
   }
   beats.forEach((bt) => {
     bt.fits.forEach((f) => f());
-    K.fit(bt.ttIn, { min: 64, max: 130, maxH: 560 - 80, maxW: VW - 80 });
+    K.fit(bt.ttIn, { min: 56, max: 120, maxH: TC.h - 24 - 80, maxW: VW - 80 });
     K.fit(bt.chip.lb, { min: 42, max: 44, maxH: 56, maxW: CHIP_LB_W });
   });
-  K.fit(hookChip.lb, { min: 42, max: 44, maxH: 56, maxW: FPV ? CHIP_LB_W + 50 : 640 });
-  K.fit(outChip.lb, { min: 42, max: 44, maxH: 56, maxW: FPV ? CHIP_LB_W + 50 : 640 });
-  if (fpb) [fpb.A, fpb.B].forEach((tm) => K.fit(tm.n, { min: 42, max: 44, maxH: 56, maxW: 178 }));
+  K.fit(hookChip.lb, { min: 42, max: 44, maxH: 56, maxW: 640 });
+  K.fit(outChip.lb, { min: 42, max: 44, maxH: 56, maxW: 640 });
+  if (fpb) layoutScoreboard();
   // the hook's second line shares the panel with the number sticker: it takes the panel's lower half
-  const stkCap = (c) => stk && L2 && c.line === L2;
+  // beat cards: kicker / number or name / small line, each line at the font floor or above; long names and facts
+  // wrap to two lines at a smaller size; the card grows to hold them
+  const SW = 660;
+  const fitLine = (el, max, maxH2) => {
+    el.style.whiteSpace = "nowrap";
+    K.fit(el, { min: 42, max, maxH: max * 1.25, maxW: SW });
+    if (el.scrollWidth <= SW + 1) return;
+    el.style.whiteSpace = "normal";
+    el.style.lineHeight = "1.12";
+    K.fit(el, { min: 42, max: Math.min(max, 64), maxH: maxH2, maxW: SW });
+  };
+  cards.forEach((c) => {
+    place(c.el, CX - 360, TZ.y + 14, 720, null);
+    if (c.kEl) fitLine(c.kEl, 44, 100);
+    if (c.smEl) fitLine(c.smEl, 44, 100);
+    if (c.bigEl) fitLine(c.bigEl, c.kEl || (c.smEl && c.smEl.offsetHeight > 60) ? 84 : 104, c.kEl && c.smEl ? 116 : 150);
+    const innerH = () => [c.kEl, c.bigEl, c.smEl].filter((e) => e && e.style.display !== "none").reduce((a, e) => a + e.offsetHeight + 8, 0) + 30;
+    // the caption under the card keeps at least ~120 px: a tall card drops its kicker, then takes a smaller number
+    if (innerH() > 212 && c.kEl) {
+      c.kEl.style.display = "none";
+      if (c.bigEl) fitLine(c.bigEl, c.smEl && c.smEl.offsetHeight > 60 ? 84 : 104, 116);
+    }
+    if (innerH() > 212 && c.bigEl) fitLine(c.bigEl, 64, 80);
+    const hh = Math.max(150, innerH());
+    c.el.style.height = Math.round(hh) + "px";
+    c.bottom = TZ.y + 14 + hh;
+  });
+  // a caption chunk spoken while the hook sticker or a beat card is up takes the panel's lower part, smaller
+  const stkWin = stk && L2 ? [L2.start - 0.12, L3 ? L3.start - 0.2 : HK.end - 0.3, stkBottom] : null;
+  const lowTop = (c) => {
+    const a = c.tIn;
+    const b = c.toks[c.toks.length - 1].e + 0.7;
+    let y = 0;
+    if (stkWin && (c.line === L2 || (stkWin[0] < b && stkWin[1] > a))) y = stkWin[2];
+    cards.forEach((k) => k.t0 < b && k.t1 > a && (y = Math.max(y, k.bottom)));
+    return y;
+  };
   caps.forEach((c) => {
-    if (stkCap(c)) place(c.box, X0, TZ.y + 190, VW, TZ.h - 200);
-    K.fit(c.inn, { min: 46, max: stkCap(c) ? 64 : 80, maxH: stkCap(c) ? TZ.h - 204 : CAP.h, maxW: VW - 40 }); // room for the highlight padding inside the column
+    const y = lowTop(c);
+    if (y) place(c.box, X0, y + 8, VW, TZ.y + TZ.h - 10 - (y + 8));
+    K.fit(c.inn, { min: 46, max: y ? 64 : 80, maxH: y ? TZ.y + TZ.h - 14 - (y + 8) : CAP.h, maxW: VW - 40 }); // room for the highlight padding inside the column
   });
   stamps.forEach((p) => K.fit(p.tx, { min: 46, max: p.cue === "next" ? 76 : 96, maxH: p.cue === "next" ? CAP.h - 120 : CAP.h - 70, maxW: VW - 100 }));
-  // outro layout: header + CTA stack centred in the visual zone
+  // outro layout: header + CTA stack at the bottom of the picture zone, the outro's pictures above it (the header
+  // gives way when the pictures would get too small)
+  K.fit(fvTitle, { min: 42, max: 54, maxH: 64, maxW: VW - 2 * 96 });
+  K.fit(fvSub, { min: 42, max: 42, maxH: 56, maxW: VW - 2 * 96 });
+  if (fvSub.scrollWidth > VW - 2 * 96 + 1) fvSub.style.display = "none";
+  // the full-video card always stays; a crowded outro takes slimmer buttons first
+  if (VB - VY - (endHead.offsetHeight + 34 + cta.el.offsetHeight) - 24 < 300) cta.el.classList.add("slim");
   const ehH = endHead.offsetHeight;
   const ctaH = cta.el.offsetHeight;
-  const blockTop = VY + Math.max(0, (VB - VY - (ehH + 34 + ctaH)) / 2);
+  const blockTop = VB - (ehH + 34 + ctaH);
+  const OUT_PIC = { y: VY, h: Math.max(240, blockTop - 24 - VY) };
   place(endHead, X0, null, VW);
   endHead.style.top = blockTop + "px";
   cta.el.style.top = blockTop + ehH + 34 + "px";
@@ -1209,40 +933,7 @@
   /* ---------- hook choreography ---------- */
   flashAt(0, 1, 0.55);
   cue(0.02, "boom", 1);
-  if (hero) {
-    anim(hero.el, [{ scale: 1.35, filter: "brightness(1.8) saturate(1.3)" }, { scale: 1, filter: "brightness(1) saturate(1)" }], 0, 0.5, { ease: "out" });
-    kenBurns(hero, 0, HK.end + 0.6);
-  }
   shake(0.05, 18, 0.45);
-  // every hook line brings its own picture (full-bleed like the hero; dimmed while the number sticker is up)
-  {
-    const stkOn = stk && L2 ? [L2.start - 0.12, L3 ? L3.start - 0.2 : HK.end] : null;
-    let lastHero = heroSlot;
-    const heroShot = (slot, t0) => {
-      const im = image(slot, hk, "vt-hero vt-herox", { position: focusPos(slot) });
-      if (!im) return;
-      hk.insertBefore(im.el, heroMark);
-      set(im.el, { visibility: "hidden" }, 0);
-      set(im.el, { visibility: "visible" }, t0 - 0.02);
-      const dim = "brightness(1) saturate(1)"; // never darkened (the sticker sits on the text panel, not on the picture)
-      anim(im.el, [{ opacity: 0, scale: 1.12, filter: dim }, { opacity: 1, scale: 1, filter: dim }], t0, 0.35, { ease: "out" });
-      if (stkOn && t0 < stkOn[1] && dim !== "brightness(1) saturate(1)") anim(im.el, [{ filter: dim }, { filter: "brightness(1) saturate(1)" }], stkOn[1], 0.35, { fill: "forwards" });
-      kenBurns(im, t0, HK.end - t0 + 0.6);
-      cue(t0, "whoosh", 0.3);
-    };
-    HK.lines.forEach((L, i) => {
-      const nx = HK.lines[i + 1];
-      const a = L.start - 0.08;
-      const b = nx ? nx.start - 0.1 : HK.end;
-      const pics = picsOf(L.id).filter((p, k) => !(k === 0 && p === lastHero));
-      const n = Math.min(pics.length, Math.max(i === 0 ? 0 : 1, Math.round((b - a) / 3.2) - (i === 0 ? 1 : 0)));
-      for (let k = 0; k < n; k++) {
-        const t0 = i === 0 ? a + ((k + 1) * (b - a)) / (n + 1) : a + (k * (b - a)) / n;
-        heroShot(pics[k], t0);
-        lastHero = pics[k];
-      }
-    });
-  }
   if (L1) {
     headSpans.forEach((sp, i) => {
       const tk = L1.tokens[i];
@@ -1253,13 +944,13 @@
     });
     glide(headHl, headSpans, L1.tokens, L1.start - 0.1, L2 ? L2.start - 0.25 : HK.end, [10, 0]);
     const outT = L2 ? L2.start - 0.24 : HK.end - 0.3;
-    anim(headBox, [{ opacity: 1, scale: 1, translate: "0 0" }, { opacity: 0, scale: 0.7, translate: "0 -240px" }], outT, 0.3, { ease: "in", fill: "forwards" });
+    anim(headBox, [{ opacity: 1, scale: 1, translate: "0 0" }, { opacity: 0, scale: 0.7, translate: "0 -30px" }], outT, 0.3, { ease: "in", fill: "forwards" });
   }
   if (stk) {
     // the number lands on the text panel when the line that says it starts (the headline has left the panel)
     const t1 = L2 ? L2.start - 0.12 : 0.5;
     set(stk, { opacity: 0 }, 0);
-    anim(stk, [{ opacity: 0, scale: 2.4, rotate: "-14deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], t1, 0.3, { ease: "out" });
+    anim(stk, [{ opacity: 0, scale: 0.4, rotate: "-14deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], t1, 0.3, { ease: "out" }); // grows inside its own box: never over the picture
     cue(t1, "pop", 0.8);
     const runs = [[t1 + 0.05, 0.9]];
     if (L2) {
@@ -1269,7 +960,7 @@
       cue(t2, "boom", 1);
       react(t2 + 0.1, fact.tone === "down" ? "oops" : fact.tone === "up" ? "money" : "fire", true);
       const outT = L3 ? L3.start - 0.2 : HK.end - 0.3;
-      anim(stk, [{ opacity: 0, translate: "0 -120px", scale: 0.8, rotate: "-6deg" }], outT, 0.3, { ease: "in", fill: "forwards" });
+      anim(stk, [{ opacity: 0, translate: "0 20px", scale: 0.8, rotate: "-6deg" }], outT, 0.3, { ease: "in", fill: "forwards" });
     }
     counter(stkBig, fact.big, runs);
   }
@@ -1284,45 +975,123 @@
     anim(tape, [{ opacity: 1 }, { opacity: 0 }], HK.end - 0.15, 0.2, { fill: "forwards" });
   }
 
-  /* ---------- picture track: one shot = the picture cover-cropped (head kept) in a card shaped like it, over a
-     blurred copy filling the whole visual zone (so the beat underneath never peeks out), gentle Ken Burns ---------- */
-  const PIC_IN = [
-    [{ opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1 }],
-    [{ opacity: 0, translate: "0 60px" }, { opacity: 1, translate: "0 0" }],
-    [{ opacity: 0, translate: "90px 0" }, { opacity: 1, translate: "0 0" }],
-    [{ opacity: 0, translate: "-90px 0" }, { opacity: 1, translate: "0 0" }],
-  ];
-  let picN = 0;
-  const picShot = (slot, t0, t1) => {
-    // the picture zone: a blurred copy of the picture fills it (inside the zone only, < 50% of the frame) and the
-    // picture itself, sharp, sits in a card shaped like it; nothing is drawn over it
-    const PH = PZ.h;
-    const box = place(h("div", "vt-frame vt-picbox", picLayer), PX0, PZ.y, PW, PH);
+  /* ---------- picture track: a picture on screen the whole video, a new one every 5–7 s (owner rule). A shot shows
+     the pictures its spoken lines name (or a beat card's own picture), else the beat's other pictures in turn. The
+     picture is shown whole (contain) in a card shaped like it over its blurred copy, centred in x 140–940 (clear of
+     the right button strip); in the outro it shares the picture zone with the CTA (picture above, buttons below). */
+  const PICX = TZ.x; // 140
+  const PICW = TZ.w; // 800
+  const blockAt = (t) => blocks.find((b) => t >= b.start && t < b.end) || blocks[blocks.length - 1];
+  const poolOf = new Map();
+  const addPool = (b, ks) => {
+    if (!b) return;
+    const arr = poolOf.get(b) || [];
+    ks.forEach((k) => k && IMG[k] && !arr.includes(k) && arr.push(k));
+    poolOf.set(b, arr);
+  };
+  addPool(HK, HK.lines.flatMap((l) => picsOf(l.id)));
+  B.sections.forEach((s, i) => {
+    const v = s.visual || {};
+    addPool(secBlocks[i], [
+      ...s.lines.flatMap((l) => picsOf(l.id)),
+      ...(beats[i].cards || []).map((c) => c.slot),
+      v.slot,
+      v.image,
+      ...(v.people || []).map((p) => p.slot),
+      ...(v.items || []).map((it) => it.slot),
+    ]);
+  });
+  addPool(OU, OU.lines.flatMap((l) => picsOf(l.id)));
+  const GLOBAL = [...new Set([...(B.gallery || []), ...Object.keys(IMG)])].filter((k) => IMG[k]);
+  // what asks for a picture when: every spoken line's pictures from its start, a card's picture from its show time
+  const asks = [];
+  blocks.forEach((b) => b.lines.forEach((L) => picsOf(L.id).length && asks.push({ t: L.start, end: L.end, pics: picsOf(L.id) })));
+  picHints.forEach((x) => asks.push({ t: x.t, end: x.t + 2, pics: [x.slot] }));
+  asks.sort((a, b) => a.t - b.t);
+  // cut points: 5–7 s apart, on a line start (or a card) when one falls in that window; the outro starts a new shot
+  const BLOCK_STARTS = new Set(blocks.map((b) => b.start));
+  const CANDS = [...new Set([...blocks.map((b) => b.start), ...asks.map((x) => Math.max(0, x.t - 0.1))])].sort((a, b) => a - b);
+  const cutSpan = (t0, t1) => {
+    const out = [t0];
+    let t = t0;
+    for (;;) {
+      const rest = t1 - t;
+      if (rest <= 8.5) break;
+      let ideal = t + 6;
+      let lo = t + 5;
+      let hi = Math.min(t + 7.5, t1 - 5);
+      if (rest < 12) {
+        ideal = t + rest / 2;
+        lo = Math.max(t + 5, ideal - 1);
+        hi = Math.min(t1 - 5, ideal + 1.5);
+        if (hi < lo) break;
+      }
+      // a new beat is the best place for a new picture, then a new line
+      const score = (x) => Math.abs(x - ideal) - (BLOCK_STARTS.has(x) ? 1.2 : 0);
+      const c = CANDS.filter((x) => x >= lo && x <= hi).sort((a, b) => score(a) - score(b))[0];
+      t = c != null ? c : ideal;
+      out.push(t);
+    }
+    return out;
+  };
+  const cutsAt = [...cutSpan(0, OU.start), ...(TOTAL - OU.start > 0.5 ? cutSpan(OU.start, TOTAL) : [])];
+  const MAX_DISTINCT = 8; // news plan §7: a Short shows at most 8 different pictures
+  const usedAt = new Map(); // slot → when it was last on screen
+  const shots = [];
+  cutsAt.forEach((a, k) => {
+    const b = cutsAt[k + 1] != null ? cutsAt[k + 1] : TOTAL;
+    const prev = shots[k - 1];
+    const prev2 = shots[k - 2];
+    const ok = (p) => p && (!prev || p !== prev.slot) && !(prev2 && p === prev2.slot && a - prev2.b < 15) && (usedAt.has(p) || usedAt.size < MAX_DISTINCT);
+    const named = [];
+    if (k === 0 && heroSlot) named.push(heroSlot);
+    // the line still being spoken at the cut (for 1.5 s or more) first, then the lines that start in the shot
+    const ongoing = asks.filter((x) => x.t < a - 0.3 && x.end > a);
+    ongoing.filter((x) => x.end - a >= 1.5).forEach((x) => named.push(...x.pics));
+    asks.filter((x) => x.t >= a - 0.3 && x.t < b - 1.0).forEach((x) => named.push(...x.pics));
+    ongoing.forEach((x) => named.push(...x.pics));
+    const pool = poolOf.get(blockAt((a + b) / 2)) || [];
+    const fresh = (p) => !usedAt.has(p) || HERO_SLOTS.has(p); // the hero's pictures may come back (news plan §7: hero ≥ 40 %)
+    const lru = (arr) => [...arr].sort((p, q) => (usedAt.get(p) ?? -1) - (usedAt.get(q) ?? -1));
+    const heroFirst = (arr) => [...arr.filter((p) => HERO_SLOTS.has(p)), ...arr.filter((p) => !HERO_SLOTS.has(p))];
+    const slot = heroFirst(named).find((p) => ok(p) && fresh(p)) || heroFirst(named).find(ok) || pool.find((p) => ok(p) && fresh(p)) || lru(pool).find(ok) || GLOBAL.find((p) => ok(p) && fresh(p)) || lru(GLOBAL).find(ok) || (prev ? prev.slot : heroSlot);
+    if (!slot) return;
+    usedAt.set(slot, b);
+    shots.push({ slot, a, b, outro: a >= OU.start - 0.05 });
+  });
+  // market / trends beats keep their chart or bars in the picture zone for a moment: the picture steps aside then
+  const holdsAll = [];
+  beats.forEach((bt) => {
+    if (bt.cards) return;
+    const { tV } = beatTimes(bt.s);
+    holdsAll.push([tV - 0.3, tV + 3.2]);
+  });
+  const picShot = (shot, k) => {
+    const { slot, a: t0, b: t1 } = shot;
+    const R = shot.outro ? OUT_PIC : { y: VY, h: VB - VY };
+    const box = place(h("div", "vt-frame vt-picbox", picLayer), PICX, R.y, PICW, R.h);
     image(slot, box, "vt-picbg", { fit: "cover", credit: false });
-    const ZA = PW / PH;
-    const ar = clamp(K.imageAR(slot), 0.75, 1.8);
-    let w = PW;
+    // contain: the whole picture in a card shaped like it, a little inside the box so the slow push-in never crops it
+    const ar = K.imageAR(slot);
+    let w = PICW * 0.97;
     let hh = w / ar;
-    if (hh > PH) ((hh = PH), (w = hh * ar));
-    if (Math.abs(Math.log(ar / ZA)) < 0.2) ((w = PW), (hh = PH));
-    const card = place(h("div", "vt-piccard", box), (PW - w) / 2, (PH - hh) / 2, w, hh);
-    const im = image(slot, card, "vt-fimg", { fit: "cover", position: focusPos(slot), credit: false });
+    if (hh > R.h * 0.97) ((hh = R.h * 0.97), (w = hh * ar));
+    const card = place(h("div", "vt-piccard", box), (PICW - w) / 2, (R.h - hh) / 2, w, hh);
+    image(slot, card, "vt-fimg", { fit: "cover", credit: false });
     set(box, { visibility: "hidden" }, 0);
-    set(box, { visibility: "visible" }, t0 - 0.02);
-    anim(box, PIC_IN[picN++ % PIC_IN.length], t0, 0.32, { ease: "out" });
-    if (im) kenBurns(im, t0, t1 - t0 + 0.6, { from: 1.12, to: 1.04, dx: 1, dy: 0.6 });
-    anim(box, [{ opacity: 1 }, { opacity: 0 }], t1, 0.22, { fill: "forwards" });
-    set(box, { visibility: "hidden" }, t1 + 0.24);
-    if (picN > 1) cue(t0, "whoosh", 0.25);
+    set(box, { visibility: "visible" }, k === 0 ? 0 : t0);
+    if (k === 0) anim(box, [{ scale: 1.25, filter: "brightness(1.8) saturate(1.3)" }, { scale: 1, filter: "brightness(1) saturate(1)" }], 0, 0.5, { ease: "out" });
+    else anim(box, [{ scale: 1.05, filter: "brightness(1.35)" }, { scale: 1, filter: "brightness(1)" }], t0, 0.3, { ease: "out" });
+    anim(card, [{ scale: 1 }, { scale: 1.028 }], t0, Math.max(0.5, t1 - t0), { ease: "linear" });
+    set(box, { visibility: "hidden" }, t1);
+    holdsAll.forEach(([h0, h1]) => {
+      if (h0 >= t1 || h1 <= t0) return;
+      set(box, { visibility: "hidden" }, Math.max(t0, h0));
+      if (h1 < t1) set(box, { visibility: "visible" }, h1);
+    });
+    if (k > 0) cue(t0, "whoosh", 0.25);
   };
-  /** the line's pictures over [a, b), a new one every ~3 s (never shorter than ~1.6 s each) */
-  const picRun = (pics, a, b) => {
-    if (!pics.length || b - a < 1.4) return 0;
-    const n = Math.min(pics.length, Math.max(1, Math.round((b - a) / 3)), Math.max(1, Math.floor((b - a) / 1.6)));
-    const per = (b - a) / n;
-    for (let k = 0; k < n; k++) picShot(pics[k], a + k * per, k === n - 1 ? b : a + (k + 1) * per + 0.12);
-    return n;
-  };
+  shots.forEach(picShot);
 
   /* ---------- beats ---------- */
   const burstAt = (t, el, tone) => {
@@ -1333,7 +1102,7 @@
     K.burst(stage, x, y, t, { n: 26, dist: 300, size: 16, colors, sound: false });
   };
   const wipes = [
-    { in: [{ clipPath: `circle(0px at ${POD.x}px ${POD.y}px)` }, { clipPath: `circle(2300px at ${POD.x}px ${POD.y}px)` }], out: [{ clipPath: "inset(0px 0px 0% 0px)" }, { clipPath: "inset(0px 0px 100% 0px)" }] },
+    { in: [{ clipPath: `circle(0px at ${POD.x - TC.x}px ${POD.y - TC.y}px)` }, { clipPath: `circle(1100px at ${POD.x - TC.x}px ${POD.y - TC.y}px)` }], out: [{ clipPath: "inset(0px 0px 0% 0px)" }, { clipPath: "inset(0px 0px 100% 0px)" }] },
     { in: [{ clipPath: "polygon(-60% 0%, -60% 0%, -100% 100%, -100% 100%)" }, { clipPath: "polygon(-60% 0%, 160% 0%, 120% 100%, -100% 100%)" }], out: [{ clipPath: "polygon(-60% 0%, 160% 0%, 120% 100%, -100% 100%)" }, { clipPath: "polygon(160% 0%, 160% 0%, 120% 100%, 120% 100%)" }] },
     { in: [{ clipPath: "inset(0px 50% 0px 50%)" }, { clipPath: "inset(0px 0% 0px 0%)" }], out: [{ clipPath: "inset(0% 0px 0% 0px)" }, { clipPath: "inset(50% 0px 50% 0px)" }] },
     { in: [{ clipPath: "inset(100% 0px 0px 0px)" }, { clipPath: "inset(0% 0px 0px 0px)" }], out: [{ clipPath: "inset(0px 0% 0px 0px)" }, { clipPath: "inset(0px 100% 0px 0px)" }] },
@@ -1405,23 +1174,24 @@
       last = l.cue;
     });
     bt.bursts.forEach((b) => burstAt(b[0], b[1], b[2]));
-    // picture track: every spoken line shows its pictures, except while the beat's own visual lands (entrance and
-    // cued reveals keep ~1.9 s on screen), on punch / up-next stamp lines, and in beats that are pictures already
-    if (s.kind !== "gallery" && s.kind !== "people") {
-      const holds = [[tV - 0.3, tV + 1.9], ...[...cued.values()].map((t) => [t - 0.1, t + 1.9])];
-      s.lines.forEach((l, k) => {
-        if (l.cue === "punch" || l.cue === "next") return;
-        const L = LINES[l.id];
-        const nx = s.lines[k + 1] ? LINES[s.lines[k + 1].id] : null;
-        const b = nx ? nx.start - 0.12 : Eend - 0.1;
-        let a = L.start - 0.08;
-        for (let pass = 0; pass < 2; pass++) holds.forEach(([h0, h1]) => h0 < b && h1 > a && (a = Math.max(a, h1)));
-        // the beat's own picture (twist / profile frame) was just on screen: never show it again right after
-        const own = [(s.visual || {}).slot, (s.visual || {}).image].filter(Boolean);
-        const ps = picsOf(l.id).filter((p) => !own.includes(p));
-        picRun(ps.length ? ps : picsOf(l.id), a, b);
-      });
-    }
+  });
+
+  /* ---------- beat cards on the text panel ---------- */
+  cards.forEach((c) => {
+    set(c.el, { visibility: "hidden" }, 0);
+    set(c.el, { visibility: "visible" }, c.t0);
+    anim(c.el, [{ opacity: 0, scale: 0.4, rotate: "-10deg" }, { opacity: 1, scale: 1, rotate: "0deg" }], c.t0, 0.28, { ease: "out" });
+    if (c.count && c.bigEl && /\d/.test(c.big)) counter(c.bigEl, c.big, [[c.t0 + 0.05, 0.8]]);
+    anim(c.el, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 20px", scale: 0.85 }], c.t1 - 0.2, 0.2, { ease: "in", fill: "forwards" });
+    set(c.el, { visibility: "hidden" }, c.t1);
+    cue(c.t0, c.twist ? "boom" : "pop", c.twist ? 1 : 0.55);
+    burstAt(c.t0 + 0.12, c.el, c.tone);
+    if (c.twist) {
+      flashAt(c.t0 + 0.06, 0.6, 0.4);
+      shake(c.t0 + 0.08, 22, 0.5);
+      react(c.t0 + 0.15, "wow", true);
+      anim(redGlow, [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], c.t0, 1.6);
+    } else react(c.t0 + 0.1, c.react || "yay");
   });
 
   /* ---------- punch stamps ---------- */
@@ -1432,7 +1202,7 @@
     const t0 = L.start - 0.1;
     set(p.st, { visibility: "hidden" }, 0);
     set(p.st, { visibility: "visible" }, t0);
-    anim(p.inn, [{ opacity: 0, scale: 3.2, rotate: "-16deg" }, { opacity: 1, scale: 1, rotate: p.cue === "next" ? "-2deg" : "-5deg" }], t0, 0.22, { ease: "out" });
+    anim(p.inn, [{ opacity: 0, scale: 0.4, rotate: "-16deg" }, { opacity: 1, scale: 1, rotate: p.cue === "next" ? "-2deg" : "-5deg" }], t0, 0.22, { ease: "out" });
     set(p.st, { visibility: "hidden" }, end);
     // (the stamp sits on the text panel; the beat above stays as it is: no blur, no dimming)
     p.spans.forEach((sp, k) => {
@@ -1460,8 +1230,8 @@
   cue(o0, "whoosh", 1);
   flashAt(o0, 0.5, 0.35);
   anim(endHead, [{ opacity: 0, translate: "0 -50px" }, { opacity: 1, translate: "0 0" }], o0 + 0.1, 0.4, { ease: "spring" });
-  const bell = K.$("i", endHead);
-  loop(bell, [{ rotate: "0deg" }, { rotate: "16deg" }, { rotate: "-12deg" }, { rotate: "0deg" }], o0 + 0.6, 1.2);
+  cue(o0 + 0.15, "pop", 0.6);
+  loop(fvArrow, [{ translate: "0 0" }, { translate: "-10px 10px" }], o0 + 0.6, 0.5, { direction: "alternate" });
   host.morph(o0 + 0.1, "heart").morph(o0 + 1.0, "owl");
   const btns = Object.entries(cta.btns)
     .map(([k, b]) => ({ k, b, t: b.t, c: btnCenter(b) }))

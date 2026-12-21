@@ -1,0 +1,13 @@
+{
+  "genre": "comparison",
+  "about": "A fan debate staged as a global awards-meets-title-fight night: black and gold stage lights with saffron, magenta and electric-blue accents, a spinning globe whose fan pins light up across countries, fighter cards for the contenders (whole photo, name, country tag, one stat), ROUND bumpers with a ring bell, a running belts board that awards each category to its winner, a plot-twist spotlight, a final verdict podium and a 'comment your country' world outro. The host stands in its own ring corner wearing a small crown.",
+  "labels": {},
+  "mascot": {
+    "acc": "crown",
+    "accColors": {
+      "Y": ["#ffc23a", "#ffd36b"],
+      "M": ["#ff2e88", "#ff5aa5"]
+    }
+  },
+  "frame": null
+}

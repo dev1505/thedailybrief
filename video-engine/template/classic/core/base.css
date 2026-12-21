@@ -71,6 +71,12 @@ svg { display: block; }
 .img-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(26px) saturate(1.15) brightness(0.78); }
 .img[data-fit="cover"] .img-in, .img.img-fill .img-in { background-size: cover; }
 .img.img-fill .img-bg { display: none; }
+/* picture plan (owner rule 2026-12-21): one whole picture at a time, stacked in its own zone */
+.ss-img, .hk-pic { position: absolute !important; inset: 0; }
+/* mascot contrast (owner rule 2026-12-21): the pod flips when it would match what is behind Pip */
+.mascot.m-pod-dark .m-halo { background: radial-gradient(circle at 50% 38%, #34302b, #151412 72%) !important; box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px rgba(21, 20, 18, 0.55), 0 14px 32px rgba(0, 0, 0, 0.35) !important; border: 0 !important; }
+.mascot.m-pod-dark .m-box { filter: brightness(1.45) saturate(1.1); }
+.mascot.m-pod-light .m-halo { background: radial-gradient(circle at 50% 38%, #ffffff, #e6eaf3 72%) !important; box-shadow: 0 0 0 4px #151412, 0 0 0 7px rgba(255, 255, 255, 0.55), 0 14px 32px rgba(0, 0, 0, 0.45) !important; border: 0 !important; }
 .credit { position: absolute; right: 10px; bottom: 8px; padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); color: rgba(255, 255, 255, 0.85); font: 500 11px var(--f-text); }
 
 /* ---------- cold open ---------- */
@@ -99,10 +105,19 @@ svg { display: block; }
 .hk-ring { position: relative; width: 0; height: 0; }
 .hk-mono { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 26px; font: 700 34px/96px var(--f-display); text-align: center; color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
 .hk-count { font: 700 240px/1 var(--hook-font); letter-spacing: -8px; margin-top: -60px; }
-.hk-countlab { font: 600 34px var(--f-text); color: rgba(255,255,255,0.8); margin-top: 210px; }
+.hk-countlab { font: 600 34px var(--f-text); color: rgba(255,255,255,0.8); margin-top: 250px; } /* 210 → 250: the label no longer touches a 240 px count */
 .hk-promise { width: 1500px; text-align: center; font: 700 110px/1.05 var(--hook-font); letter-spacing: -3px; }
 .hk-sub { position: absolute; left: 0; right: 0; bottom: 70px; height: 60px; }
 .hk-ln { position: absolute; left: 0; right: 0; text-align: center; font: 600 34px var(--f-text); color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+/* split cold open (owner rule 2026-12-21): text column left, the pictures whole in a frame on the right */
+.hk-bd { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(40px) saturate(1.1) brightness(0.42); }
+.hk-frame { position: absolute; left: 1000px; top: 150px; width: 840px; height: 740px; border-radius: 26px; overflow: hidden; background: #111; box-shadow: 0 0 0 2px rgba(255,255,255,0.18), 0 30px 80px rgba(0,0,0,0.55); }
+.hk-split .hk-center { width: 960px; }
+.hk-split .hk-head { width: 820px; }
+.hk-split .hk-promise { width: 820px; }
+.hk-split .hk-big, .hk-split .hk-count { white-space: nowrap; }
+.hk-split .hk-small, .hk-split .hk-countlab { width: 820px; text-align: center; }
+.hk-split .hk-sub { left: 40px; right: auto; width: 900px; bottom: 90px; }
 .hk-flash { position: absolute; inset: 0; background: #fff; z-index: 190; opacity: 0; pointer-events: none; }
 
 /* ---------- shared data panels (templates restyle these) ---------- */
@@ -122,9 +137,11 @@ svg { display: block; }
 .neg { color: var(--down); }
 .hero { padding: 0 !important; overflow: hidden; }
 .hero-img { height: 260px; border-radius: inherit; }
-.hero-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px 14px; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.65)); }
-.hero-cap .src { color: #fff; }
-.hero-cap .src span { color: rgba(255,255,255,0.75); }
+/* captions sit under their picture, never on it (owner rule 2026-12-21; was a gradient overlay on the photo) */
+.hero-cap { position: relative; padding: 12px 4px 2px; }
+.hero > .hero-cap { position: relative !important; inset: auto !important; background: none !important; padding: 12px 18px 14px !important; }
+.hero-cap .src { color: var(--ink); }
+.hero-cap .src span { color: var(--muted); }
 .src { display: flex; align-items: center; gap: 12px; font: 600 15px var(--f-text); color: var(--ink-2); }
 .src span { font-weight: 400; color: var(--muted); }
 .lead-title { font: 600 23px/1.3 var(--f-display); color: var(--ink); margin-top: 14px; }
@@ -216,10 +233,12 @@ svg { display: block; }
 .fact .fl { flex: none; width: 150px; font: 600 13px var(--f-text); letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
 .fact .fv { font: 600 21px/1.25 var(--f-display); color: var(--ink); }
 .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.person { position: relative; border-radius: var(--radius); overflow: hidden; background: var(--card); aspect-ratio: 3 / 4; box-shadow: var(--shadow-1); }
-.person-img { position: absolute; inset: 0; }
-.person-ini { position: absolute; inset: 0; display: grid; place-items: center; font: 700 64px var(--f-display); color: #fff; background: var(--accent); }
-.person-tx { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 14px 12px; background: linear-gradient(180deg, transparent, rgba(0,0,0,0.75)); color: #fff; }
+/* the name sits under the photo, never on it (owner rule 2026-12-21; was a gradient overlay on the photo) */
+.person { position: relative; border-radius: var(--radius); overflow: hidden; background: var(--card); box-shadow: var(--shadow-1); display: flex; flex-direction: column; }
+.person-img { position: relative !important; width: 100%; aspect-ratio: 4 / 5; flex: none; }
+.person-ini { position: relative; width: 100%; aspect-ratio: 4 / 5; display: grid; place-items: center; font: 700 64px var(--f-display); color: #fff; background: var(--accent); }
+.person-tx { position: relative; padding: 10px 14px 12px; background: var(--card); color: var(--ink); }
+.person > .person-tx { position: relative !important; inset: auto !important; padding: 10px 14px 12px !important; background: var(--card) !important; }
 .person-tx b { display: block; font: 600 19px/1.2 var(--f-display); }
 .person-tx span { display: block; font: 500 14px/1.3 var(--f-text); opacity: 0.85; margin-top: 2px; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -295,3 +314,13 @@ body.v .hk-center { width: 1080px; height: 1920px; }
 .fr-tilt-l { rotate: -2.2deg; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.3); }
 .fr-tilt-r { rotate: 2.2deg; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.3); }
 .fr-circle-ish { border-radius: 42% 58% 46% 54% / 52% 44% 56% 48%; overflow: hidden; }
+
+/* name lineup (kit.js lineup): a card per person, popping in on the word that names them */
+.lineup { pointer-events: none; }
+.lineup .lu-card { position: absolute; border-radius: 16px; background: #fff; box-shadow: 0 18px 40px rgba(0,0,0,.35); overflow: hidden; }
+.lineup .lu-pic { position: relative; overflow: hidden; }
+.lineup .lu-img { position: absolute; inset: 0; }
+.lineup .lu-name { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; font: 700 19px/1.1 var(--f-text, sans-serif); color: #15130f; white-space: nowrap; }
+.lineup .lu-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lineup .lu-num { flex: none; font: 700 14px/1 var(--f-mono, monospace); color: #fff; background: #15130f; padding: 4px 5px; border-radius: 5px; }
+.lineup .lu-glow { position: absolute; inset: 0; border-radius: 16px; box-shadow: inset 0 0 0 5px var(--accent); }

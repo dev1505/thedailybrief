@@ -18,9 +18,9 @@ import * as path from "path";
  */
 
 /** the only things the engine writes into a run folder */
-export const OWNER_OUTPUTS = ["index.md", "video", "images", "youtube", "thumbnails"];
+export const OWNER_OUTPUTS = ["index.md", "video", "images", "youtube", "thumbnails", "pages"];
 /** run-folder items the engine never copies into the work dir (its own exports) */
-const EXPORT_ONLY = new Set(["video", "youtube", "thumbnails"]);
+const EXPORT_ONLY = new Set(["video", "youtube", "thumbnails", "pages"]);
 /** files the engine itself makes in a run folder (old runs): `tidy` may move these; anything else is the owner's */
 const ENGINE_MADE = [
   /^brief(\.[\w-]+)*\.json$/,
@@ -141,6 +141,8 @@ export function usedPictures(work: string): string[] {
 
 /** thumbnail files of a long edition → thumbnails/<lang>-a|b|c.jpg */
 export function thumbName(ed: string, file: string): string | null {
+  // a Short / Reel has one 9:16 cover: thumbnails/en-short-cover.jpg
+  if (/-(short|reel)$/.test(ed)) return path.basename(file) === "thumbnail.jpg" ? `${ed}-cover.jpg` : null;
   if (!["en", "hi"].includes(ed)) return null;
   const m = path.basename(file).match(/^thumbnail(?:-([abc]))?\.jpg$/);
   return m ? `${ed}-${m[1] || "a"}.jpg` : null;
@@ -206,6 +208,18 @@ export function exportRun(work: string, owner = ownerOf(work)): string[] {
         const t = thumbName(ed, f);
         if (t) put(path.join(edDir, f), path.join(owner, "thumbnails", t), done);
       }
+  }
+  // pages → the work dir, so the preview pages (pages/en/index.html, pages/en-short/index.html) open from the run folder;
+  // a symlink, which syncTree never follows
+  const pages = path.join(owner, "pages");
+  try {
+    if (fs.lstatSync(pages, { throwIfNoEntry: false })?.isSymbolicLink() && fs.readlinkSync(pages) !== work) fs.unlinkSync(pages);
+    if (!fs.existsSync(pages)) {
+      fs.symlinkSync(work, pages, "dir");
+      done.push(pages);
+    }
+  } catch {
+    /* a file or folder of the owner's named "pages" stays as it is */
   }
   for (const rel of usedPictures(work)) put(path.join(work, rel), path.join(owner, rel), done);
   const up = path.join(work, "upload");

@@ -71,7 +71,7 @@ const KINDS = ["story", "trends", "market", "drivers", "watch", "coverage", "pro
 const GENRE_TEMPLATES: Record<string, string[]> = {
   movie: ["trailer", "fanpulse", "streamer", "comic", "cover", "premiere", "marquee", "keynote"],
   series: ["binge", "streamer", "trailer", "cover"],
-  comparison: ["faceoff", "fanpulse", "comic", "trailer", "cover"],
+  comparison: ["faceoff", "fanpulse", "comic", "trailer", "cover", "championship"],
   bollywood: ["firstday", "fanpulse", "faceoff", "trailer", "comic"],
 };
 const GENRE_ALIAS: Record<string, string> = { film: "movie", "web series": "series", show: "series", versus: "comparison", vs: "comparison", desi: "bollywood", "hindi film": "bollywood", "box office clash": "bollywood" };
@@ -391,11 +391,11 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
   b.sections = P.sections.map((s, i) => buildSection(s, accent, slotOf, which === "short", i));
   b.outro = lines("outro", P.outro, slotOf, 0);
   if (which === "long") {
-    b.intro = P.intro.length ? lines("intro", P.intro, slotOf) : [{ id: "intro-1", text: "I'm skipping everything you already know." }];
-    b.workspace = P.workspace.length ? lines("ws", P.workspace, slotOf) : [{ id: "ws-1", text: "Here's what I dug up." }];
-    b.prep = P.prep.length ? lines("prep", P.prep, slotOf) : [{ id: "prep-1", text: "Only the new stuff." }];
+    b.intro = P.intro.length ? lines("intro", P.intro, slotOf) : [{ id: "intro-1", text: `Welcome to ${b.channel || "The Daily Brief"}. I'm ${b.host || "Pip"}, and I skip everything you already know.` }];
+    b.workspace = P.workspace.length ? lines("ws", P.workspace, slotOf) : [{ id: "ws-1", text: "Let me pull up what's new, and what most people missed." }];
+    b.prep = P.prep.length ? lines("prep", P.prep, slotOf) : [{ id: "prep-1", text: "Only the new stuff, checked and sourced." }];
     b.board = P.board.length ? lines("board", P.board, slotOf) : [{ id: "board-1", text: `${b.sections.length} things. The last one is my favourite.` }];
-    b.takeaways = lines("tk", P.recap.slice(0, 3), slotOf).map((l, i) => ({ ...l, cue: l.cue || `tk-${i}` }));
+    b.takeaways = lines("tk", P.recap.slice(0, 5), slotOf).map((l, i) => ({ ...l, cue: l.cue || `tk-${i}` }));
   } else {
     b.intro = [];
     b.workspace = [];

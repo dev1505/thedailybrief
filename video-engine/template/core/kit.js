@@ -371,7 +371,7 @@
     "Writing the brief": "ब्रीफ लिख रहे हैं", sections: "हिस्से", Preparing: "तैयारी", Ready: "तैयार", Incoming: "आ रही खबरें",
     "Sources in this brief": "इस ब्रीफ के सोर्स", "Daily brief": "डेली ब्रीफ", today: "आज", Live: "लाइव", Covered: "पूरा हुआ", outlets: "आउटलेट्स",
     "Before you go": "जाने से पहले", "things to remember": "बातें याद रखें", Subscribe: "सब्सक्राइब", Subscribed: "सब्सक्राइब्ड",
-    "New brief every weekday": "हर वर्किंग डे नई ब्रीफ", "Also reporting": "और कौन रिपोर्ट कर रहा है", "Also in the news": "खबरों में और", Coverage: "कवरेज", "72h ago": "72 घंटे पहले", now: "अभी",
+    "New brief every weekday": "हर वर्किंग डे नई ब्रीफ", "Watch the full video": "पूरा वीडियो देखिए", "Full video on the channel": "पूरा वीडियो चैनल पर", "Also reporting": "और कौन रिपोर्ट कर रहा है", "Also in the news": "खबरों में और", Coverage: "कवरेज", "72h ago": "72 घंटे पहले", now: "अभी",
     "Why it matters": "क्यों ज़रूरी है", "Story type": "स्टोरी टाइप", "Mentions across {n} headlines": "{n} हेडलाइंस में ज़िक्र", "What people search": "लोग क्या सर्च कर रहे हैं",
     "Today vs the market": "आज बनाम मार्केट", "52-week range": "52 हफ्तों की रेंज", "Today's range": "आज की रेंज", "Prev close": "पिछला क्लोज़",
     Volume: "वॉल्यूम", "30-day avg": "30 दिन का औसत", "Quarterly revenue": "तिमाही रेवेन्यू", Pressure: "दबाव", Support: "सपोर्ट", Unclear: "साफ नहीं",
@@ -435,12 +435,16 @@
     bellring: '<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0M3 8.5c.4-2 1.4-3.6 3-4.8M21 8.5c-.4-2-1.4-3.6-3-4.8"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     building: '<path d="M4.5 20.5V5.5l8-2v17M12.5 8.5h7v12M7.5 8.5h2M7.5 12h2M7.5 15.5h2M15.5 12h1.5M15.5 15.5h1.5M3 20.5h18"/>',
+    trophy: '<path d="M7.5 4h9v5a4.5 4.5 0 01-9 0z"/><path d="M7.5 6H4.5c0 3 1.3 4.6 3.4 4.9M16.5 6h3c0 3-1.3 4.6-3.4 4.9"/><path d="M12 13.5V17M8.5 20h7l-1-3h-5z"/>',
   };
   const icon = (n, cls = "ico") => `<svg class="${cls}" viewBox="0 0 24 24">${ICON[n] || ""}</svg>`;
   const KIND_ICON = { story: "news", trends: "trend", market: "chart", drivers: "bolt", watch: "eye", coverage: "news", profile: "user", people: "star", numbers: "rocket", gallery: "image", twist: "fire" };
   const KIND_SHAPE = { story: "news", trends: "search", market: "chart", drivers: "bolt", watch: "eye", coverage: "news", profile: "person", people: "star", numbers: "rocket", gallery: "film", twist: "bolt" };
   /** how the host reacts when a section opens (templates may override) */
   const KIND_REACT = { story: "wow", twist: "wow", numbers: "money", people: "love", market: "money", trends: "fire", gallery: "yay", drivers: "hmm", watch: "hmm", profile: "yay" };
+  const TOPIC_CAT = String((B.theme && B.theme.category) || B.category || "").toLowerCase();
+  const MONEY_TOPIC = /^(stock|stocks|company|markets?|finance|business|economy|crypto)$/.test(TOPIC_CAT) || !!(B.vars && B.vars.hasMarket);
+  const SPORTS_TOPIC = /^(sports?|cricket|football|soccer|tennis|f1|racing)$/.test(TOPIC_CAT);
   const CAT_ICON = { Policy: "flag", Results: "chart", Deals: "deal", Rivals: "people", Product: "grid", People: "people", Market: "trend" };
   const PALETTE = ["#265adf", "#008687", "#c68206", "#d03275", "#0083be", "#d86105", "#596571", "#d02b31", "#6b4fd8"];
 
@@ -1334,6 +1338,13 @@
       "...RRRRRRRRRR...",
       "...DDDDDDDDDDDDD",
     ] },
+    // championship: a small gold crown with a magenta jewel, sitting between the ear tufts
+    crown: { dy: -4, rows: [
+      "....Y..Y..Y.....",
+      "....YY.YY.YY....",
+      "....YYYMMYYY....",
+      "....YYYYYYYY....",
+    ] },
     // firstday (Bollywood single screen): mirrored aviators pushed up on the head (eyes stay free) and a
     // two-tone filmy muffler round the neck, its end flying out to the side
     filmy: { dy: 1, rows: [
@@ -1565,8 +1576,15 @@
       react(t, kind = "wow", o2 = {}) {
         events.push(t);
         if (KID_REACT[kind]) return KID_REACT[kind](t, o2), api;
-        const sym = { wow: "!", yay: "★", hmm: "?", oops: "!?", love: "♥", money: "$", fire: "!!" }[kind] || "!";
-        const bub = h("div", `m-emote m-emote-${kind}`, el, `<b>${sym}</b>`);
+        // "$" only where money is the story (markets, companies) or the spoken word is a currency amount (o2.cash);
+        // a sports run gets a trophy, anything else a star
+        let sym = { wow: "!", yay: "★", hmm: "?", oops: "!?", love: "♥", money: "$", fire: "!!" }[kind] || "!";
+        let emote = kind;
+        if (kind === "money" && !o2.cash && !MONEY_TOPIC) {
+          sym = SPORTS_TOPIC ? icon("trophy", "ico m-emote-ico") : "★";
+          emote = SPORTS_TOPIC ? "trophy" : "yay";
+        }
+        const bub = h("div", `m-emote m-emote-${emote}`, el, `<b>${sym}</b>`);
         bub.style.cssText = `left:${size * 0.74}px;top:${-size * 0.18}px;width:${Math.max(44, size * 0.36)}px;height:${Math.max(44, size * 0.36)}px;font-size:${Math.max(24, size * 0.22)}px`;
         set(bub, { opacity: 0, visibility: "hidden" }, 0);
         set(bub, { visibility: "visible" }, t);
@@ -2145,7 +2163,7 @@
         continue;
       }
       const money = tl.tokens.find((tk) => MONEY_W.test(tk.w));
-      if (money) act(money.s, (t) => host.react(t, "money", { hold: 1.0 }), 1.4);
+      if (money) act(money.s, (t) => host.react(t, "money", { hold: 1.0, cash: /^[₹$€£¥]/.test(money.w) }), 1.4);
     }
     // never frozen: small life every ~5 s when nothing else happens
     const idle = ["hop", "wiggle", "hop", "wiggle"]; // silent: sounds are kept for reactions that mean something
@@ -2863,6 +2881,9 @@
       const el = b.el;
       if (el.scrollHeight > el.clientHeight + 3 && ["hidden", "clip"].includes(getComputedStyle(el).overflowY) && !el.style.webkitLineClamp)
         issues.push({ type: "clipped", el: describe(el), text: b.text, need: el.scrollHeight, have: el.clientHeight });
+      // 9:16: a one-line label cut off at its side ("SRI LANK", "LIVE · MO…") is clipped text too, ellipsis or not
+      else if (VERTICAL && el.scrollWidth > el.clientWidth + 3 && ["hidden", "clip"].includes(getComputedStyle(el).overflowX))
+        issues.push({ type: "clipped", el: describe(el), text: b.text, need: el.scrollWidth, have: el.clientWidth });
     }
     // text spilling out of the box it sits in (a typed prompt running under the button, a title past its card)
     for (const b of blocks) {
@@ -3073,9 +3094,74 @@
     }
     return n;
   }
+  /**
+   * The owl never blends into what is behind it (owner rule 2026-12-21). Sampled along the timeline: the colour just
+   * outside the owl's halo (the mascot itself and see-through / decorative layers ignored). A light background gets
+   * a dark outline ring round the owl, a dark one (or a photo) a light ring: class m-on-light / m-on-dark, base.css.
+   */
+  function mascotBacking() {
+    const owls = [...document.querySelectorAll(".mascot")];
+    if (!owls.length) return;
+    const parse = (s) => {
+      const m = String(s).match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+      return { c: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 };
+    };
+    const lumOf = (c) => {
+      const f = (x) => ((x /= 255) <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const bodyLum = () => {
+      const b = parse(getComputedStyle(document.body).backgroundColor);
+      return b && b.a > 0.5 ? lumOf(b.c) : 0;
+    };
+    // luminance of the first solid thing under (x, y); null = off the frame
+    const lumAt = (x, y, own) => {
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return null;
+      for (const e of document.elementsFromPoint(x, y)) {
+        if (own.contains(e) || e.closest(".see-through, .qa-skip, .cursor, .mascot")) continue;
+        const cs = getComputedStyle(e);
+        if (cs.visibility === "hidden" || +cs.opacity < 0.3) continue;
+        const r = e.getBoundingClientRect();
+        if (r.width < 60 || r.height < 60) continue;
+        if (/url\(/.test(cs.backgroundImage)) return 0.2; // a photo: treated as busy / mid-dark
+        const stops = (cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(parse).filter((c) => c && c.a > 0.3);
+        if (stops.length) return stops.reduce((a, c) => a + lumOf(c.c), 0) / stops.length;
+        const bc = parse(cs.backgroundColor);
+        if (bc && bc.a >= 0.5) return lumOf(bc.c);
+      }
+      return bodyLum();
+    };
+    const step = total <= 90 ? 1.5 : 4;
+    const marks = owls.map(() => []);
+    for (let t = 0; t <= total; t += step) {
+      E.seek(t);
+      owls.forEach((m, i) => {
+        const r = m.getBoundingClientRect();
+        if (r.width < 20 || getComputedStyle(m).visibility === "hidden") return;
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const rad = r.width / 2 + 24;
+        const ls = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => lumAt(cx + Math.cos((k * Math.PI) / 4) * rad, cy + Math.sin((k * Math.PI) / 4) * rad, m)).filter((v) => v != null);
+        if (ls.length) marks[i].push([t, ls.reduce((a, v) => a + v, 0) / ls.length > 0.4]);
+      });
+    }
+    owls.forEach((m, i) => {
+      const mk = marks[i];
+      if (!mk.length) return;
+      hook((t) => {
+        let light = mk[0][1];
+        for (const [ts, l] of mk) if (ts <= t + step / 2) light = l;
+        m.classList.toggle("m-on-light", light);
+        m.classList.toggle("m-on-dark", !light);
+      });
+    });
+  }
   function finalize() {
     window.__fontFloorRaised = fontFloor();
     mascotDirector(HOSTS[0]);
+    mascotBacking();
     settleImages();
     window.__ready = true;
     window.__duration = total;

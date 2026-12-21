@@ -262,3 +262,11 @@
 .tl-cmt-like { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: #fff; font: 600 18px var(--f-mono); }
 .tl-cmt-like .ico { width: 20px; height: 20px; }
 .m-emote { z-index: 5; }
+
+/* ---------- owner rule 2026-12-21: pictures always on, less text, text never on a picture ---------- */
+.pdock { position: absolute; z-index: 100; border-radius: 26px; overflow: hidden; background: #1a1916; box-shadow: var(--sh-3), 0 0 0 1px rgba(40, 32, 20, 0.08); }
+.tp .d-title { width: 1010px; }
+.tp .d-body { width: 1010px; font: 600 44px/1.32 var(--f-text); letter-spacing: -0.3px; }
+.tp .d-body > p, .tp .d-body > .tl-next, .tp .d-body > .tl-impact { position: absolute; left: 0; right: 0; top: 0; margin: 0; }
+.tp .d-vis { left: 64px; right: auto; top: auto; bottom: 44px; width: 1010px; transform-origin: 0 100%; }
+.tl-punch, .tl-blackout { right: auto; width: 1120px; }

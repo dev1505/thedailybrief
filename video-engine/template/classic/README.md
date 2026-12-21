@@ -10,7 +10,8 @@ How it is used (`src/project.ts`, `src/pipeline.ts`, `src/schedule.ts`):
   `BRIEF_ENGINE=current` switches back to `template/themes` + `template/core`.
 - Shorts follow the original rule: a theme whose `theme.js` handles `K.VERTICAL` draws its own 9:16 layout; the
   others use the original `vertical` theme in their colours.
-- Sections keep their original room: 3.0 s into and 1.9 s out of each section, a 9.5 s warm-up, full typing time.
+- Sections keep a little more room than the current engine: 2.6 s into and 1.5 s out of each section, a 6.5 s warm-up,
+  typing capped at 3.2 s (the original 3.0 / 1.9 / 9.5 s and uncapped typing left long silences at the start).
 
 The only changes made to these files (each is commented in place):
 
@@ -21,5 +22,14 @@ The only changes made to these files (each is commented in place):
   (the owner's rule: the video never names or counts its sources).
 - `vertical`: number tiles, gallery frames, driver cards and the impact callout use `visibility: inherit`, so they
   leave with their scene (a "visible" child stayed on screen into the next beats and the outro).
+
+- Owner rules of 2026-12-21, in `core/kit.js` / `core/base.css` for every classic theme: a picture plan
+  (`K.planShots`, `K.slideshow`: one whole picture at a time, a new one every 5–7 s, taken from the pictures the
+  spoken lines name); the cold open shows its pictures whole in a frame beside the text (a blurred copy behind);
+  Pip's pod flips dark/light when it would match what is behind it; person names and story captions sit under
+  their photo; the layout QA reports `text-picture` when text and a picture are stacked.
+- `timeline`: a screen-fixed picture dock on the right in the warm-up, every section, the recap and the end; a
+  section shows its title and only the line being spoken (numbers kinds keep a compact data panel), never all
+  paragraphs; the camera centres left of the dock while it is up.
 
 Unfinished in the original commits, do not use: `arena` (no theme.css), `expo` (empty theme.css).

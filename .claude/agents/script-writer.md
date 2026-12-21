@@ -58,8 +58,12 @@ section, drop the section rather than fill it with old news. In script.notes.md 
 the first 2 s, the unusual fact by ~10 s, why it matters, the surprising answer by ~48 s, a memorable end or next development
 by 59 s. It must make sense to someone who never sees the long video and stay under 60 s once voiced (keep it under ~140
 words). It may end with one open next step the long video covers, but its own question is answered inside the Short.
-Every Short line carries its own picture numbers (`[3]`, or `[3, 7]` for a line over ~6 s): the 9:16 engine shows a new
-picture every ~3 s, so a ~55 s Short wants 12+ different pictures; use a different number on neighbouring lines.
+Every Short line carries its own picture numbers (`[3]`, or `[3, 7]` for a line over ~6 s): pictures change every 5–7 s
+(owner rule, long and Short), so a ~40 s Short wants 6–8 different pictures; use a different number on neighbouring lines.
+
+**Length (owner rule, 2026-12-21).** The long video is at most 4 minutes once voiced, never more (aim 3–3.5 min, about
+450–500 spoken words including intro, board, recap and outro): main info only, no deep background, lines of 14 words or
+fewer, 3–5 lines per section. `check-script` FAILs a long cut over 240 s.
 
 Write like a person talking to a friend; no filler. Do not render. A retention-editor reviews the draft next: apply the cuts
 the owner accepts, and send anything needing a new fact back to the researcher. Report the file path and a 5-line summary

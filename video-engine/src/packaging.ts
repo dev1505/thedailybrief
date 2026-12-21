@@ -508,6 +508,8 @@ function buildKit(runDir: string, k: (typeof KITS)[number], edDir: string, longT
     tags,
     chapters,
     pinned_comment: pinned,
+    // Shorts point at the long video: set it as the Short's "Related video" (the description's "Full video" line gets its link at publish)
+    ...(isLong ? {} : { related_video: { title: longTitle ? clean(longTitle) : null, set_in: "YouTube Studio → this Short → Related video", note: longTitle ? `pick the long video "${clean(longTitle)}"` : "pick this run's long video once it is uploaded" } }),
     thumbnails: { recommended: final.thumbnail || thumbs.find((t) => t.file)?.file || null, concepts: thumbs },
     sources: (b.refs || []).map((r) => ({ source: r.source, title: r.title, url: r.url })),
     credits: pc.credits,

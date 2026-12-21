@@ -58,8 +58,9 @@ const USAGE = `Usage:
                                                           thumbnail pictures in the video); check-layout runs it too
   video-maker pick-images <run> [--offline]               news plan §7.2/§8: owner pictures, pageviews hero, scoring (no AI),
                                                           contact sheet → index.md ## Images
-  video-maker thumbs <run> [--edition en]                 news plan §11: 3 thumbnail concepts (A poster+face, B number+face,
-                                                          C versus) + their checks, no render
+  video-maker thumbs <run> [--edition en] [--out DIR]     news plan §11: 3 thumbnail concepts (A lineup, B hero huge + "?",
+                                                          C versus) + the Short's 9:16 cover, with their checks, no render;
+                                                          --out writes a scratch try to DIR/<edition>/
   video-maker qa <run> [--accept <check id> "<reason>"]   release gate (runs design-check first where it is missing or stale) → qa/gate.json + qa/gate.md (PASS/WARNING/FAIL/REVIEW)
   video-maker override <run> <file> "<reason>" [--clear]  keep a hand-chosen file (reruns put it back if they change it)
   video-maker invalidate <run> <stage|thumbnail|description|image:<file>|pronunciation:<lang>|script:<lang>>
@@ -475,15 +476,28 @@ async function subcommand(): Promise<boolean> {
       const { editionsOnDisk } = require("./runstate.js");
       const { loadPage } = require("./designcheck.js");
       const { loadPicks } = require("./imagepick.js") as typeof import("./imagepick.js");
-      const { buildThumbs } = require("./thumbs.js") as typeof import("./thumbs.js");
+      const { buildThumbs, verticalCover } = require("./thumbs.js") as typeof import("./thumbs.js");
       const pk = loadPicks(dir);
       if (!pk) throw new Error(`thumbs: run \`video-maker pick-images ${dir}\` first`);
       const eds: string[] = o.edition && o.edition !== "true" ? o.edition.split(",").map((x) => x.trim()) : editionsOnDisk(dir).filter((e: string) => fs.existsSync(pathm.join(dir, e, "data.js")));
+      // --out DIR: a scratch try (DIR/<edition>/…), the edition folders stay as they are
+      const outRoot = o.out && o.out !== "true" ? pathm.resolve(o.out.replace(/^~(?=\/|$)/, HOME)) : "";
       let bad = false;
       for (const ed of eds) {
         const page = loadPage(pathm.join(dir, ed));
-        if (["short", "reel"].includes(page.brief.format)) continue;
-        const rs = await buildThumbs(page.brief, pathm.join(dir, ed), dir, pk, page.images || {});
+        const out = outRoot ? pathm.join(outRoot, ed) : pathm.join(dir, ed);
+        if (["short", "reel"].includes(page.brief.format)) {
+          // the Short's 9:16 cover, same style
+          await verticalCover(page.brief, pathm.join(dir, ed), page.images || {}, dir, true, out);
+          const ck = JSON.parse(fs.readFileSync(pathm.join(require("./runfolder.js").cacheRoot(), pathm.basename(dir), "thumbs", ed, "check.json"), "utf-8"));
+          for (const r of ck.results) {
+            console.log(`${ed}/${r.file}  cover: ${r.verdict}`);
+            for (const c of r.checks) console.log(`   ${c.verdict.padEnd(4)} ${c.id.padEnd(15)} ${c.measured}`);
+            bad ||= r.verdict === "FAIL";
+          }
+          continue;
+        }
+        const rs = await buildThumbs(page.brief, pathm.join(dir, ed), dir, pk, page.images || {}, out);
         for (const r of rs) {
           console.log(`${ed}/${r.file}  ${r.concept}: ${r.verdict}`);
           for (const c of r.checks) console.log(`   ${c.verdict.padEnd(4)} ${c.id.padEnd(15)} ${c.measured}`);

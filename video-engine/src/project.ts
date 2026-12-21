@@ -21,6 +21,8 @@ const FONTS: Array<[string, string, string]> = [
   ["SpaceGrotesk", "spacegrotesk.woff2", "300 700"],
   ["Baloo2", "baloo2.woff2", "400 800"],
   ["Manrope", "manrope.woff2", "200 800"],
+  // the pixel theme's dot-matrix display face (Departure Mono, OFL, template/fonts/OFL-departuremono.txt)
+  ["Departure", "departure.woff2", "400"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:
@@ -172,7 +174,7 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
   }
   fs.writeFileSync(
     path.join(dir, "fonts.css"),
-    FONTS.slice(0, 8).map(
+    [...FONTS.slice(0, 8), ...FONTS.filter(([fam]) => fam === "Departure")].map(
       ([fam, file, w]) =>
         `@font-face{font-family:"${fam}";src:url(data:font/woff2;base64,${fs.readFileSync(path.join(TEMPLATE_DIR, "fonts", file)).toString("base64")}) format("woff2");font-weight:${w};font-display:block}`
     ).join("\n")

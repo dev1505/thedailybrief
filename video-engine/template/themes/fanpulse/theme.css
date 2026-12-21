@@ -202,3 +202,18 @@
 .fp-hostlayer { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
 .fp-hostlayer .m-halo { background: #12121f; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb) 60%, transparent), 0 8px 24px rgba(0,0,0,0.6); }
 .fp-hostlayer .m-ring { border-color: var(--hl); }
+
+/* owner rule 2026-12-21: text never sits on a picture. Text shots put their picture in a player card on one side
+   (the score dial's layout) and the text in the other 1020 px */
+.fp-side .fp-pcard { position: absolute; left: 50px; top: 40px; width: 620px; height: 620px; border-radius: 24px; overflow: hidden; border: 4px solid var(--fa); box-shadow: 0 20px 50px rgba(0,0,0,0.6); transform: rotate(-2deg); z-index: 3; }
+.fp-side.flip .fp-pcard { left: auto; right: 50px; border-color: var(--fb); transform: rotate(2deg); }
+.fp-side .fp-card, .fp-side .fp-match-in, .fp-side .fp-v-in { left: 730px; right: 50px; }
+.fp-side.flip .fp-card, .fp-side.flip .fp-match-in, .fp-side.flip .fp-v-in { left: 50px; right: 730px; }
+.fp-side .fp-card-tx { width: 900px; }
+.fp-side .fp-post, .fp-side .fp-list { left: 740px; width: 1000px; margin-left: 0; }
+.fp-side.flip .fp-post, .fp-side.flip .fp-list { left: 60px; }
+.fp-side .fp-mt { width: 380px; }
+.fp-side .fp-match-row { gap: 24px; }
+.fp-side .fp-qbox { width: 980px; }
+.fp-side .fp-qtx { width: 900px; }
+.fp-side .fp-v-t { font-size: 104px; }

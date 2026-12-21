@@ -116,10 +116,10 @@ export interface ImageSlot {
 export const LEGACY_TEMPLATES = ["workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora"];
 // "vertical" is the shared 9:16 fallback for Shorts/Reels when a template has no vertical layout of its own
 /** genre themes picked by the master script (theme.json extends a base theme): movie, web series, comparison */
-export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff", "firstday"];
+export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff", "firstday", "championship"];
 /** The Daily Brief Kids channel (src/kids): never picked for a news video */
 export const KIDS_TEMPLATES = ["kids", "kidsbook"];
-export const TEMPLATES = [...new Set([...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
+export const TEMPLATES = [...new Set(["pixel", ...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
 export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.filter((t) => !KIDS_TEMPLATES.includes(t)).join(",")).split(",");
 

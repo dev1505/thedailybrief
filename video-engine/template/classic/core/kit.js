@@ -148,7 +148,7 @@
   const LANG = B.lang || "en";
   document.documentElement.lang = LANG;
   const HI = {
-    "Welcome to {x}": "{x} में आपका स्वागत है", LIVE: "लाइव", "Your daily brief": "आपकी डेली ब्रीफ", Home: "होम",
+    "Welcome to {x}": "{x} में आपका स्वागत है", Like: "लाइक", Liked: "लाइक किया", LIVE: "लाइव", "Your daily brief": "आपकी डेली ब्रीफ", Home: "होम",
     "Pick a topic and the brief builds itself from today's coverage.": "टॉपिक चुनिए, ब्रीफ आज की खबरों से खुद बन जाएगी।",
     Brief: "ब्रीफ", Building: "तैयार हो रही है", Recap: "रीकैप", "Today's brief": "आज की ब्रीफ",
     "What's moving {x} right now?": "{x} में अभी क्या चल रहा है?", "Type a company, a market or a theme…": "कंपनी, मार्केट या कोई टॉपिक लिखिए…",
@@ -333,6 +333,220 @@
         el.classList.add("img-fill");
       }
     }
+  }
+
+  /* ================= picture plan (owner rule 2026-12-21, added to the original templates) ================= */
+  // A picture is on screen nearly all the time and changes every 5–7 s. Every brief line may name pictures
+  // ("slot": "6" or ["6", "16"]); a shot shows a picture named by the line being spoken, else one of the section's
+  // pictures, else the video's least-shown picture. Whole pictures only (contain), never text on them.
+  const LSLOT = {};
+  const slotList = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(String).filter((k) => IMG[k]);
+  (function walk(o, depth) {
+    if (!o || typeof o !== "object" || depth > 7) return;
+    if (Array.isArray(o)) return o.forEach((x) => walk(x, depth + 1));
+    if (typeof o.id === "string" && o.slot != null) {
+      const ss = slotList(o.slot);
+      if (ss.length) LSLOT[o.id] = ss;
+    }
+    for (const k of Object.keys(o)) if (k !== "images" && o[k] && typeof o[k] === "object") walk(o[k], depth + 1);
+  })(B, 0);
+  /** pictures a brief line names (by line id) */
+  const lineSlots = (id) => LSLOT[id] || [];
+  /** every picture a section names anywhere (its lines, people, items, image) */
+  function sectionSlots(s) {
+    const out = [];
+    (function walk(o, depth) {
+      if (!o || typeof o !== "object" || depth > 6) return;
+      if (Array.isArray(o)) return o.forEach((x) => walk(x, depth + 1));
+      for (const [k, v] of Object.entries(o)) {
+        if ((k === "slot" || k === "image") && (typeof v === "string" || typeof v === "number" || Array.isArray(v))) out.push(...slotList(v));
+        else if (v && typeof v === "object") walk(v, depth + 1);
+      }
+    })(s, 0);
+    return [...new Set(out)];
+  }
+  const srcOf = (k) => (IMG[k] ? IMG[k].src : null);
+  const ALL_SLOTS = (() => {
+    const seen = new Set();
+    const keys = [...(B.gallery || []).map(String), ...Object.keys(IMG).filter((k) => /^\d+$/.test(k)), ...Object.keys(IMG)];
+    return keys.filter((k) => IMG[k] && !seen.has(IMG[k].src) && seen.add(IMG[k].src));
+  })();
+  const SHOWN = {}; // picture src → shots so far (shared by every plan of the video)
+  const LINE_LIST = Object.values(LINES).sort((a, b) => a.start - b.start);
+  /**
+   * windows: [{ t0, t1, pool? }] in time order, each a stretch where one picture zone is on screen.
+   * Returns shots [{ slot, t0, t1, first, last }]: one picture at a time, each ≥ o.min s (5.5), about o.want s (6.2).
+   */
+  function planShots(windows, o = {}) {
+    // 5.5 / 6.2 planned: a fade takes ~0.5 s of each shot, so every picture is still the main one for ≥ 5 s
+    const minS = o.min ?? 5.5;
+    const want = o.want ?? 6.2;
+    const out = [];
+    let prev = null;
+    let prev2 = null;
+    for (const w of windows) {
+      const D = w.t1 - w.t0;
+      if (D <= 0.3 || !ALL_SLOTS.length) continue;
+      let n = Math.max(1, Math.round(D / want));
+      while (n > 1 && D / n < minS) n--;
+      const lines = LINE_LIST.filter((l) => l.end > w.t0 && l.start < w.t1);
+      const cuts = [w.t0];
+      for (let k = 1; k < n; k++) {
+        const c = w.t0 + (k * D) / n;
+        const last = cuts[cuts.length - 1];
+        // cut on a nearby sentence start when the shots on both sides stay long enough
+        const near = lines.map((l) => l.start - 0.15).filter((s) => Math.abs(s - c) < 1.3 && s - last >= minS && w.t1 - s >= minS * (n - k));
+        near.sort((a, b) => Math.abs(a - c) - Math.abs(b - c));
+        cuts.push(near.length ? near[0] : c);
+      }
+      cuts.push(w.t1);
+      const pool = slotList(w.pool || []);
+      const here = new Set();
+      for (let k = 0; k < n; k++) {
+        const a = cuts[k];
+        const b = cuts[k + 1];
+        const named = lines
+          .map((l) => ({ l, ov: Math.min(b, l.end) - Math.max(a, l.start) }))
+          .filter((x) => x.ov > 0.2)
+          .sort((x, y) => y.ov - x.ov)
+          .flatMap((x) => lineSlots(x.l.id));
+        const cand = [...new Set([...named, ...pool, ...ALL_SLOTS])];
+        let best = null;
+        let bestS = Infinity;
+        cand.forEach((s, i) => {
+          const src = srcOf(s);
+          const ni = named.indexOf(s);
+          const pi = pool.indexOf(s);
+          let sc = ni >= 0 ? ni * 2 : pi >= 0 ? 45 + pi * 0.5 : 60 + i * 0.05;
+          sc += (SHOWN[src] || 0) * 26;
+          if (src === srcOf(prev)) sc += 1000;
+          if (src === srcOf(prev2)) sc += 300;
+          if (here.has(src)) sc += 120;
+          if (sc < bestS) (bestS = sc), (best = s);
+        });
+        if (!best) continue;
+        SHOWN[srcOf(best)] = (SHOWN[srcOf(best)] || 0) + 1;
+        here.add(srcOf(best));
+        out.push({ slot: best, t0: a, t1: b, first: k === 0, last: k === n - 1 });
+        prev2 = prev;
+        prev = best;
+      }
+    }
+    return out;
+  }
+  /**
+   * One picture at a time inside `parent` (a positioned box), following planned shots: each picture shown whole
+   * over a blurred copy of itself, the next one fades in on top. Outside its shots a picture is hidden.
+   */
+  function slideshow(parent, shots, cls = "ss-img") {
+    return shots.map((sh) => {
+      const img = image(sh.slot, parent, cls, { credit: false });
+      if (!img) return null;
+      const tin = sh.first ? sh.t0 : sh.t0 - 0.2;
+      set(img.el, { visibility: "hidden", opacity: 0 }, 0);
+      set(img.el, { visibility: "visible" }, tin);
+      if (sh.first) set(img.el, { opacity: 1 }, tin);
+      else anim(img.el, [{ opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1 }], tin, 0.4, { ease: "out" });
+      set(img.el, { visibility: "hidden" }, sh.last ? sh.t1 + 0.5 : sh.t1 + 0.3);
+      kenBurns(img, tin, sh.t1 - tin + 0.5);
+      return { ...sh, img };
+    });
+  }
+
+  /* ================= name cuts (owner 2026-12-21: "names are called out loud but their pictures are not there") ===
+   * A line that names several pictured people ("Messi. Ronaldo. Virat Kohli.", "Tom Cruise? Shah Rukh Khan? …")
+   * gets a lineup: one small card per person that pops in on the word that names them. The cards stay under the
+   * shot-list's main-picture size, so the 5–7 s picture plan underneath keeps running. */
+  const SUBJ = {}; // slot → who/what the picture shows, from its label in the script ("Lionel Messi, July 2026")
+  Object.entries(B.images || {}).forEach(([k, v]) => {
+    const lab = String((v && v.label) || "").replace(/^scene\s*\d+\s*:\s*/i, "");
+    const subj = lab.split(/,|\s+(?:portrait|at|as|in|on|during|close-up|second|third|photo|with|from|crop)\b|\(/i)[0].trim();
+    if (subj) SUBJ[k] = subj;
+  });
+  const NAME_STOP = new Set(["the", "and", "for", "with", "film", "movie", "cinema", "planet", "photo", "portrait", "picture"]);
+  const normW = (x) => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+  const nameWords = (slot) => (SUBJ[slot] || "").split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).map(normW).filter((w) => w.length >= 3 && !NAME_STOP.has(w));
+  /** [{ slot, t, name }] for a line that names ≥ 2 pictured people, in spoken order; [] otherwise */
+  function nameCuts(line) {
+    if (!line || !line.tokens || !line.tokens.length) return [];
+    const slots = [...new Set(lineSlots(line.id))];
+    if (slots.length < 2) return [];
+    const toks = line.tokens;
+    const beats = [];
+    let st = 0;
+    toks.forEach((tk, i) => {
+      if (/[?.!,;:]["”’)]*$/.test(tk.w) || i === toks.length - 1) (beats.push({ a: st, b: i }), (st = i + 1));
+    });
+    const beatOf = (i) => beats.findIndex((b) => i >= b.a && i <= b.b);
+    const out = [];
+    slots.forEach((sl) => {
+      const ws = nameWords(sl);
+      if (!ws.length) return;
+      for (let i = 0; i < toks.length; i++) {
+        if (out.some((o) => beatOf(o.i) === beatOf(i))) continue;
+        if (String(toks[i].w).split(/\s+/).map(normW).some((w) => ws.includes(w))) {
+          out.push({ slot: sl, i });
+          break;
+        }
+      }
+    });
+    if (!out.length) return [];
+    // a person the words do not spell out ("The Rock?" for Dwayne Johnson's picture) takes the next free beat
+    slots.filter((sl) => !out.some((o) => o.slot === sl) && SUBJ[sl]).forEach((sl) => {
+      const idx = slots.indexOf(sl);
+      const prev = slots.slice(0, idx).reverse().map((p) => out.find((o) => o.slot === p)).find(Boolean);
+      const from = prev ? beatOf(prev.i) + 1 : 0;
+      const bi = beats.findIndex((b, j) => j >= from && !out.some((o) => beatOf(o.i) === j));
+      if (bi >= 0) out.push({ slot: sl, i: beats[bi].a });
+    });
+    if (out.length < 2) return [];
+    return out.sort((a, b) => a.i - b.i).map((o) => ({ slot: o.slot, t: toks[o.i].s, name: SUBJ[o.slot] }));
+  }
+  /**
+   * The lineup strip for one line (see nameCuts): cards pop in one by one on their names, the one being named is
+   * lit, the strip leaves after the line. o: { y (top, px), x0/x1 (span), cardW (max), endT, cls }
+   */
+  function lineup(parent, line, o = {}) {
+    const cuts = nameCuts(line);
+    if (!cuts.length) return null;
+    const x0 = o.x0 ?? 80;
+    const x1 = o.x1 ?? W - 80;
+    const gap = 18;
+    const cw = Math.round(Math.min(o.cardW ?? 210, (x1 - x0 - gap * (cuts.length - 1)) / cuts.length));
+    const ph = Math.round(cw * 1.12);
+    const chH = 44;
+    const wrap = h("div", "lineup " + (o.cls || ""), parent);
+    const totalW = cuts.length * cw + (cuts.length - 1) * gap;
+    const left = x0 + (x1 - x0 - totalW) / 2;
+    const top = o.y ?? H - ph - chH - 70;
+    wrap.style.cssText = `position:absolute;left:${left.toFixed(0)}px;top:${top}px;width:${totalW}px;height:${ph + chH + 14}px;z-index:${o.z ?? 60}`;
+    const endT = o.endT ?? line.end + 0.7;
+    set(wrap, { visibility: "hidden" }, 0);
+    set(wrap, { visibility: "visible" }, cuts[0].t - 0.15);
+    anim(wrap, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 30px" }], endT, 0.35, { ease: "in", fill: "forwards" });
+    set(wrap, { visibility: "hidden" }, endT + 0.36);
+    const cards = cuts.map((c, k) => {
+      const card = h("div", "lu-card", wrap);
+      card.style.cssText = `left:${k * (cw + gap)}px;top:0;width:${cw}px;height:${ph + chH}px`;
+      const pic = h("div", "lu-pic", card);
+      pic.style.height = ph + "px";
+      const im = image(c.slot, pic, "lu-img", { credit: false, fit: "cover", position: "50% 22%" });
+      // the number sits in the name strip, never on the photo (owner rule: no text on a picture)
+      const nm = h("div", "lu-name", card, `<b class="lu-num">${String(k + 1).padStart(2, "0")}</b><span>${esc(c.name || "")}</span>`);
+      nm.style.height = chH + "px";
+      const tIn = c.t - 0.08;
+      anim(card, [{ opacity: 0, translate: "0 60px", scale: 0.7 }, { opacity: 1, translate: "0 0", scale: 1 }], tIn, 0.42, { ease: "spring" });
+      cue(tIn, "pop", 0.55);
+      const next = cuts[k + 1] ? cuts[k + 1].t - 0.08 : endT;
+      // the person being named is lit (a ring in the accent colour); earlier cards settle back
+      const glow = h("div", "lu-glow", card);
+      set(glow, { opacity: 0 }, 0);
+      anim(glow, [{ opacity: 0 }, { opacity: 1 }], tIn, 0.15);
+      anim(glow, [{ opacity: 1 }, { opacity: 0 }], next, 0.2, { fill: "forwards" });
+      if (im) anim(im.inner, [{ scale: 1.15 }, { scale: 1.02 }], tIn, 1.2, { ease: "out" });
+      return card;
+    });
+    return { wrap, cuts, cards };
   }
 
   /* ================= ambient motion ================= */
@@ -1218,7 +1432,7 @@
       h("div", "tw-kicker", tp, esc(tr(v.kicker || "Plot twist")));
       const big = h("div", "tw-big", tp, esc(v.big));
       h("div", "tw-small", tp, esc(v.small));
-      const tslot = v.slot && IMG[v.slot] ? v.slot : null;
+      const tslot = v.slot && IMG[v.slot] && !o.noImages ? v.slot : null; // noImages: the template shows its pictures elsewhere
       const im = tslot ? image(tslot, tp, "tw-img", { credit: false }) : null;
       items.twist = { el: tp, big, text: v.big, img: im };
     } else if (s.kind === "watch") {
@@ -1408,15 +1622,49 @@
     const t0 = blk.start;
     const t1 = blk.end;
     const el = h("div", "hook", stage);
-    const bgImg = image("story", el, "hk-img", { credit: true });
-    if (bgImg) kenBurns(bgImg, t0, t1 - t0 + 0.6, { from: 1.25, to: 1.05, dx: 2, dy: 1 });
+    // owner rule 2026-12-21: the hook's pictures (the ones its lines name) sit whole in their own frame beside the
+    // text, changing every 5–7 s; only a blurred copy fills the background, so no word lands on a picture
+    const hkShots = !VERTICAL && o.split !== false ? planShots([{ t0, t1: t1 + 0.4, pool: blk.lines.flatMap((l) => lineSlots(l.id)) }]) : [];
+    const split = hkShots.length > 0;
+    let bgImg = null;
+    if (split) {
+      el.classList.add("hk-split");
+      hkShots.forEach((sh) => {
+        const bd = h("div", "hk-bd see-through", el);
+        bd.style.backgroundImage = `url("${IMG[sh.slot].src}")`;
+        set(bd, { opacity: 0 }, 0);
+        if (sh.first) set(bd, { opacity: 1 }, sh.t0);
+        else anim(bd, [{ opacity: 0 }, { opacity: 1 }], sh.t0 - 0.2, 0.5, { ease: "linear" });
+      });
+    } else {
+      bgImg = image("story", el, "hk-img", { credit: true });
+      if (bgImg) kenBurns(bgImg, t0, t1 - t0 + 0.6, { from: 1.25, to: 1.05, dx: 2, dy: 1 });
+    }
     h("div", "hk-shade", el);
     const grid = h("div", "hk-grid", el);
     loop(grid, [{ translate: "0 0" }, { translate: "-40px -40px" }], 0, 6, { ease: "linear" });
+    if (split) {
+      const fr = h("div", "hk-frame", el);
+      slideshow(fr, hkShots, "hk-pic");
+      anim(fr, [{ opacity: 0, translate: "60px 0", scale: 0.96 }, { opacity: 1, translate: "0 0", scale: 1 }], t0 + 0.05, 0.5, { ease: "out" });
+    }
+    // names said aloud get their pictures (owner 2026-12-21): a lineup card per person, on the word
+    // the lineup stays a beat after the last name, never past the cold open
+    const lines_next = (k) => Math.min(t1 + 0.1, blk.lines[k].end + 1.4);
     const tag = h("div", "hk-tag", el, `<i></i>${esc(B.dateShort)} · ${esc(B.topic)}`);
     const brand = h("div", "hk-brand", el, esc(B.channel));
     const center = h("div", "hk-center", el);
     const sub = h("div", "hk-sub", el);
+    // the cards sit in the text column above the subtitle line, so the words lift and shrink while they show
+    if (!VERTICAL)
+      blk.lines.forEach((l, k) => {
+        const lu = lineup(el, l, { endT: lines_next(k), x0: 60, x1: 940, y: 690, cardW: 165 });
+        if (!lu) return;
+        const a = lu.cuts[0].t - 0.3;
+        const b = lines_next(k);
+        anim(center, [{ translate: "0 0", scale: 1 }, { translate: "0 -190px", scale: 0.82 }], a, 0.35, { ease: "inOut", fill: "forwards" });
+        anim(center, [{ translate: "0 -190px", scale: 0.82 }, { translate: "0 0", scale: 1 }], b, 0.35, { ease: "inOut", fill: "forwards" });
+      });
     const lines = blk.lines;
     const facts = B.facts || [];
 
@@ -1480,8 +1728,8 @@
       srcs.forEach((src, i) => {
         const a = (i / n) * Math.PI * 2 - Math.PI / 2;
         const m = mono(src, ring, "mono hk-mono");
-        m.style.left = `${Math.cos(a) * 470}px`;
-        m.style.top = `${Math.sin(a) * 300}px`;
+        m.style.left = `${Math.cos(a) * (split ? 360 : 470)}px`;
+        m.style.top = `${Math.sin(a) * (split ? 280 : 300)}px`;
         const tt = l3.start + 0.05 + i * Math.min(0.09, (l3.end - l3.start) / (n * 3));
         anim(m, [{ opacity: 0, scale: 0 }, { opacity: 1, scale: 1 }], tt, 0.35, { ease: "spring" });
         if (i % 2 === 0) cue(tt, "blip", 0.5);
@@ -1518,7 +1766,24 @@
     anim(flash, [{ opacity: 0 }, { opacity: 0.85 }, { opacity: 0 }], t1 - 0.3, 0.6, { ease: "out", fill: "forwards" });
     cue(t1 - 0.32, "whoosh", 1);
     set(el, { visibility: "hidden" }, t1 + 0.2);
-    void o;
+    // the text column is narrower beside the picture frame: big words shrink to fit it once the fonts are in
+    if (split)
+      afterReady.push(() => {
+        const col = 820;
+        $$(".hk-head", el).forEach((e) => fit(e, { min: 44, max: 92, maxW: col, maxH: 560 }));
+        $$(".hk-promise", el).forEach((e) => fit(e, { min: 48, max: 110, maxW: col, maxH: 560 }));
+        $$(".hk-big", el).forEach((e) => fit(e, { min: 90, max: 300, maxW: col, maxH: 320 }));
+        $$(".hk-count", el).forEach((e) => {
+          e.textContent = String((facts[2] && facts[2].big) || e.textContent || "");
+          const fs = fit(e, { min: 80, max: 240, maxW: col, maxH: 260 });
+          // its label sits clear of the glyphs (fonts with tall ascenders overflow a line-height-1 box)
+          const lab = e.parentElement.querySelector(".hk-countlab");
+          if (lab) {
+            const need = e.offsetTop + e.offsetHeight + fs * 0.18 + 16 - lab.offsetTop;
+            if (need > 0) lab.style.marginTop = parseFloat(getComputedStyle(lab).marginTop) + need * 2 + "px";
+          }
+        });
+      });
   }
 
   /* ================= fitting ================= */
@@ -1726,6 +1991,42 @@
     const style = document.createElement("style");
     style.textContent = "#stage * { pointer-events: auto !important; } .cursor, .ripple, .cursor * { pointer-events: none !important; }";
     document.head.appendChild(style);
+    // owner rule 2026-12-21: titles, labels and captions never sit on a picture (nor a picture on them). A picture
+    // is a sharp, visible .img (blurred backdrops are not); points across the text decide what is stacked there.
+    const sharpPic = (e) => {
+      const im = e.closest && e.closest(".img");
+      if (!im || !e.classList.contains("img-in") || visibleOpacity(im) < 0.3) return null;
+      for (let a = im; a && a.id !== "stage"; a = a.parentElement) {
+        const m = /blur\(([\d.]+)px\)/.exec(getComputedStyle(a).filter);
+        if (m && parseFloat(m[1]) >= 8) return null;
+      }
+      return im;
+    };
+    for (const b of blocks) {
+      const r = b.r;
+      let hitPic = null;
+      for (const [fx, fy] of [[0.12, 0.5], [0.5, 0.5], [0.88, 0.5], [0.3, 0.25], [0.7, 0.75]]) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+        if (x < 0 || y < 0 || x > W || y > H) continue;
+        for (const e of document.elementsFromPoint(x, y)) {
+          if (b.el === e || b.el.contains(e) || e.closest(".mascot, .cursor")) continue;
+          const pic = sharpPic(e);
+          if (pic) {
+            hitPic = pic;
+            break;
+          }
+          // a gradient scrim over a picture does not make a caption on it acceptable: look through it
+          if (isSolid(e)) {
+            const cs = getComputedStyle(e);
+            const c = (cs.backgroundColor.match(/rgba?\(([^)]+)\)/) || [, "0,0,0,0"])[1].split(",").map(parseFloat);
+            if (!/gradient\(/.test(cs.backgroundImage) || (c.length < 4 ? 1 : c[3]) > 0.5) break;
+          }
+        }
+        if (hitPic) break;
+      }
+      if (hitPic) issues.push({ type: "text-picture", el: describe(b.el), text: b.text, pic: describe(hitPic) });
+    }
     const hookEl = document.querySelector(".hook");
     const hookOn = hookEl && visibleOpacity(hookEl) > 0.5;
     for (const m of document.querySelectorAll(".mascot")) {
@@ -1861,7 +2162,81 @@
     );
     await E.frame();
   }
+  const afterReady = [];
+  /* ---------- mascot contrast (owner rule 2026-12-21, added to the original templates) ---------- */
+  // Every frame the colour around Pip is read from what is really behind it (elementsFromPoint just outside the
+  // pod). When the theme's own pod does not stand out from it, the pod flips: light background → dark pod with a
+  // white ring (owl drawn brighter), dark background → light pod with a dark ring. A pure function of the frame.
+  const lumOf = (rgb) => {
+    const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+    return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+  };
+  const colorIn = (s) => {
+    const m = String(s || "").match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+    return { rgb: p.slice(0, 3), a: p.length > 3 ? p[3] : 1 };
+  };
+  const SKIP_BG = ".mascot, .cursor, .ripple, .particles, .burst, .qa-skip, .m-emote";
+  function lumAt(x, y) {
+    for (const e of document.elementsFromPoint(x, y)) {
+      if (!e.closest || !e.closest("#stage") || e.closest(SKIP_BG)) continue;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.3) continue;
+      if (/url\(/.test(cs.backgroundImage)) return 0.3; // a picture: treat as mid-dark
+      const c = colorIn(cs.backgroundColor);
+      if (c && c.a > 0.5) return lumOf(c.rgb);
+      const g = cs.backgroundImage !== "none" ? colorIn(cs.backgroundImage) : null;
+      if (g && g.a > 0.5) return lumOf(g.rgb);
+      if (e.id === "stage") break;
+    }
+    const st = colorIn(getComputedStyle($("#stage") || document.body).backgroundColor);
+    return st && st.a > 0.2 ? lumOf(st.rgb) : 1;
+  }
+  const podLum = (halo) => {
+    if (!halo) return null;
+    const cs = getComputedStyle(halo);
+    const c = colorIn(cs.backgroundColor);
+    if (c && c.a > 0.6) return lumOf(c.rgb);
+    const g = cs.backgroundImage !== "none" ? colorIn(cs.backgroundImage) : null;
+    return g && g.a > 0.6 ? lumOf(g.rgb) : null;
+  };
+  const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  function mascotContrast() {
+    const ms = $$("#stage .mascot");
+    if (!ms.length) return;
+    const style = document.createElement("style");
+    style.textContent = "#stage * { pointer-events: auto !important; }";
+    hook(() => {
+      document.head.appendChild(style);
+      for (const m of ms) {
+        m.classList.remove("m-pod-dark", "m-pod-light");
+        if (visibleOpacity(m) < 0.1) continue;
+        const r = m.getBoundingClientRect();
+        if (r.width < 8 || r.right < 0 || r.bottom < 0 || r.left > W || r.top > H) continue;
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const rad = (r.width / 2) * 1.12 + 6;
+        const ls = [];
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const x = cx + Math.cos(a) * rad;
+          const y = cy + Math.sin(a) * rad;
+          if (x >= 0 && y >= 0 && x < W && y < H) ls.push(lumAt(x, y));
+        }
+        if (!ls.length) continue;
+        ls.sort((a, b) => a - b);
+        const bg = ls[Math.floor(ls.length / 2)];
+        const pod = podLum(m.querySelector(":scope > .m-halo"));
+        if (pod != null && contrast(pod, bg) >= 2.2) continue;
+        m.classList.add(bg > 0.3 ? "m-pod-dark" : "m-pod-light");
+      }
+      style.remove();
+    });
+  }
   function finalize() {
+    afterReady.forEach((f) => f());
+    mascotContrast();
     settleImages();
     window.__ready = true;
     window.__duration = total;
@@ -1913,5 +2288,6 @@
     tokens, streamWords, letters, image, imageAR, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
     camera, cursor, mascot, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
+    lineSlots, sectionSlots, planShots, slideshow, nameCuts, lineup, SUBJ,
   };
 })();

@@ -13,6 +13,8 @@ export interface YouTubeMeta {
   needs: string[];
   titleVariants?: string[]; // A/B test titles
   pinnedComment?: string; // post and pin this under the video to start the discussion
+  /** Shorts: the long video to set as the Short's "Related video" in YouTube Studio (owner rule: every Short leads to it) */
+  relatedVideo?: { title: string | null; note: string };
 }
 
 const L = {
@@ -87,9 +89,11 @@ export function youtubeMeta(b: Brief, tl: Timeline, credits: string[], voice?: s
 /** Shorts / Reels: short title (#Shorts for YouTube), hook-first caption with hashtags, credits, no chapters. */
 function shortMeta(b: Brief, tl: Timeline, credits: string[], voice?: string | null, longTitle?: string | null): YouTubeMeta {
   const needs: string[] = [];
-  // a Short leads to the long video: its views are wasted otherwise
+  // a Short leads to the long video: its views are wasted otherwise (the Short's end card says "watch the full video")
   const full = (longTitle || "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
-  if (full) needs.push(`RELATED VIDEO: upload the long video first, then pick it as this Short's "Related video" in YouTube Studio ("${full}")`);
+  const hi = b.lang === "hi";
+  const relatedNote = `upload the long video first, then pick it as this Short's "Related video" in YouTube Studio${full ? ` ("${full}")` : ""}`;
+  needs.push(`RELATED VIDEO: ${relatedNote}`);
   let title = b.title.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
   if (!title) {
     title = "TITLE REQUIRED";
@@ -97,15 +101,19 @@ function shortMeta(b: Brief, tl: Timeline, credits: string[], voice?: string | n
   }
   if (title.length > 100) title = title.slice(0, 97).replace(/\s+\S*$/, "") + "…";
   const tags = [...new Set([...(b.tags || []), b.topic, `${b.topic} news`, b.format === "short" ? "shorts" : "reels"].map((x) => x.replace(/[<>#,]/g, "").trim()).filter((x) => x && x.length <= 40))].slice(0, 15);
+  // the publisher fills {{<lang>.youtube.url}} with the long video's link once it is live (a line without it is dropped)
+  const fullLine = b.format === "reel" ? (hi ? "▶ पूरा वीडियो हमारे YouTube चैनल पर" : "▶ Full video on our YouTube channel") : `${hi ? "▶ पूरा वीडियो" : "▶ Full video"}: {{${hi ? "hi" : "en"}.youtube.url}}`;
   const description = [
     b.description,
-    ...(full ? ["", `▶ Full story: "${full}" on the channel`] : []),
+    "",
+    fullLine,
+    ...(full ? [`▶ Full story: "${full}" on the channel`] : []),
     ...creditBlock(credits, b.lang === "hi" ? L.hi.images : L.en.images, voice),
   ]
     .join("\n")
     .slice(0, b.format === "reel" ? 2150 : 4900);
   if (tl.duration > 90) needs.push(`LENGTH: ${Math.round(tl.duration)}s is over 90s`);
-  return { title, description, tags, chapters: [], categoryId: "25", defaultLanguage: b.lang || "en", madeForKids: false, thumbnail: "thumbnail.jpg", needs, pinnedComment: b.engage?.question };
+  return { title, description, tags, chapters: [], categoryId: "25", defaultLanguage: b.lang || "en", madeForKids: false, thumbnail: "thumbnail.jpg", needs, pinnedComment: b.engage?.question, relatedVideo: { title: full || null, note: relatedNote } };
 }
 
 /** "Before you book" + "1. Before you book: the extra-scene rule" → "Before you book: the extra-scene rule" (no doubled words). */

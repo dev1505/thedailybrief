@@ -156,9 +156,29 @@
     gate(el, a, b);
     return el;
   }
+  /* owner rule 2026-12-21: the main picture changes every 5–7 s, never sooner: a shot that would bring a new picture
+     less than 5 s after the last change keeps the one on screen (the build runs in time order) */
+  const HERO_SLOTS = String(B.hero || "").split("|")[1]?.split(",").map((x) => x.trim()).filter(has) || [];
+  let MAIN = { slot: null, since: -99 };
+  const LAST_ON = new Map(); // slot → when it last became the main picture
+  function mainSlot(want, a) {
+    if (!has(want)) return want;
+    if (MAIN.slot && want !== MAIN.slot && a - MAIN.since < 5) return MAIN.slot;
+    // the same picture asked for again after 5 s or more: another one takes over (one not shown in the last 30 s)
+    if (want === MAIN.slot && a - MAIN.since >= 5) {
+      const alt = [...new Set([...HERO_SLOTS, ...POOL])].find((p) => p !== want && has(p) && !(a - (LAST_ON.get(p) ?? -99) < 30));
+      if (alt) want = alt;
+    }
+    if (want !== MAIN.slot) {
+      MAIN = { slot: want, since: a };
+      LAST_ON.set(want, a);
+    }
+    return want;
+  }
   /** a picture in a box: close to the box's shape → fills it (upper-biased), else shown whole over a blurred copy */
   function photo(parent, slot, a, b, o = {}) {
     if (!has(slot)) return null;
+    if (o.main) slot = mainSlot(slot, a);
     const ar = K.imageAR(slot);
     const bw = o.w || AW;
     const bh = o.h || AH;
@@ -231,18 +251,49 @@
     }
   }
 
-  /* ---------- picture shot: one or more pictures, cuts between them, reactions stream up the edge ---------- */
+  /** a picture box held longer than ~8 s takes turns with more pictures (the hero's first), one every ~6 s */
+  function photoRun(parent, slot, a, b, o = {}) {
+    const n = Math.max(1, Math.floor((b - a) / 5.2));
+    if (n === 1) return photo(parent, slot, a, b, o);
+    const extra = [...new Set([...HERO_SLOTS, ...POOL])].filter((p) => p !== slot);
+    const off = Math.floor(K.vr("run" + a.toFixed(1)) * Math.max(1, extra.length));
+    let first = null;
+    for (let k = 0; k < n; k++) {
+      const ta = a + ((b - a) * k) / n;
+      const tb = k === n - 1 ? b : a + ((b - a) * (k + 1)) / n;
+      const sl = k === 0 ? slot : extra[(off + k - 1) % extra.length];
+      const im = photo(parent, sl, ta, tb, o);
+      if (!im) continue;
+      first = first || im;
+      gate(im.el, ta, tb);
+    }
+    return first;
+  }
+  /** text shots keep their picture beside the text (a player card on one side, the text on the other), never under it */
+  function sidePhoto(el, slot, a, b) {
+    if (!has(slot)) return false;
+    el.classList.add("fp-side");
+    if (MIR) el.classList.add("flip");
+    const pc = h("div", "fp-pcard", el);
+    photoRun(pc, slot, a, b, { w: 620, h: 620, pos: "50% 22%", main: true });
+    anim(pc, [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], a, 0.35, { ease: "out" }); // grows in place: never past the safe edge
+    return true;
+  }
+
+  /* ---------- picture shot: one or more pictures, a new one every ~6 s, reactions stream up the edge ---------- */
   function pictureShot(slots, a, b, o = {}) {
     const list = slots.filter(has);
     if (!list.length) return null;
-    const n = Math.max(1, Math.min(list.length, Math.floor((b - a) / 1.6)));
+    const n = Math.max(1, Math.floor((b - a) / 5.2));
+    const more = POOL.filter((p) => !list.includes(p));
+    const pics = list.concat(more.slice(Math.floor(K.vr("more" + a.toFixed(1)) * more.length)), more);
     const per = (b - a) / n;
     let last = null;
     for (let k = 0; k < n; k++) {
       const ta = a + k * per;
       const tb = k === n - 1 ? b : ta + per;
       const el = shotEl("fp-picshot", ta, tb);
-      photo(el, list[k], ta, tb);
+      photo(el, pics[k % pics.length], ta, tb, { main: true });
       if (o.lower && k === 0) lowerThird(el, o.lower, ta);
       if (k > 0) (flashAt(ta, 0.3, 0.14), cue(ta, "whoosh", 0.2));
       last = el;
@@ -262,14 +313,14 @@
   /* ---------- slam card: the spoken words big, over a split team-colour field ---------- */
   function cardShot(toks, a, b, o = {}) {
     const el = shotEl("fp-cardshot" + (o.cls ? " " + o.cls : ""), a, b);
-    if (o.slot && has(o.slot)) photo(el, o.slot, a, b, { cls: "fp-dim" });
     h("div", "fp-split see-through qa-skip", el);
+    const side = sidePhoto(el, o.slot, a, b);
     const card = h("div", "fp-card", el);
     const kick = o.kicker ? h("div", "fp-kick", card, o.kicker) : null;
     const tx = h("div", "fp-card-tx", card);
     const spans = words(tx, toks);
-    K.fit(tx, { maxW: 1500, maxH: o.maxH || 440, max: o.max || 112, min: 40 });
-    landWords(spans, toks, { from: o.slam ? 1.7 : 1.2, dur: o.slam ? 0.22 : 0.28, min: a });
+    K.fit(tx, { maxW: side ? 900 : 1500, maxH: o.maxH || 440, max: side ? Math.min(96, o.max || 112) : o.max || 112, min: 40 });
+    landWords(spans, toks, { from: side ? 1.12 : o.slam ? 1.7 : 1.2, dur: o.slam ? 0.22 : 0.28, min: a });
     if (kick && toks[0]) anim(kick, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], Math.max(a, toks[0].s - 0.25), 0.3, { ease: "spring" });
     if (o.boom !== false && toks[0]) cue(Math.max(a, toks[0].s - 0.03), "boom", o.slam ? 0.8 : 0.5);
     return { el, tx, spans };
@@ -281,7 +332,7 @@
     const at = Math.max(a, o.at ?? a + 0.1);
     const slot = has(d.slot) ? d.slot : null;
     const pc = h("div", "fp-pcard", el);
-    if (slot) photo(pc, slot, a, b, { w: 620, h: 620, pos: "50% 22%" });
+    if (slot) photoRun(pc, slot, a, b, { w: 620, h: 620, pos: "50% 22%", main: true });
     else pc.style.display = "none";
     const side = h("div", "fp-dial" + (slot ? "" : " wide"), el);
     const share = shareOf(d.big);
@@ -327,7 +378,7 @@
       s.style.width = cw + "px";
       s.style.height = ch + "px";
       const ph = h("div", "fp-pl-ph", s);
-      photo(ph, it.slot, a, b, { w: cw - 20, h: ch - 150, pos: "50% 18%", coverAt: 0.5 });
+      photo(ph, it.slot, a, b, { w: cw - 20, h: ch - 150, pos: "50% 18%", coverAt: 0.5, main: k === 0 });
       const plate = h("div", "fp-plate", s);
       h("b", "fp-pl-no", plate, pad2(k + 1));
       const tx = h("div", "fp-pl-tx", plate);
@@ -364,7 +415,7 @@
   /* ---------- post card: a real headline as a feed post (the outlet is the poster) ---------- */
   function postShot(q, a, b, o = {}) {
     const el = shotEl("fp-postshot", a, b);
-    if (has(o.slot)) photo(el, o.slot, a, b, { cls: "fp-dim" });
+    const side = sidePhoto(el, o.slot, a, b);
     const card = h("div", "fp-post", el);
     const head = h("div", "fp-post-h", card);
     h("div", "fp-ava", head, esc(K.initials ? K.initials(o.src || "?") : String(o.src || "?").slice(0, 2)));
@@ -372,9 +423,9 @@
     const nm = h("div", "fp-who-n", who, esc(o.src || ""));
     if (o.meta) h("div", "fp-who-m", who, esc(o.meta));
     if (o.kicker) h("div", "fp-post-tag", head, esc(o.kicker));
-    K.fit(nm, { maxW: 700, maxH: 44, max: 30, min: 16 });
+    K.fit(nm, { maxW: side ? 520 : 700, maxH: 44, max: 30, min: 16 });
     const tx = h("div", "fp-post-tx", card, esc(plain(q)));
-    K.fit(tx, { maxW: 1160, maxH: 300, max: 62, min: 28 });
+    K.fit(tx, { maxW: side ? 900 : 1160, maxH: 300, max: 62, min: 28 });
     const row = h("div", "fp-post-r see-through qa-skip", card, ["heart", "fire", "wow", "lol"].map((k) => `<i>${EMO[k]}</i>`).join(""));
     anim(card, [{ opacity: 0, translate: "0 50px", scale: 0.95 }, { opacity: 1, translate: "0 0", scale: 1 }], a + 0.1, 0.4, { ease: "out" });
     anim([...row.children], [{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1 }], a + 0.7, 0.3, { stagger: 0.08, ease: "spring" });
@@ -384,7 +435,7 @@
   /* ---------- leaderboard (trends, searches, the rounds) ---------- */
   function boardShot(kicker, rows, a, b, o = {}) {
     const el = shotEl("fp-listshot", a, b);
-    if (has(o.slot)) photo(el, o.slot, a, b, { cls: "fp-dim" });
+    sidePhoto(el, o.slot, a, b);
     const inn = h("div", "fp-list", el);
     if (kicker) h("div", "fp-kick", inn, esc(kicker));
     const rs = rows.slice(0, 6).map((r, k) => {
@@ -522,8 +573,8 @@
     const el = shotEl("fp-match", a, b);
     const l0 = IN.lines[0];
     const bgSlot = (l0 && slotsOf(l0.id)[0]) || poolPic(3);
-    if (bgSlot) photo(el, bgSlot, a, b, { cls: "fp-dim" });
     h("div", "fp-split see-through qa-skip", el);
+    const side = sidePhoto(el, bgSlot, a, b);
     const inn = h("div", "fp-match-in", el);
     const k = h("div", "fp-kick", inn, `${esc(B.channel)} · ${esc(tr("Matchday"))}`);
     const row = h("div", "fp-match-row", inn);
@@ -531,8 +582,8 @@
     const vs = h("div", "fp-mvs", row, "VS");
     const tb = h("div", "fp-mt b", row, esc(TEAMS[1]));
     const dt = h("div", "fp-date", inn, esc(B.dateShort || ""));
-    K.fit(ta, { maxW: 700, maxH: 240, max: 104, min: 36 });
-    K.fit(tb, { maxW: 700, maxH: 240, max: 104, min: 36 });
+    K.fit(ta, { maxW: side ? 380 : 700, maxH: 240, max: 104, min: 36 });
+    K.fit(tb, { maxW: side ? 380 : 700, maxH: 240, max: 104, min: 36 });
     anim(k, [{ opacity: 0 }, { opacity: 1 }], a + 0.1, 0.4);
     anim(ta, [{ opacity: 0, translate: "-200px 0" }, { opacity: 1, translate: "0 0" }], a + 0.3, 0.4, { ease: "out" });
     anim(tb, [{ opacity: 0, translate: "200px 0" }, { opacity: 1, translate: "0 0" }], a + 0.3, 0.4, { ease: "out" });
@@ -552,12 +603,12 @@
     const a = WS.start;
     const b = nextStart("workspace");
     const pics = POOL.slice().sort((x, y) => K.vr("mont" + x) - K.vr("mont" + y)).slice(0, 7);
-    const n = Math.max(1, Math.min(pics.length, Math.round((b - a) / 1.0)));
+    const n = Math.max(1, Math.min(pics.length, Math.round((b - a) / 6)));
     const per = (b - a) / n;
     for (let k = 0; k < n; k++) {
       const ta = a + k * per;
       const el = shotEl("fp-picshot", ta, k === n - 1 ? b : ta + per);
-      photo(el, pics[k % pics.length], ta, ta + per);
+      photo(el, pics[k % pics.length], ta, ta + per, { main: true });
       if (k > 0) (flashAt(ta, 0.3, 0.12), cue(ta, "click", 0.35));
     }
     reactionStream(a, b);
@@ -781,8 +832,8 @@
     const el = shotEl("fp-verdict", a, b + 1);
     const ql = OU.lines.find((l) => /\?/.test(lineText(l))) || null;
     const bgSlot = (OU.lines[0] && slotsOf(OU.lines[0].id)[0]) || poolPic(9);
-    if (bgSlot) photo(el, bgSlot, a, b, { cls: "fp-dim" });
     h("div", "fp-split see-through qa-skip", el);
+    const side = sidePhoto(el, bgSlot, a, b);
     const inn = h("div", "fp-v-in", el);
     const vk = h("div", "fp-kick", inn, esc(tr("The verdict")));
     const vt = h("div", "fp-v-t", inn, esc(tr("Your call")));
@@ -794,7 +845,7 @@
       qtx = h("div", "fp-qtx", qb);
       qspans = words(qtx, ql.tokens, "w");
       h("div", "mark", qtx);
-      K.fit(qtx, { maxW: 1200, maxH: 150, max: 46, min: 24 });
+      K.fit(qtx, { maxW: side ? 880 : 1200, maxH: 150, max: 46, min: 24 });
     }
     const btnRow = h("div", "fp-btnrow", inn);
     const btn = h("div", "fp-subbtn", btnRow, `<span class="lbl"><span class="off">${esc(tr("Subscribe"))}</span><span class="on">${icon("check")} ${esc(tr("Subscribed"))}</span></span><i class="bell">${icon("bellring")}</i>`);

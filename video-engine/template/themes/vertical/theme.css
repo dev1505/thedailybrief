@@ -445,6 +445,7 @@
 .skin-fanpulse .vt-podglow, .skin-fanpulse .vt-floorglow { opacity: 0.35; }
 .skin-fanpulse .vt-stk { border-radius: 26px; background: rgba(10,10,20,0.92); color: #fff; box-shadow: 0 0 0 4px var(--fa), 10px 10px 0 4px var(--fb), 0 30px 80px rgba(0,0,0,0.8); }
 .skin-fanpulse .vt-stk-big { font-family: var(--f-clash); }
+.skin-fanpulse .vt-stk-small { color: rgba(255, 255, 255, 0.9); }
 /* fanpulse 9:16 scoreboard (chip row, y 222–308): team A | LIVE · beat chip + FAN PULSE meter | team B */
 .vt-fp { position: absolute; }
 .vt-fp-team { position: absolute; top: 0; width: 250px; height: 86px; display: flex; align-items: center; gap: 12px; padding: 0 16px; box-sizing: border-box; border-radius: 16px; background: rgba(10, 10, 20, 0.9); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); transition: none; }
@@ -565,6 +566,7 @@
 .vt-chip-lb { font-size: 42px; max-width: 640px; }
 .vt-chip-n { font-size: 42px; }
 .skin-fanpulse .vt-chip { left: 0; right: 0; margin: 0 auto; top: 104px; height: 88px; width: fit-content; }
+.skin-fanpulse .vt-chip-lb { max-width: 640px; }
 
 /* picture zone (220–1080): the picture whole and sharp; its blurred copy fills only the rest of its own box */
 .vt-hero { inset: auto; left: var(--z-picture-x, 60px); top: var(--z-picture-y, 220px); width: var(--z-picture-w, 960px); height: var(--z-picture-h, 860px); border-radius: 18px; overflow: hidden; }
@@ -588,8 +590,8 @@
 .skin-firstday .vt-stamp:not(.next) .vt-stamp-in { background: #ffc23a; border-color: #b3156e; }
 .skin-firstday .vt-stamp:not(.next) .vt-stamp-tx { color: #3a0626; }
 .vt-stk { box-shadow: 0 0 0 5px var(--acc), 0 12px 30px rgba(0, 0, 0, 0.3); }
-.vt-stk-big { width: 600px; }
-.vt-stk-small { width: 600px; font-size: 42px; color: #222; }
+.vt-stk-big { width: 660px; }
+.vt-stk-small { width: 660px; font-size: 42px; color: #222; }
 
 /* mascot zone (1450–1650): the owl's pod is placed by theme.js at K.mascotSpot */
 .vt-pod { left: 370px; top: 1380px; }
@@ -623,3 +625,77 @@
 .skin-firstday .vt-tc-twist { background: radial-gradient(circle at 50% 42%, #a542b4 0%, #6a2080 60%, #44125a 100%); }
 /* zones: caption rows wrap inside the text column with room for the word pop (never into the right button strip) */
 .vt-cap .vt-cap-in { box-sizing: border-box; padding-left: 28px; padding-right: 28px; }
+/* owner rule 2026-12-21: titles and beat cards live on the text panel, the picture zone always shows a picture */
+.vt-tc { border-radius: 26px; }
+.vt-tc-num { display: none; }
+.vt-card { justify-content: center; gap: 8px; padding: 12px 0; box-sizing: border-box; }
+.vt-card .vt-stk-big, .vt-card .vt-stk-small { margin-top: 0; }
+.vt-card .vt-stk-big { line-height: 1.15; }
+.vt-card-k { width: 660px; text-align: center; font: 900 44px/1.1 var(--f-satoshi); letter-spacing: 1.5px; text-transform: uppercase; color: var(--acc-deep); white-space: nowrap; }
+.skin-fanpulse .vt-card-k, .skin-trailer .vt-card-k { color: var(--acc-hi); }
+/* the outro's CTA shares the picture zone with the outro's picture (picture above, buttons below): compact buttons */
+.t-vertical .cta { gap: 14px; }
+.t-vertical .cta-btn { height: 84px; font-size: 42px; }
+.t-vertical .cta-btn.cta-channel { height: 120px; }
+.t-vertical .cta-short .cta-btn > i { margin-top: -32px; }
+/* owner rule 2026-12-21: every Short ends on a "watch the full video" card over the CTA buttons (all skins); its
+   arrow points down-left, where YouTube shows the related-video link under the Short */
+.t-vertical .vt-fullvid { flex-direction: row; justify-content: space-between; gap: 0; box-sizing: border-box; padding: 18px 24px; border-radius: 30px; background: #ffffff; color: #111111; text-transform: none; letter-spacing: 0; box-shadow: 0 0 0 5px var(--acc), 0 18px 50px rgba(0, 0, 0, 0.5); }
+.t-vertical .vt-fullvid .vt-fv-arrow, .t-vertical .vt-fullvid .vt-fv-play { flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; transform-origin: 50% 50%; }
+.t-vertical .vt-fullvid .vt-fv-arrow { background: #111111; }
+.t-vertical .vt-fullvid .vt-fv-arrow svg { width: 44px; height: 44px; stroke: #ffffff; }
+.t-vertical .vt-fullvid .vt-fv-play { background: #e62117; }
+.t-vertical .vt-fullvid .vt-fv-play .ico { width: 40px; height: 40px; fill: #ffffff; stroke: #ffffff; stroke-width: 1.5; }
+.t-vertical .vt-fullvid .vt-fv-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.t-vertical .vt-fullvid .vt-fv-t { font: 900 54px/1.1 var(--f-satoshi); letter-spacing: 0; color: #111111; white-space: nowrap; }
+.t-vertical .vt-fullvid .vt-fv-s { font: 600 42px/1.15 var(--f-satoshi); letter-spacing: 0; color: #3a3a3a; white-space: nowrap; }
+.t-vertical .skin-trailer .vt-fullvid, .skin-trailer .vt-fullvid { border-radius: 0; box-shadow: 0 0 0 3px #f4c867, 0 18px 50px rgba(0, 0, 0, 0.6); }
+.t-vertical .cta.slim { gap: 10px; }
+.t-vertical .cta.slim .cta-btn { height: 72px; }
+.t-vertical .cta-short.slim .cta-btn > i { margin-top: -32px; }
+
+/* ---------- championship skin: black-and-gold stage, saffron / magenta / electric-blue accents, ring-bell title
+   cards, gold belt frames (the 16:9 championship theme's look) ---------- */
+.skin-championship { --c1: #ff9933; --c2: #ff2e88; --c3: #2e9bff; }
+.skin-championship.bg-1 { --c1: #2e9bff; --c2: #ff9933; --c3: #ff2e88; }
+.skin-championship.bg-2 { --c1: #ff2e88; --c2: #2e9bff; --c3: #ff9933; }
+.skin-championship .vt-bg { background: radial-gradient(ellipse 80% 55% at 50% 36%, #23123c 0%, #0c0717 60%, #040308 100%); }
+.skin-championship .vt-bg::before { content: ""; position: absolute; left: 120px; top: -200px; width: 840px; height: 1700px; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, rgba(245, 197, 66, 0.26), transparent 70%); mix-blend-mode: screen; }
+.skin-championship .vt-bg::after { content: ""; position: absolute; inset: 0; opacity: 0.2; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 46px); }
+.skin-championship .vt-glow.ga { background: color-mix(in srgb, var(--c2) 55%, transparent); opacity: 0.35; }
+.skin-championship .vt-glow.gb { background: color-mix(in srgb, var(--c3) 55%, transparent); opacity: 0.35; }
+.skin-championship .vt-floor { display: none; }
+.skin-championship { --vt-panel: #fff6dc; --vt-ink: #160b02; --vt-em: #b0186a; --vt-hl: #f5c542; }
+.skin-championship .vt-panel { box-shadow: 0 0 0 5px #f5c542, 0 0 0 10px var(--c3), 0 18px 50px rgba(0, 0, 0, 0.5); }
+.skin-championship .vt-chip { background: rgba(14, 10, 24, 0.92); border: 2px solid #f5c542; }
+.skin-championship .vt-chip-ic { background: var(--c1); }
+.skin-championship .vt-chip-ic .ico { color: #160b02; }
+.skin-championship .vt-chip-lb { color: #f5c542; }
+.skin-championship .vt-prog .seg i { background: linear-gradient(90deg, var(--c1), #f5c542); }
+.skin-championship .vt-w.em, .skin-championship .vt-hw.em, .skin-championship .vt-tw.em { color: #f5c542; }
+.skin-championship .vt-cap-hl, .skin-championship .vt-head-hl { border-radius: 12px; rotate: 0deg; background: linear-gradient(90deg, color-mix(in srgb, var(--c2) 85%, #000), color-mix(in srgb, var(--c3) 85%, #000)); box-shadow: none; }
+.skin-championship .vt-tc, .skin-championship .vt-tc1, .skin-championship .vt-tc2, .skin-championship .vt-tc3 { background: radial-gradient(ellipse 80% 70% at 50% 50%, #3a2508 0%, #120a02 70%, #000 100%); }
+.skin-championship .vt-tc::before { content: ""; position: absolute; left: 0; right: 0; top: 22px; height: 10px; border-radius: 5px; background: var(--c1); box-shadow: 0 34px 0 #f4f2ec, 0 68px 0 var(--c3); opacity: 0.85; }
+.skin-championship .vt-tc-stripes { background-image: repeating-conic-gradient(from 0deg at 50% 50%, rgba(245, 197, 66, 0.12) 0 5deg, transparent 5deg 15deg); }
+.skin-championship .vt-tt { background: rgba(10, 6, 2, 0.9); box-shadow: 0 0 0 5px #f5c542, 0 0 0 10px var(--c2), 0 24px 60px rgba(0, 0, 0, 0.5); }
+.skin-championship .vt-tt-in { color: #f5c542; }
+.skin-championship .vt-tt-hl { background: rgba(245, 197, 66, 0.18); }
+.skin-championship .vt-tc-twist { background: radial-gradient(ellipse 80% 70% at 50% 50%, #5a0c2e 0%, #1a0310 70%, #000 100%); }
+.skin-championship .vt-tc-twist .vt-tt { box-shadow: 0 0 0 5px var(--c2), 0 0 0 10px #f5c542, 0 24px 60px rgba(0, 0, 0, 0.5); }
+.skin-championship .vt-tc-twist .vt-tt-in { color: #ffffff; }
+.skin-championship .vt-frame { border-radius: 20px; box-shadow: 0 0 0 5px #f5c542, 0 0 0 11px rgba(0, 0, 0, 0.6), 0 0 60px rgba(245, 197, 66, 0.35); }
+.skin-championship .vt-stk { border-radius: 24px; background: rgba(14, 10, 24, 0.96); color: #fff; box-shadow: 0 0 0 5px #f5c542, 0 0 0 10px var(--c3), 0 24px 60px rgba(0, 0, 0, 0.6); }
+.skin-championship .vt-stk-big { font-family: var(--f-satoshi); font-weight: 900; color: #f5c542; }
+.skin-championship .vt-stk.up .vt-stk-big { color: #7df0a6; }
+.skin-championship .vt-stk.down .vt-stk-big { color: #ff8a8a; }
+.skin-championship .vt-stk-small { color: #ece6f8; }
+.skin-championship .vt-card-k { color: var(--c1); }
+.skin-championship .vt-stamp-in { border-radius: 18px; rotate: -3deg; background: #f5c542; border: 0; box-shadow: 0 0 0 6px var(--c2); }
+.skin-championship .vt-stamp-tx { color: #160b02; }
+.skin-championship .vt-tape { background: var(--c2); }
+.skin-championship .vt-tape text { fill: #16030b; }
+.skin-championship .cta-btn.cta-sub { box-shadow: 0 0 0 4px #f5c542, 0 18px 50px rgba(0, 0, 0, 0.6); }
+.skin-championship .vt-podglow { background: radial-gradient(circle, color-mix(in srgb, var(--c3) 60%, transparent), transparent 68%); }
+.skin-championship .m-halo { box-shadow: 0 0 0 6px #f5c542, 0 0 0 11px var(--c3), 0 0 50px color-mix(in srgb, var(--c3) 60%, transparent), 0 18px 40px rgba(0, 0, 0, 0.6) !important; }
+/* the trailer letterbox bar stays above the progress bar: the beat chip under it is never cut */
+.skin-trailer .vt-bg::before { height: 56px; }
