@@ -343,12 +343,13 @@ interface PageOpts {
 
 const url = (f: string) => "file://" + encodeURI(f);
 const HOOK_FONT = path.join(__dirname, "..", "assets", "fonts", "Anton-Regular.ttf");
+const PIXEL_FONT = path.join(__dirname, "..", "template", "fonts", "departure.woff2");
 
 /** the shared page: designed background, cut-out outlines, signs fitted in the browser, measured boxes for the checks */
 function shell(W: number, H: number, parts: string[], o: { head: string; fontsCss: string; channel: string; bg: string; scheme: Scheme }): string {
   const S = o.scheme;
   const brand = { bg: "#0d0d10", text: "#ffffff" };
-  const hookFont = fs.existsSync(HOOK_FONT) ? `@font-face{font-family:"ThumbHook";src:url("${url(HOOK_FONT)}") format("truetype");font-display:block}` : "";
+  const hookFont = (fs.existsSync(HOOK_FONT) ? `@font-face{font-family:"ThumbHook";src:url("${url(HOOK_FONT)}") format("truetype");font-display:block}` : "") + (fs.existsSync(PIXEL_FONT) ? `@font-face{font-family:"PixelTag";src:url("${url(PIXEL_FONT)}") format("woff2");font-display:block}` : "");
   // a thick black outline drawn as a ring of shadows (in em, so it follows the fitted size), a soft dark halo and a hard drop
   const ring = Array.from({ length: 24 }, (_, k) => {
     const a = (k / 24) * 2 * Math.PI;
@@ -366,23 +367,24 @@ function shell(W: number, H: number, parts: string[], o: { head: string; fontsCs
   .layer{position:absolute;inset:0;pointer-events:none}
   .pic{display:block}
   .person{position:absolute;transform-origin:50% 30%}
-  .person img{position:absolute;inset:0;width:100%;height:100%;filter:${outline(3, "#fff")} ${outline(3, "#fff")} drop-shadow(0 0 22px ${S.glow}) drop-shadow(0 20px 30px rgba(0,0,0,.6))}
-  .poster{position:absolute;background:#fff;padding:12px;box-sizing:content-box;box-shadow:0 0 40px ${S.glow},0 22px 44px rgba(0,0,0,.7)}
+  .person img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.6)) drop-shadow(0 24px 34px rgba(0,0,0,.65))}
+  .poster{position:absolute;background:#f5f5f2;padding:10px;box-sizing:content-box;box-shadow:0 22px 44px rgba(0,0,0,.7)}
   .poster .pic{width:100%;height:100%;object-fit:fill}
-  .frame{position:absolute;border-radius:22px;overflow:hidden;background:#0c0d12;box-shadow:0 0 0 9px #fff,0 0 44px 10px ${S.glow},0 22px 44px rgba(0,0,0,.7)}
+  .frame{position:absolute;border-radius:8px;overflow:hidden;background:#0c0d12;box-shadow:0 0 0 6px #f5f5f2,0 0 0 9px #1d1d1b,0 22px 44px rgba(0,0,0,.7)}
   .frame .pic{width:100%;height:100%;object-fit:fill}
   .sign{position:absolute;z-index:8;color:#fff;padding:0.06em 0.12em 0.1em;box-sizing:border-box;font-family:"ThumbHook","${o.head}","Display",sans-serif;font-weight:400;line-height:1.0;width:max-content;text-transform:uppercase;text-shadow:${textShadow}}
   .sign .tx{white-space:nowrap}
-  .sign .acc{color:#ffe11a}
+  .sign .acc{color:#ffd24d}
   .sign[data-align="c"]{text-align:center}
   .sign[data-align="r"]{text-align:right}
   body.hide .sign .tx,body.hide .sign .tx *{color:transparent!important}
   body.hide .brand{visibility:hidden}
-  .brand{position:absolute;z-index:9;background:${brand.bg};color:${brand.text};border-radius:10px;padding:8px 16px 8px 14px;font-family:"Satoshi","Text","${o.head}",sans-serif;font-weight:900;font-size:26px;line-height:1;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(0,0,0,.5);border-left:8px solid #ffe11a}
-  .pip{position:absolute;z-index:9;filter:${outline(4, "#fff")} drop-shadow(0 0 0 #000) ${outline(3, "#111")} drop-shadow(0 12px 18px rgba(0,0,0,.6))}
+  .brand{position:absolute;z-index:9;background:${brand.bg};color:${brand.text};border-radius:6px;padding:9px 16px 9px 40px;font-family:"PixelTag","Satoshi",monospace;font-weight:400;font-size:26px;line-height:1;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+  .brand::before{content:"";position:absolute;left:14px;top:50%;width:14px;height:14px;margin-top:-7px;background:#ffd24d;box-shadow:0 0 0 4px rgba(255,210,77,.25)}
+  .pip{position:absolute;z-index:9;filter:drop-shadow(0 12px 18px rgba(0,0,0,.6))}
   .pip svg{display:block}
   .bubble{position:absolute;background:#fff;color:#e0102a;border:5px solid #111;border-radius:50%;font-family:"ThumbHook","Satoshi",sans-serif;text-align:center;box-shadow:0 8px 16px rgba(0,0,0,.5)}
-  .gfx{position:absolute;font-family:"ThumbHook","Satoshi",sans-serif;line-height:1;text-shadow:${textShadow}}
+  .gfx{position:absolute;font-family:"PixelTag","ThumbHook",monospace;line-height:1;text-shadow:0.04em 0.05em 0 rgba(0,0,0,.55)}
   </style></head><body data-channel="${esc(o.channel)}" data-brand-ratio="${contrast(brand.bg, brand.text).toFixed(2)}">${parts.join("\n")}
   <script>
   (async () => {
@@ -461,8 +463,10 @@ const sign = (text: string, box: { x: number; y: number; w: number; h: number },
   const t = words(text).join(" ").toUpperCase();
   return `<div class="sign" style="left:${box.x}px;top:${box.y}px" data-box="${box.x},${box.y},${box.w},${box.h}" data-align="${align}" data-valign="${o.valign || "c"}" data-maxlines="${o.maxLines || 3}" data-acc="${esc(accentWord(t))}" data-opts="${esc(JSON.stringify(lineOptions(t)))}"><div class="tx">${esc(t)}</div></div>`;
 };
-/** Pip reacting: tilted, outlined, with a "?!" bubble at his head */
-const pip = (x: number, y: number, size: number, tilt = -8, bubble: "l" | "r" | "" = "r") => {
+/** Pip, the pixel owl, as the channel mark (no sticker outline or "?!" bubble: owner 2026-12-21, "AI slop") */
+const pip = (x: number, y: number, size: number, tilt = -8, bubble: "l" | "r" | "" = "") => {
+  bubble = "";
+  tilt = Math.max(-4, Math.min(4, tilt));
   const b = Math.round(size * 0.42);
   const bub = bubble ? `<div class="bubble" style="width:${b}px;height:${b}px;line-height:${b - 6}px;font-size:${Math.round(b * 0.56)}px;top:${-Math.round(b * 0.35)}px;${bubble === "r" ? `left:${Math.round(size * 0.78)}px` : `left:${-Math.round(b * 0.75)}px`}">?!</div>` : "";
   return `<div class="pip" style="left:${Math.round(x)}px;top:${Math.round(y)}px;transform:rotate(${tilt}deg)">${owlSvg(size, true)}${bub}</div>`;
@@ -472,14 +476,17 @@ const brandTag = (channel: string, x: number, y: number, align: "l" | "r" | "c" 
 /** a big decorative glyph ("?", "VS", "#1") behind or beside the people, never on a face */
 const glyph = (kind: string, ch: string, x: number, y: number, px: number, rot: number, color: string, front = false) =>
   `<div class="gfx" data-kind="${kind}" data-front="${front ? 1 : 0}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;font-size:${px}px;color:${color};transform:rotate(${rot}deg);z-index:${front ? 5 : 0}">${esc(ch)}</div>`;
+/** VS as a pixel tile: ink square, amber letters in the channel's pixel font, square amber corners */
 const vsBadge = (cx: number, cy: number, d: number) =>
-  `<div class="gfx" data-kind="vs" data-front="1" style="left:${Math.round(cx - d / 2)}px;top:${Math.round(cy - d / 2)}px;width:${d}px;height:${d}px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff36b,#ffc400 60%,#ff9500);border:8px solid #111;box-shadow:0 0 0 6px #fff,0 0 50px rgba(255,230,80,.9),0 14px 28px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:${Math.round(d * 0.5)}px;color:#e0102a;text-shadow:0.04em 0.04em 0 #111,-0.04em 0.04em 0 #111,0.04em -0.04em 0 #111,-0.04em -0.04em 0 #111,0.06em 0.08em 0 #111;transform:rotate(-8deg);z-index:6"><span style="margin-top:0.06em">VS</span></div>`;
+  `<div class="gfx" data-kind="vs" data-front="1" style="left:${Math.round(cx - d / 2)}px;top:${Math.round(cy - d / 2)}px;width:${d}px;height:${d}px;border-radius:6px;background:#1d1d1b;box-shadow:0 0 0 5px #ffd24d,0 14px 28px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:${Math.round(d * 0.42)}px;color:#ffd24d;text-shadow:none;z-index:6"><span>VS</span></div>`;
 
-/** background: a ray burst + spotlight centred behind the subject, darkened where the words sit */
+/** the channel's dot-matrix texture (owner 2026-12-21: the ray burst read as "AI slop"; the brand is pixels and dots) */
+const DOTS = "radial-gradient(circle, rgba(255,255,255,.17) 0 2px, transparent 2.6px) 0 0 / 18px 18px";
+/** background: a spotlight centred behind the subject under an LED dot grid, darkened where the words sit */
 function burstBg(S: Scheme, cx: number, cy: number, textSide: "top" | "left" | "right" | "none", W: number, H: number): string {
   const px = `${cx}px ${cy}px`;
   const shade = textSide === "top" ? `linear-gradient(180deg, rgba(0,0,0,.72) 0, rgba(0,0,0,.45) ${Math.round(H * 0.22)}px, transparent ${Math.round(H * 0.36)}px),` : textSide === "left" ? `linear-gradient(90deg, rgba(0,0,0,.7) 0, rgba(0,0,0,.4) 34%, transparent 52%),` : textSide === "right" ? `linear-gradient(270deg, rgba(0,0,0,.7) 0, rgba(0,0,0,.4) 34%, transparent 52%),` : "";
-  return `${shade} radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%), repeating-conic-gradient(from 0deg at ${px}, rgba(255,255,255,.13) 0deg 5deg, rgba(255,255,255,0) 5deg 14deg), radial-gradient(circle at ${px}, ${S.core} 0, ${S.mid} ${Math.round(Math.max(W, H) * 0.32)}px, ${S.dark} ${Math.round(Math.max(W, H) * 0.7)}px)`;
+  return `${shade} radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%), ${DOTS}, radial-gradient(circle at ${px}, ${S.core} 0, ${S.mid} ${Math.round(Math.max(W, H) * 0.32)}px, ${S.dark} ${Math.round(Math.max(W, H) * 0.7)}px)`;
 }
 
 interface Placed {
@@ -589,7 +596,7 @@ export function pageHtml(c: Concept, o: PageOpts): string {
     }
     parts.push(brandTag(o.channel, M, H - 58));
     const L = SCHEMES.blue, Rr = SCHEMES.red;
-    bg = `linear-gradient(180deg, rgba(0,0,0,.72) 0, rgba(0,0,0,.4) 150px, transparent 250px), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.5) 100%), repeating-conic-gradient(from 0deg at 640px 420px, rgba(255,255,255,.12) 0deg 5deg, rgba(255,255,255,0) 5deg 14deg), linear-gradient(104deg, ${L.dark} 0, ${L.mid} 28%, ${L.core} 47%, #ffffff 49.6%, ${Rr.core} 52%, ${Rr.mid} 72%, ${Rr.dark} 100%)`;
+    bg = `linear-gradient(180deg, rgba(0,0,0,.72) 0, rgba(0,0,0,.4) 150px, transparent 250px), radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.5) 100%), ${DOTS}, linear-gradient(104deg, ${L.dark} 0, ${L.mid} 28%, ${L.core} 47%, #ffffff 49.6%, ${Rr.core} 52%, ${Rr.mid} 72%, ${Rr.dark} 100%)`;
     scheme = { ...SCHEMES.blue, glow: "#ffffff" };
   } else if (layout === "poster" && c.poster) {
     const pa = c.posterAspect || 0.7;
