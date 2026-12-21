@@ -587,9 +587,13 @@
   const rKick = h("div", "r-kicker", vRecap, esc(tr("Before you go")));
   const rTitle = h("div", "r-title", vRecap);
   const rTitleW = streamWords(rTitle, `${B.takeaways.length} ${tr("things to remember")}`);
+  // every row on screen whatever the count (5 rows at the old 192 px pitch ran off the bottom)
+  const TK0 = 215; // (view coordinates: the view itself starts ~108 px down the screen)
+  const TKP = Math.min(192, Math.floor((925 - TK0) / Math.max(1, B.takeaways.length)));
   const tkRows = B.takeaways.map((l, k) => {
     const r = h("div", "tkrow", vRecap);
-    r.style.top = `${270 + k * 192}px`;
+    r.style.top = `${TK0 + k * TKP}px`;
+    if (TKP < 192) (r.style.height = `${TKP - 18}px`), (r.style.paddingTop = `${Math.max(14, Math.round((TKP - 18 - 92) / 2))}px`);
     r.style.setProperty("--mark", soft(K.ACCENT, 0.18));
     h("div", "n", r, String(k + 1));
     const tx = h("div", "tx", r);
@@ -600,9 +604,10 @@
   });
   const collage = h("div", "collage", vRecap);
   const cImgs = [
-    ["story", "left:0;top:0;width:440px;height:300px;rotate:-3deg"],
-    ["topic", "left:80px;top:250px;width:440px;height:290px;rotate:2.5deg"],
-    ["driver-0", "left:20px;top:500px;width:400px;height:220px;rotate:-1.5deg"],
+    // a clean stack, no picture on another picture
+    ["story", "left:40px;top:0;width:480px;height:228px"],
+    ["topic", "left:40px;top:246px;width:480px;height:228px"],
+    ["driver-0", "left:40px;top:492px;width:480px;height:228px"],
   ]
     .filter(([s]) => IMG[s])
     .map(([s, css]) => {
@@ -1010,7 +1015,8 @@
       const a = lu.cuts[0].t - 0.4;
       const b = LINES[l.id].end + 0.7;
       anim(dt.vis, [{ opacity: 1 }, { opacity: 0 }], a, 0.25, { fill: "forwards" });
-      anim(dt.vis, [{ opacity: 0 }, { opacity: 1 }], b + 0.3, 0.35, { fill: "forwards" });
+      // (back only if it can stay ≥ 5 s: a picture never flashes up for a moment before the section ends)
+      if (b + 0.3 < Eend - 5) anim(dt.vis, [{ opacity: 0 }, { opacity: 1 }], b + 0.3, 0.35, { fill: "forwards" });
     });
     anim([...dt.vis.children], [{ opacity: 0, translate: "40px 0" }, { opacity: 1, translate: "0 0" }], ci0 + 0.35, 0.6, { stagger: 0.12 });
     if (dt.trendImg) kenBurns(dt.trendImg, ci0, Eend - ci0, { from: 1.2, to: 1.05 });
@@ -1088,7 +1094,7 @@
     anim(r.r, [{ opacity: 0, translate: "0 40px" }, { opacity: 1, translate: "0 0" }], rc0 + 0.8 + k * 0.15, 0.6);
     K.karaoke(r.spans, r.boxes, r.mk, r.line, { color: "var(--accent-ink)" });
     anim(r.r, [{ scale: 1 }, { scale: 1.015 }, { scale: 1 }], r.line.start - 0.1, 0.8, { ease: "inOut" });
-    cur.to(r.line.start - 0.5, 0.7, 96 + 96 + 1020, 56 + 52 + 270 + k * 192 + 84);
+    cur.to(r.line.start - 0.5, 0.7, 96 + 96 + 1020, 56 + 52 + TK0 + k * TKP + (TKP - 18) / 2);
   });
   dockActive(0, rc0 + 0.3);
   host.place(rc0 + 0.4, 0.9, rTitleRect.x + rTitleRect.w + 70, rTitleRect.cy, 90 / 150, "springSoft").morph(rc0 + 1.0, "check").morph(rc.end - 0.8, "owl");
