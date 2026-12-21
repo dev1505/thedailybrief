@@ -19,6 +19,25 @@ video-engine/template/
   themes/<name>/theme.js + theme.css    one template = layout + choreography only
 ```
 
+## The default: `pixel` (template/classic/themes/pixel) — the channel's signature look
+
+Owner review 2026-12-21: a video must introduce the channel and keep its name on screen, show big captions with
+the spoken word lit, put a picture card on every person named aloud, keep Pip moving, end on Like + Subscribe,
+and never leave long silent stretches. `pixel` does all of that in a cofounder.co-style dot/pixel skin
+(Departure Mono, dot grid, ink/paper, pastel accents) on the classic engine. A script without `template:` gets
+it (`BRIEF_ROTATE_TEMPLATES=1` restores the genre rotation below).
+
+- boot: the channel name as an LED dot-matrix logo that lights up; it holds until the intro line *says* the
+  channel name, then moves up for Pip
+- `#bug` channel tag pinned top-left from the intro on; `#cap` caption bar (one box per line, current word lit)
+- sections: one paragraph at a time beside a framed slideshow (`K.planShots` / `K.slideshow`, 5–7 s per picture)
+- `K.nameCuts` / `K.lineup` (classic kit): a line naming ≥ 2 pictured people pops a card per person on the word
+  that names them (hook, sections, outro); the data panel / hook text step aside while it shows
+- pixel wipes between scenes; Like clicked on the spoken word "like", then Subscribe
+- timing (src/schedule.ts `CLASSIC`): voice over the motion; the longest silence is ~3 s
+- 9:16: no own layout yet → the classic `vertical` in its colours
+- `fitBox` uses CSS zoom, which also scales the box's own top/right: put them back (`top / zoom`) afterwards
+
 ## Genre → template (picked automatically, rotated daily; `--template <name>` forces one)
 
 | genre / category | templates | look |

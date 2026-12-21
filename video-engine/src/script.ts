@@ -358,6 +358,10 @@ function lines(prefix: string, arr: SLine[], slotOf: (n: string) => string, star
  */
 export function scriptTemplate(meta: Record<string, string>, recent: string[] = []): string | undefined {
   if (meta.template) return meta.template;
+  // the channel's signature look (owner 2026-12-21: channel intro + name on screen, big lit captions, pictures on
+  // the names, like/subscribe, the pixel/dot style of Pip): every video without "template:" gets "pixel".
+  // BRIEF_ROTATE_TEMPLATES=1 brings back the per-genre rotation below.
+  if (process.env.BRIEF_ROTATE_TEMPLATES !== "1") return "pixel";
   const g = (meta.genre || "").toLowerCase();
   const pool = GENRE_TEMPLATES[GENRE_ALIAS[g] || g];
   // news genres without a pool of their own (sports, business, tech, public, general…) get Pip's Street, whose

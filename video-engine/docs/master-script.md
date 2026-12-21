@@ -34,8 +34,10 @@ node ~/Desktop/Projects/latestvids/bin/video-maker --script script.md           
 ```markdown
 ---
 topic: Avengers: Doomsday          # required
-genre: movie                       # no template: line → the genre's first template the last 3 videos did not use (movie starts with trailer; also series, comparison, bollywood → firstday)
-# template: premiere               # or pick any template by name
+genre: movie
+# template: premiere               # no template: line → "pixel", the channel's signature look (LED channel logo, big lit
+                                   # captions, a picture card on every name said, like + subscribe); name one to override
+                                   # (BRIEF_ROTATE_TEMPLATES=1: the old per-genre rotation)
 accent: "#c8872e"                  # main colour (optional)
 title: Avengers Doomsday Box Office: …        # long video title (A)
 title_b: …                                     # B / C title variants (optional)
@@ -63,7 +65,7 @@ cover: 1                           # picture used as the cover / cold-open backg
 3. But the number everyone's quoting is wrong. Stay with me. [3]
 
 # INTRO
-- I'm skipping everything you already know.
+- Welcome to The Daily Brief. I'm Pip, and I skip everything you already know.   ← always say the channel name here (the LED logo holds until it is said)
 
 # BOARD
 - Four things. The last one changes the next Avengers.
