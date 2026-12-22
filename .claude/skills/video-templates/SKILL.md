@@ -38,6 +38,22 @@ it (`BRIEF_ROTATE_TEMPLATES=1` restores the genre rotation below).
 - 9:16: no own layout yet → the classic `vertical` in its colours
 - `fitBox` uses CSS zoom, which also scales the box's own top/right: put them back (`top / zoom`) afterwards
 
+## `altitude` (template/classic/themes/altitude) — pixel's engine, an in-flight skin
+
+Made 2026-12-22 for "Sounds Fake. It's Real." (Vesna Vulović, 33,330 ft fall). Opt in with `template: altitude`;
+`series:` in the front matter names the series shown on screen (default "Sounds Fake. It's Real.").
+
+- night sky with rising cloud decks; boot dial spins like an altimeter; LED channel logo in amber
+- an **altimeter** in the rail counts down from the first "N ft" in FACTS/stats (else 35,000) to the ground
+  across the sections, with a chime on landing
+- board = cream boarding passes (perforation + stub per chapter); section pictures sit in an aircraft window
+- keywords (`**bold**`) and the lit caption word in amber 800; punch lines as orange rubber stamps
+- twist blackout says "Sounds fake?"; recap = "Flight log"
+- thumbnails: `node video-engine/tools/altitude-thumb.mjs RUN [--hero 0] [--sky 5] [--alt "33,330 FT"]
+  [--hook "NO|PARACHUTE"] [--stamp "SHE LIVED"]` → `RUN/thumbnails/altitude-{A,B,short}.jpg` (own pictures
+  only: hero in a plane window, altitude readout, Anton hook, stamp, channel+series tag, Pip; no glow/rays)
+- 9:16: no own layout → the classic `vertical` in its colours
+
 ## Genre → template (picked automatically, rotated daily; `--template <name>` forces one)
 
 | genre / category | templates | look |
