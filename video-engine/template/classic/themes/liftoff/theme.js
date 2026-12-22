@@ -1157,7 +1157,7 @@
         if (!key.startsWith("stat-")) return;
         const tone = (it.el.className.match(/\b(up|down|flat)\b/) || [])[1];
         if (tone === "up") K.burst(camEl, it.rect.cx, it.rect.cy, ls + 0.9, { n: 16, dist: 180, sound: false, z: 96 });
-        if (key === "stat-0" || tone === "down") host.react(ls + 0.6, tone === "down" ? "oops" : "money", { hold: 1 });
+        if (key === "stat-0" || tone === "down") host.react(ls + 0.6, tone === "down" ? "oops" : "wow", { hold: 1 });
       },
     });
     const cl = Eend - 1.5;
