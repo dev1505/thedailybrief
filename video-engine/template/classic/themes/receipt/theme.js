@@ -393,7 +393,7 @@
       if (it.icon === "stamp") {
         const w = clean(it.title.split(" ")[0]);
         const hit = L.tokens.find((q) => clean(q.w) === w) || em[0] || L.tokens[0];
-        stamp(side, it.title, hit.s - 0.1, Math.min(stopAt, nl ? nl.start + (V ? -0.1 : 0.25) : stopAt));
+        stamp(side, it.title, hit.s - 0.1, Math.min(stopAt, nl ? nl.start - 0.2 : stopAt));
         host.react(hit.s + 0.15, "wow", { hold: 1.2 });
         return;
       }
