@@ -119,7 +119,7 @@ export const LEGACY_TEMPLATES = ["workspace", "newsroom", "magazine", "terminal"
 export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff", "firstday", "championship"];
 /** The Daily Brief Kids channel (src/kids): never picked for a news video */
 export const KIDS_TEMPLATES = ["kids", "kidsbook"];
-export const TEMPLATES = [...new Set(["pixel", "altitude", ...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
+export const TEMPLATES = [...new Set(["pixel", "altitude", "liftoff", ...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
 export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.filter((t) => !KIDS_TEMPLATES.includes(t)).join(",")).split(",");
 

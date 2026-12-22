@@ -239,6 +239,8 @@
   }
   let lastReact = -9;
   function react(t, kind, force) {
+    // a "$" badge reads wrong on a rocket story (skin-liftoff): the numbers get the "wow" sparkle instead
+    if (kind === "money" && document.body.classList.contains("skin-liftoff")) kind = "wow";
     if (!force && t - lastReact < 1.05) {
       host.hop(t);
       return;
@@ -984,7 +986,7 @@
   await K.ready();
   K.setRoot(stage);
 
-  K.fit(headIn, { min: 54, max: 124, maxH: 550 });
+  K.fit(headIn, { min: 54, max: 124, maxH: document.body.classList.contains("skin-liftoff") ? 440 : 550 }); // liftoff: clear of the tilted sticker
   if (stk) {
     K.fit(stkBig, { min: 40, max: 112, maxH: 112, maxW: 360 });
     K.fit(stkSmall, { min: 16, max: 26, maxH: 36, maxW: 360 });

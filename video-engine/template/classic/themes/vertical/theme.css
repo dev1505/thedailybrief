@@ -322,3 +322,98 @@
 .skin-altitude .vt-hero .img-in { background-size: cover; }
 .skin-altitude .vt-hero .img-bg { display: none; }
 .skin-altitude .vt-frame .img-bg, .skin-altitude .vt-polaroid .img-bg { opacity: 0; }
+/* ======================================================================================================
+   skin-liftoff: the Short of an "liftoff" video (The Future Is Happening Now) in the same deep-space look as
+   the long one: navy sky instead of the red stage, pictures that melt into the dark (no white frames),
+   cockpit-amber digits in Departure Mono, international-orange highlights. Body class set by the pipeline.
+   ====================================================================================================== */
+.skin-liftoff { --f-px: "Departure", "Mono", ui-monospace, monospace; --acc: #ff6a1f; --acc-hi: #ffb347; --acc-deep: #6b2306; --acc-rgb: 255,106,31; --amber: #ffb347; }
+.skin-liftoff, .skin-liftoff body, .skin-liftoff #stage { background: #02040a; }
+.skin-liftoff .vt-bg { background: radial-gradient(ellipse 120% 70% at 50% 108%, #0d2a5c 0%, #060c1a 45%, #02040a 80%); }
+.skin-liftoff .vt-glow.ga { background: rgba(40, 110, 255, .55); }
+.skin-liftoff .vt-glow.gb { background: rgba(255, 106, 31, .35); }
+.skin-liftoff .vt-glow.gr { background: rgba(255, 106, 31, .4); }
+/* the neon floor grid becomes a faint LED dot sky */
+.skin-liftoff .vt-floor { transform: none; inset: 0; top: 0; left: 0; right: 0; height: auto; opacity: .5; -webkit-mask-image: none; mask-image: none;
+  background-image: radial-gradient(circle, rgba(220, 230, 255, .16) 1.4px, transparent 2px); background-size: 34px 34px; }
+.skin-liftoff .vt-bd { filter: blur(22px) brightness(.4) saturate(1.3); }
+
+/* chips, progress, captions */
+.skin-liftoff .vt-prog .seg i { background: linear-gradient(90deg, #ff6a1f, #ffb347); }
+.skin-liftoff .vt-chip { background: rgba(2, 4, 10, .86); border-color: rgba(255, 179, 71, .35); }
+.skin-liftoff .vt-chip-lb { font-family: var(--f-px); font-weight: 400; letter-spacing: 2px; color: #ffb347; }
+.skin-liftoff .vt-w.em, .skin-liftoff .vt-hw.em, .skin-liftoff .vt-tw.em, .skin-liftoff .vt-sw.em { color: #ffb347; }
+.skin-liftoff .vt-cap-hl, .skin-liftoff .vt-head-hl { background: #ff6a1f; }
+
+/* hook: the hero melts into the night (soft top/bottom), number sticker as a cockpit readout */
+.skin-liftoff .vt-hero-shade { background: linear-gradient(180deg, rgba(2, 4, 10, .9) 0%, rgba(2, 4, 10, .45) 16%, rgba(2, 4, 10, .25) 40%, rgba(2, 4, 10, .5) 58%, rgba(2, 4, 10, .9) 70%, #02040a 100%); }
+.skin-liftoff .vt-stk { background: rgba(2, 4, 10, .9); color: #ffb347; box-shadow: 0 0 0 4px #ff6a1f, 0 24px 70px rgba(0, 0, 0, .6); border-radius: 18px; }
+.skin-liftoff .vt-stk-big, .skin-liftoff .vt-stk.up .vt-stk-big, .skin-liftoff .vt-stk.down .vt-stk-big { font-family: var(--f-px); font-weight: 400; letter-spacing: 0; color: #ffb347; text-shadow: 0 0 30px rgba(255, 179, 71, .45); }
+.skin-liftoff .vt-stk-small { color: #c9d1e8; font-family: var(--f-px); font-weight: 400; }
+
+/* title cards: night sky, the chapter number as an amber outline */
+.skin-liftoff .vt-tc, .skin-liftoff .vt-tc1, .skin-liftoff .vt-tc2, .skin-liftoff .vt-tc3 { background: radial-gradient(ellipse 110% 70% at 50% 105%, #0d2a5c 0%, #060c1a 50%, #02040a 85%); }
+.skin-liftoff .vt-tc-stripes { background-image: radial-gradient(circle, rgba(220, 230, 255, .14) 1.4px, transparent 2px); background-size: 34px 34px; }
+.skin-liftoff .vt-tc-num text { stroke: rgba(255, 179, 71, .28); }
+.skin-liftoff .vt-tt-hl { background: rgba(255, 106, 31, .9); }
+
+/* pictures: no white frame or polaroid border; the edges feather into the sky */
+.skin-liftoff .vt-frame, .skin-liftoff .vt-polaroid, .skin-liftoff .vt-pcard, .skin-liftoff .vt-drv {
+  box-shadow: none !important; background: transparent; border-radius: 0; outline: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.skin-liftoff .vt-frame .img-bg, .skin-liftoff .vt-polaroid .img-bg { filter: blur(34px) saturate(1.35) brightness(.32); }
+.skin-liftoff .vt-fimg { background: transparent; }
+/* people cards keep their solid name strip readable: only the photo part feathers */
+.skin-liftoff .vt-pcard { -webkit-mask-image: linear-gradient(180deg, transparent, #000 8%); mask-image: linear-gradient(180deg, transparent, #000 8%); -webkit-mask-composite: source-over; mask-composite: add; }
+.skin-liftoff .vt-pcap { background: #060c1a; }
+
+/* numbers: cockpit readout, digits and label with room between them */
+.skin-liftoff .vt-num, .skin-liftoff .vt-num.up, .skin-liftoff .vt-num.down { background: rgba(2, 4, 10, .9); box-shadow: 0 0 0 4px #ff6a1f, 0 30px 80px rgba(0, 0, 0, .6); border-radius: 20px; }
+.skin-liftoff .vt-nbig { font-family: var(--f-px); font-weight: 400; letter-spacing: 0; line-height: 1.15; color: #ffb347; text-shadow: 0 0 34px rgba(255, 179, 71, .45); }
+.skin-liftoff .vt-num.up .vt-nbig { color: #4ee59a; text-shadow: 0 0 34px rgba(78, 229, 154, .4); }
+.skin-liftoff .vt-nsmall { margin-top: 24px; font-family: var(--f-px); font-weight: 400; letter-spacing: 3px; color: #dfe6ff; }
+
+/* twist: night, not blood red; normal word spacing so words never run together */
+.skin-liftoff .vt-twbg { background: radial-gradient(ellipse 85% 50% at 50% 42%, rgba(255, 106, 31, .28), #02040a 75%); }
+.skin-liftoff .vt-twk { background: #ff6a1f; font-family: var(--f-px); font-weight: 400; }
+.skin-liftoff .vt-twbig, .skin-liftoff .vt-twbox.up .vt-twbig, .skin-liftoff .vt-twbox.down .vt-twbig { letter-spacing: -1px; word-spacing: .12em; color: #ffb347; text-shadow: 0 0 50px rgba(255, 179, 71, .45); }
+.skin-liftoff .vt-twsmall { color: #dfe6ff; }
+.skin-liftoff .vt-glabel .vt-gm, .skin-liftoff .vt-fl, .skin-liftoff .vt-pcap span { color: #ffb347; }
+.skin-liftoff .vt-fact, .skin-liftoff .vt-witem { background: rgba(8, 16, 32, .85); border-color: rgba(95, 227, 255, .2); }
+
+/* punch stamp: the rubber "REAL" stamp of the long video */
+.skin-liftoff .vt-stamp-in { background: rgba(2, 4, 10, .7); border: 10px solid #ff6a1f; box-shadow: 0 30px 90px rgba(0, 0, 0, .6); }
+.skin-liftoff .vt-stamp-tx { color: #ff6a1f; text-shadow: none; }
+.skin-liftoff .vt-stamp.next .vt-stamp-in { background: #02040a; border-color: #ffb347; }
+
+/* outro */
+.skin-liftoff .vt-endhead i { background: #ff6a1f; }
+.skin-liftoff .cta-btn { background: rgba(8, 16, 32, .85); }
+.skin-liftoff .vt-subglow { background: radial-gradient(ellipse, rgba(255, 106, 31, .5), transparent 70%); }
+/* altitude: the hook photo fills the screen (no hard side edges); framed photos float on the sky, no dark fill box behind them */
+.skin-liftoff .vt-hero .img-in { background-size: cover; }
+.skin-liftoff .vt-hero .img-bg { display: none; }
+.skin-liftoff .vt-frame .img-bg, .skin-liftoff .vt-polaroid .img-bg { opacity: 0; }
+/* liftoff extras: Earth's limb under the Short, cyan telemetry numbers, "GO" green stamp */
+.skin-liftoff .vt-bg { background: radial-gradient(ellipse 160% 40% at 50% 112%, #0d2a5c 0 49%, rgba(84,170,255,.8) 50%, rgba(60,130,255,.25) 54%, transparent 64%),
+  radial-gradient(circle, rgba(225,235,255,.5) 1px, transparent 1.5px) 13px 29px / 157px 139px, radial-gradient(circle, rgba(225,235,255,.3) .9px, transparent 1.4px) 71px 5px / 89px 101px,
+  linear-gradient(180deg, #010208, #03060f 60%, #061022); }
+.skin-liftoff .vt-nbig, .skin-liftoff .vt-stk-big, .skin-liftoff .vt-stk.up .vt-stk-big, .skin-liftoff .vt-stk.down .vt-stk-big { color: #5fe3ff; text-shadow: 0 0 34px rgba(95, 227, 255, .45); }
+.skin-liftoff .vt-num, .skin-liftoff .vt-num.up, .skin-liftoff .vt-num.down, .skin-liftoff .vt-stk { box-shadow: 0 0 0 3px #5fe3ff, 0 30px 80px rgba(0, 0, 0, .6); }
+.skin-liftoff .vt-chip { border-color: rgba(95, 227, 255, .4); }
+.skin-liftoff .vt-chip-lb { color: #5fe3ff; }
+.skin-liftoff .vt-stamp-in { border-color: #39f29a; box-shadow: 0 0 50px rgba(57, 242, 154, .35), 0 30px 90px rgba(0, 0, 0, .6); }
+.skin-liftoff .vt-stamp-tx { color: #39f29a; text-shadow: 0 0 24px rgba(57, 242, 154, .5); }
+/* liftoff Short, owner 2026-12-22 "blend it, no borders": the hook photo bleeds past every edge (no dark rim while
+   it breathes), and in-story pictures are big, edge-to-edge and dissolve into space instead of a small framed box */
+.skin-liftoff .vt-hero .img-in { inset: -60px !important; }
+.skin-liftoff .vt-frame { background: transparent !important;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 34%, rgba(0,0,0,.55) 68%, transparent 100%) !important;
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 34%, rgba(0,0,0,.55) 68%, transparent 100%) !important;
+  -webkit-mask-composite: source-over !important; mask-composite: add !important; }
+.skin-liftoff .vt-frame .img-in { background-size: cover !important; }
+.skin-liftoff .vt-frame .img-bg { display: none !important; }
+.skin-liftoff .vt-head { align-items: flex-start; }
+.skin-liftoff .vt-stk-big { font-size: 80px; line-height: 1.2; }
+.skin-liftoff .vt-stk-small { margin-top: 8px; font-size: 22px; }
