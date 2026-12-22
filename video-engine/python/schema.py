@@ -12,7 +12,7 @@ from typing import Dict, List, Literal, Optional, Union
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora",
-             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "championship", "pixel", "altitude", "liftoff", "kids", "street", "kidsbook")
+             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "championship", "pixel", "altitude", "liftoff", "cipher", "kids", "street", "kidsbook")
 PLACEHOLDER = re.compile(r"\b(TITLE|IMAGE|TEXT|SOURCE) REQUIRED\b")
 HEX = r"^#[0-9a-fA-F]{6}$"
 
