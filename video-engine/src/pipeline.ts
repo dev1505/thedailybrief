@@ -351,7 +351,8 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     // original "vertical" template in their colours
     if (brief.theme.template !== "vertical" && !fs.readFileSync(classicThemeJs(brief.theme.template), "utf-8").includes("K.VERTICAL")) {
       log("TEMPLATE", `"${brief.theme.template}" has no 9:16 layout; using the original "vertical" in its colours`);
-      brief.theme = { ...brief.theme, template: "vertical" };
+      // the page gets body class skin-<template> so the vertical theme can dress the Short in that theme's look
+      brief.theme = { ...brief.theme, skin: brief.theme.template, template: "vertical" };
     }
   } else if (vertical) {
     // Shorts / Reels run on the shared 9:16 engine ("vertical": safe zones, karaoke captions, mascot pod), dressed

@@ -61,7 +61,7 @@ export function writeProject(dir: string, brief: Brief, tl: Timeline, audioName:
 <html lang="${brief.lang || "en"}">
 <head><meta charset="utf-8"><title>${brief.title.replace(/</g, "&lt;")}</title>
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="theme.css"></head>
-<body class="t-${tf.base} t-${theme}${tf.meta?.genre ? " g-" + tf.meta.genre : ""} fmt-${brief.format || "long"}${brief.format === "short" || brief.format === "reel" ? " v" : ""}"><div id="stage"></div>
+<body class="t-${tf.base} t-${theme}${tf.meta?.genre ? " g-" + tf.meta.genre : ""} fmt-${brief.format || "long"}${brief.theme?.skin ? " skin-" + brief.theme.skin : ""}${brief.format === "short" || brief.format === "reel" ? " v" : ""}"><div id="stage"></div>
 <script src="data.js"></script><script src="engine.js"></script><script src="kit.js"></script><script src="theme.js"></script>
 </body></html>
 `
@@ -185,7 +185,7 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
 <html lang="${brief.lang || "en"}">
 <head><meta charset="utf-8"><title>${brief.title.replace(/</g, "&lt;")}</title>
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="theme.css"></head>
-<body class="t-${theme} fmt-${brief.format || "long"}${brief.format === "short" || brief.format === "reel" ? " v" : ""}"><div id="stage"></div>
+<body class="t-${theme} fmt-${brief.format || "long"}${brief.theme?.skin ? " skin-" + brief.theme.skin : ""}${brief.format === "short" || brief.format === "reel" ? " v" : ""}"><div id="stage"></div>
 <script src="data.js"></script><script src="engine.js"></script><script src="kit.js"></script><script src="theme.js"></script>
 </body></html>
 `

@@ -248,3 +248,77 @@
 .t-vertical .cursor { width: 80px; height: 80px; }
 .t-vertical .cursor svg { width: 70px; height: 70px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
 .t-vertical .ripple { width: 150px; height: 150px; margin: -75px 0 0 -75px; border: 6px solid #fff; }
+
+/* ======================================================================================================
+   skin-altitude: the Short of an "altitude" video (Sounds Fake. It's Real.) in the same night-sky look as
+   the long one: navy sky instead of the red stage, pictures that melt into the dark (no white frames),
+   cockpit-amber digits in Departure Mono, international-orange highlights. Body class set by the pipeline.
+   ====================================================================================================== */
+.skin-altitude { --f-px: "Departure", "Mono", ui-monospace, monospace; --acc: #ff6a13; --acc-hi: #ffc24a; --acc-deep: #6b2a06; --acc-rgb: 255,106,19; --amber: #ffc24a; }
+.skin-altitude, .skin-altitude body, .skin-altitude #stage { background: #050913; }
+.skin-altitude .vt-bg { background: radial-gradient(ellipse 120% 70% at 50% 108%, #1d2b55 0%, #0b1328 45%, #050913 80%); }
+.skin-altitude .vt-glow.ga { background: rgba(60, 100, 200, .55); }
+.skin-altitude .vt-glow.gb { background: rgba(255, 106, 19, .35); }
+.skin-altitude .vt-glow.gr { background: rgba(255, 106, 19, .4); }
+/* the neon floor grid becomes a faint LED dot sky */
+.skin-altitude .vt-floor { transform: none; inset: 0; top: 0; left: 0; right: 0; height: auto; opacity: .5; -webkit-mask-image: none; mask-image: none;
+  background-image: radial-gradient(circle, rgba(220, 230, 255, .16) 1.4px, transparent 2px); background-size: 34px 34px; }
+.skin-altitude .vt-bd { filter: blur(22px) brightness(.4) saturate(1.3); }
+
+/* chips, progress, captions */
+.skin-altitude .vt-prog .seg i { background: linear-gradient(90deg, #ff6a13, #ffc24a); }
+.skin-altitude .vt-chip { background: rgba(5, 9, 19, .86); border-color: rgba(255, 194, 74, .35); }
+.skin-altitude .vt-chip-lb { font-family: var(--f-px); font-weight: 400; letter-spacing: 2px; color: #ffc24a; }
+.skin-altitude .vt-w.em, .skin-altitude .vt-hw.em, .skin-altitude .vt-tw.em, .skin-altitude .vt-sw.em { color: #ffc24a; }
+.skin-altitude .vt-cap-hl, .skin-altitude .vt-head-hl { background: #ff6a13; }
+
+/* hook: the hero melts into the night (soft top/bottom), number sticker as a cockpit readout */
+.skin-altitude .vt-hero-shade { background: linear-gradient(180deg, rgba(5, 9, 19, .9) 0%, rgba(5, 9, 19, .45) 16%, rgba(5, 9, 19, .25) 40%, rgba(5, 9, 19, .5) 58%, rgba(5, 9, 19, .9) 70%, #050913 100%); }
+.skin-altitude .vt-stk { background: rgba(5, 9, 19, .9); color: #ffc24a; box-shadow: 0 0 0 4px #ff6a13, 0 24px 70px rgba(0, 0, 0, .6); border-radius: 18px; }
+.skin-altitude .vt-stk-big, .skin-altitude .vt-stk.up .vt-stk-big, .skin-altitude .vt-stk.down .vt-stk-big { font-family: var(--f-px); font-weight: 400; letter-spacing: 0; color: #ffc24a; text-shadow: 0 0 30px rgba(255, 194, 74, .45); }
+.skin-altitude .vt-stk-small { color: #c9d1e8; font-family: var(--f-px); font-weight: 400; }
+
+/* title cards: night sky, the chapter number as an amber outline */
+.skin-altitude .vt-tc, .skin-altitude .vt-tc1, .skin-altitude .vt-tc2, .skin-altitude .vt-tc3 { background: radial-gradient(ellipse 110% 70% at 50% 105%, #22336a 0%, #0b1328 50%, #050913 85%); }
+.skin-altitude .vt-tc-stripes { background-image: radial-gradient(circle, rgba(220, 230, 255, .14) 1.4px, transparent 2px); background-size: 34px 34px; }
+.skin-altitude .vt-tc-num text { stroke: rgba(255, 194, 74, .28); }
+.skin-altitude .vt-tt-hl { background: rgba(255, 106, 19, .9); }
+
+/* pictures: no white frame or polaroid border; the edges feather into the sky */
+.skin-altitude .vt-frame, .skin-altitude .vt-polaroid, .skin-altitude .vt-pcard, .skin-altitude .vt-drv {
+  box-shadow: none !important; background: transparent; border-radius: 0; outline: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.skin-altitude .vt-frame .img-bg, .skin-altitude .vt-polaroid .img-bg { filter: blur(34px) saturate(1.35) brightness(.32); }
+.skin-altitude .vt-fimg { background: transparent; }
+/* people cards keep their solid name strip readable: only the photo part feathers */
+.skin-altitude .vt-pcard { -webkit-mask-image: linear-gradient(180deg, transparent, #000 8%); mask-image: linear-gradient(180deg, transparent, #000 8%); -webkit-mask-composite: source-over; mask-composite: add; }
+.skin-altitude .vt-pcap { background: #0b1328; }
+
+/* numbers: cockpit readout, digits and label with room between them */
+.skin-altitude .vt-num, .skin-altitude .vt-num.up, .skin-altitude .vt-num.down { background: rgba(5, 9, 19, .9); box-shadow: 0 0 0 4px #ff6a13, 0 30px 80px rgba(0, 0, 0, .6); border-radius: 20px; }
+.skin-altitude .vt-nbig { font-family: var(--f-px); font-weight: 400; letter-spacing: 0; line-height: 1.15; color: #ffc24a; text-shadow: 0 0 34px rgba(255, 194, 74, .45); }
+.skin-altitude .vt-num.up .vt-nbig { color: #4ee59a; text-shadow: 0 0 34px rgba(78, 229, 154, .4); }
+.skin-altitude .vt-nsmall { margin-top: 24px; font-family: var(--f-px); font-weight: 400; letter-spacing: 3px; color: #dfe6ff; }
+
+/* twist: night, not blood red; normal word spacing so words never run together */
+.skin-altitude .vt-twbg { background: radial-gradient(ellipse 85% 50% at 50% 42%, rgba(255, 106, 19, .28), #050913 75%); }
+.skin-altitude .vt-twk { background: #ff6a13; font-family: var(--f-px); font-weight: 400; }
+.skin-altitude .vt-twbig, .skin-altitude .vt-twbox.up .vt-twbig, .skin-altitude .vt-twbox.down .vt-twbig { letter-spacing: -1px; word-spacing: .12em; color: #ffc24a; text-shadow: 0 0 50px rgba(255, 194, 74, .45); }
+.skin-altitude .vt-twsmall { color: #dfe6ff; }
+.skin-altitude .vt-glabel .vt-gm, .skin-altitude .vt-fl, .skin-altitude .vt-pcap span { color: #ffc24a; }
+.skin-altitude .vt-fact, .skin-altitude .vt-witem { background: rgba(14, 22, 48, .85); border-color: rgba(150, 170, 230, .2); }
+
+/* punch stamp: the rubber "REAL" stamp of the long video */
+.skin-altitude .vt-stamp-in { background: rgba(5, 9, 19, .7); border: 10px solid #ff6a13; box-shadow: 0 30px 90px rgba(0, 0, 0, .6); }
+.skin-altitude .vt-stamp-tx { color: #ff6a13; text-shadow: none; }
+.skin-altitude .vt-stamp.next .vt-stamp-in { background: #050913; border-color: #ffc24a; }
+
+/* outro */
+.skin-altitude .vt-endhead i { background: #ff6a13; }
+.skin-altitude .cta-btn { background: rgba(14, 22, 48, .85); }
+.skin-altitude .vt-subglow { background: radial-gradient(ellipse, rgba(255, 106, 19, .5), transparent 70%); }
+/* altitude: the hook photo fills the screen (no hard side edges); framed photos float on the sky, no dark fill box behind them */
+.skin-altitude .vt-hero .img-in { background-size: cover; }
+.skin-altitude .vt-hero .img-bg { display: none; }
+.skin-altitude .vt-frame .img-bg, .skin-altitude .vt-polaroid .img-bg { opacity: 0; }
