@@ -38,6 +38,221 @@
     return fin;
   }
 
+  let host;
+
+  /* ================= 9:16 (Shorts / Reels): the chain runs downwards ================= */
+  // Safe area: nothing important above y 120, below y 1560 or right of x 980 (the app's own buttons sit there).
+  async function vertical() {
+    document.body.classList.add("ch-v");
+    const HK = T("hook");
+    const OU = T("outro");
+    const X = B.sections.map((s, i) => {
+      const b = T(`sec-${i}`);
+      const tl = b.lines.find((l) => s.title && l.id === s.title.id) || b.lines[0];
+      const body = b.lines.filter((l) => l !== tl);
+      const in0 = (body[0] ? body[0].start : tl.end + 0.4) - 0.3;
+      return { s, i, b, tl, body, S: b.start, E: b.end, in0 };
+    });
+    const layer = (cls, a, b, z) => {
+      const el = h("div", "ch-layer " + cls, stage);
+      if (z) el.style.zIndex = z;
+      hook((t) => {
+        const o = Math.min(a <= 0 ? 1 : prog(t, a, a + 0.25), 1 - prog(t, b, b + 0.25));
+        el.style.opacity = o.toFixed(3);
+        el.style.visibility = o > 0.002 ? "visible" : "hidden";
+      });
+      return el;
+    };
+    h("div", "ch-bg", stage);
+    const pics = h("div", "ch-pics", stage);
+    h("div", "ch-grade see-through", stage);
+
+    /* pictures: full screen, one per spoken beat, a new one drops in from below like the next block */
+    const pw = [{ t0: 0, t1: HK.end, pool: HK.lines.flatMap((l) => K.lineSlots(l.id)) }];
+    X.forEach((x) => pw.push({ t0: x.in0 - 0.1, t1: x.E, pool: K.sectionSlots(x.s) }));
+    pw.push({ t0: OU.start, t1: total, pool: OU.lines.flatMap((l) => K.lineSlots(l.id)) });
+    K.planShots(pw, { min: 2.6, want: 4 }).forEach((sh) => {
+      const img = image(sh.slot, pics, "ch-pic", { fit: "cover", credit: false });
+      if (!img) return;
+      const tin = sh.first ? Math.max(0, sh.t0 - 0.2) : sh.t0 - 0.3;
+      set(img.el, { visibility: "hidden" }, 0);
+      set(img.el, { visibility: "visible" }, tin);
+      if (sh.first) {
+        if (tin > 0) anim(img.el, [{ opacity: 0 }, { opacity: 1 }], tin, 0.3);
+      } else {
+        anim(img.el, [{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)" }], tin, 0.55, { ease: "inOut" });
+        cue(tin + 0.05, "whoosh", 0.35);
+      }
+      if (sh.last && sh.t1 < total - 0.1) anim(img.el, [{ opacity: 1 }, { opacity: 0 }], sh.t1, 0.3, { fill: "forwards" });
+      set(img.el, { visibility: "hidden" }, sh.t1 + 0.6);
+      kenBurns(img, tin, sh.t1 - tin + 0.6, { from: 1.2, to: 1.04 });
+    });
+
+    /* channel name + chain progress, always on */
+    const hud = h("div", "ch-hud", stage);
+    h("div", "ch-brand", hud, `<i></i><span>${esc(B.channel)}</span>`);
+    const pg = h("div", "ch-prog", hud);
+    [HK, ...X.map((x) => x.b), OU].forEach((b, i) => {
+      if (i) h("b", "", pg);
+      const c = h("i", "", pg);
+      anim(c, [{ background: "rgba(196,255,61,0)" }, { background: "rgba(196,255,61,1)" }], b.start + 0.05, 0.3);
+    });
+
+    /* the chain: a block per chapter, linked downwards */
+    const GAPV = 1080;
+    const chain = h("div", "ch-chain", stage);
+    h("div", "ch-scrim see-through", chain);
+    const track = h("div", "ch-track", chain);
+    const BYV = (i) => 780 + i * GAPV;
+    const wins = X.map((x) => [x.S - 0.1, x.in0]);
+    hook((t) => {
+      let o = 0;
+      for (const [a, b] of wins) o = Math.max(o, Math.min(prog(t, a, a + 0.25), 1 - prog(t, b, b + 0.25)));
+      chain.style.opacity = o.toFixed(3);
+      chain.style.visibility = o > 0.002 ? "visible" : "hidden";
+    });
+    const cam = K.camera(track, 1080, 1920, { s: 1, x: 0, y: 960 - 780 - 0.35 * GAPV, r: 0 });
+    X.forEach((x, i) => {
+      const lk = h("div", "lnk-v", track);
+      lk.style.top = BYV(i) - 220 - GAPV + 440 + "px";
+      lk.style.height = GAPV - 440 + "px";
+      const fill = h("i", "", lk);
+      const el = h("div", "blk", track);
+      el.style.cssText = `left:390px;top:${BYV(i) - 150}px`;
+      h("div", "b-top", el);
+      h("div", "b-side", el);
+      const face = h("div", "b-face", el);
+      h("div", "b-k", face, "BLOCK");
+      const num = h("div", "b-num", face, pad2(i + 1));
+      const hs = h("div", "b-hash", face);
+      const name = String((x.s.title && x.s.title.text) || x.s.label).replace(/^\d+\.\s*/, "");
+      x.lab = h("div", "b-lab", el, esc(name));
+      const m0 = x.S + 0.25;
+      const m1 = Math.min(x.S + 1.05, x.in0 - 0.6);
+      cam.to(x.S - 0.1, 0.55, 1, 540, BYV(i) + 60, { clamp: false });
+      cam.to(x.in0 - 0.25, 0.5, 4.6, 540, BYV(i), { clamp: false });
+      anim(fill, [{ scale: "1 0" }, { scale: "1 1" }], x.S, 0.45, { ease: "inOut" });
+      hashText(hs, "v" + i + B.topic, 16, m0, m1);
+      anim(face, [{ boxShadow: "0 0 0 2px rgba(196,255,61,0), 0 0 0px rgba(196,255,61,0)" }, { boxShadow: "0 0 0 4px rgba(196,255,61,1), 0 0 90px rgba(196,255,61,.5)" }], m0, 0.3);
+      anim(num, [{ color: "#3b2a66" }, { color: "#ffffff" }], m1 - 0.1, 0.2);
+      anim(el, [{ scale: 1.15 }, { scale: 1.3 }, { scale: 1.2 }], m1 - 0.05, 0.4);
+      for (let k = 0; k < 4; k++) cue(m0 + (k * (m1 - m0)) / 4, "tick", 0.35);
+      cue(m1, "chime", 0.5);
+      cue(x.in0 - 0.2, "whoosh", 0.7);
+    });
+
+    /* captions: short groups of words, written as they are spoken */
+    const caps = [];
+    const capBox = h("div", "ch-caps", stage);
+    function sayV(line, tEnd) {
+      const groups = [];
+      let g = [];
+      line.tokens.forEach((tk, i) => {
+        g.push(i);
+        const len = g.reduce((a, j) => a + line.tokens[j].w.length + 1, 0);
+        const left = line.tokens.length - i - 1;
+        if ((len >= 25 && left > 1) || (/[,.:?!]["”]?$/.test(tk.w) && len >= 12 && left > 0)) (groups.push(g), (g = []));
+      });
+      if (g.length) groups.push(g);
+      groups.forEach((ix, q) => {
+        const el = h("div", "cap-ln", capBox);
+        const tx = h("div", "cap-tx", el);
+        const part = { ...line, tokens: ix.map((i) => line.tokens[i]) };
+        const spans = tokens(tx, part, "cw");
+        const a = part.tokens[0].s - 0.08;
+        const b = q < groups.length - 1 ? line.tokens[groups[q + 1][0]].s - 0.1 : tEnd;
+        set(el, { visibility: "hidden" }, 0);
+        set(el, { visibility: "visible" }, a);
+        set(el, { visibility: "hidden" }, b);
+        spans.forEach((sp, i) => anim(sp, [{ opacity: 0, translate: "0 0.3em" }, { opacity: 1, translate: "0 0" }], part.tokens[i].s - 0.05, 0.16));
+        caps.push({ tx, spans, caret: h("i", "cap-caret", tx), part });
+      });
+    }
+
+    /* hook: the question, huge */
+    const hkL = layer("ch-hook", 0, HK.end - 0.15);
+    const hks = HK.lines.map((l, k) => {
+      const tx = h("div", "vh-tx", hkL);
+      const spans = tokens(tx, l, "hw");
+      const nx = HK.lines[k + 1];
+      if (k) {
+        set(tx, { visibility: "hidden" }, 0);
+        set(tx, { visibility: "visible" }, l.start - 0.1);
+      }
+      // the first line is fully readable from frame 0 (it is the Short's still); the spoken word lights up
+      spans.forEach((sp, i) => anim(sp, k ? [{ opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1 }] : [{ opacity: 0.8 }, { opacity: 1 }], l.tokens[i].s - 0.05, 0.2));
+      if (nx) set(tx, { visibility: "hidden" }, nx.start - 0.1);
+      cue(k ? l.start - 0.1 : 0.05, "boom", 0.8);
+      return tx;
+    });
+
+    /* chapters: figure in the upper half, captions under it */
+    const figs = [];
+    X.forEach((x) => {
+      const d = layer("ch-sec", x.in0, x.E - 0.15);
+      const hd = h("div", "vx-hd", d, `<b>#${pad2(x.i + 1)}</b><span>${esc(String((x.s.title && x.s.title.text) || x.s.label).replace(/^\d+\.\s*/, ""))}</span>`);
+      anim(hd, [{ translate: "-60px 0" }, { translate: "0 0" }], x.in0, 0.4);
+      const vv = x.s.visual || {};
+      const cueT = (c, d0) => {
+        const l = (x.s.lines || []).find((q) => q.cue === c);
+        return l && LINES[l.id] ? LINES[l.id].start : d0;
+      };
+      const fs = x.s.kind === "twist" ? [{ big: vv.big, small: vv.small, tone: "up" }] : vv.stats || [];
+      fs.slice(0, 2).forEach((f, k) => {
+        const f0 = h("div", "vf st " + (f.tone || "flat"), d);
+        const big = h("div", "st-big", f0, esc(f.big));
+        h("div", "st-sm", f0, esc(f.small));
+        // the figure lands on the word that says it
+        const c = x.s.kind === "twist" ? "twist" : "stat-" + k;
+        const ln = (x.s.lines || []).find((q) => q.cue === c);
+        const em = ln && LINES[ln.id] && LINES[ln.id].tokens.find((tk) => tk.em);
+        const a = Math.max(x.in0 + 0.1, (em ? em.s : cueT(c, x.in0 + 0.4)) - 0.1);
+        anim(f0, [{ opacity: 0, scale: 2, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)" }], a, 0.35);
+        if (parseFloat(f.big)) K.countUp(big, f.big, a, 0.9);
+        const nx = fs[k + 1] && cueT("stat-" + (k + 1), null);
+        if (nx) anim(f0, [{ opacity: 1 }, { opacity: 0 }], nx - 0.3, 0.2, { fill: "forwards" });
+        cue(a, "boom", 0.9);
+        host.react(a + 0.1, f.tone === "down" ? "oops" : "wow", { hold: 1.1 });
+        figs.push(big);
+      });
+      x.body.forEach((l, k) => sayV(l, x.body[k + 1] ? x.body[k + 1].start - 0.15 : x.E - 0.1));
+      host.morph(x.in0, x.s.kind === "numbers" ? "chart" : "bolt").morph(x.in0 + 3, "owl");
+    });
+
+    /* outro */
+    const ouL = layer("ch-outro", OU.start, total + 1);
+    const wrap = h("div", "ou-cta", ouL);
+    const cta = K.cta(wrap);
+    const last = OU.lines[OU.lines.length - 1];
+    anim(wrap, [{ opacity: 0, translate: "0 60px" }, { opacity: 1, translate: "0 0" }], last.start - 0.5, 0.4);
+    OU.lines.forEach((l, k) => sayV(l, OU.lines[k + 1] ? OU.lines[k + 1].start - 0.15 : total + 1));
+
+    await K.ready();
+    hks.forEach((e) => K.fit(e, { min: 70, max: 132, maxW: 960, maxH: 640 }));
+    figs.forEach((e) => K.fit(e, { min: 90, max: e.textContent.length < 3 ? 420 : 190, maxW: 920, maxH: 430 }));
+    X.forEach((x) => K.fit(x.lab, { min: 40, max: 66, maxW: 760, maxH: 170 }));
+    caps.forEach((c) => {
+      K.fit(c.tx, { min: 50, max: 82, maxW: 900, maxH: 300 });
+      const bx = c.spans.map((sp) => [sp.offsetLeft + sp.offsetWidth, sp.offsetTop, sp.offsetHeight]);
+      hook((t) => {
+        let k = -1;
+        c.part.tokens.forEach((tk, i) => tk.s - 0.05 <= t && (k = i));
+        c.caret.style.opacity = k < 0 ? 0 : 1;
+        if (k >= 0) c.caret.style.cssText = `opacity:1;left:${bx[k][0] + 10}px;top:${bx[k][1] + bx[k][2] * 0.16}px;height:${bx[k][2] * 0.7}px`;
+      });
+    });
+    host.place(0, 0.001, 540, 1440, 0.62);
+    host.hop(0.4);
+    host.morph(cta.btns.subscribe ? cta.btns.subscribe.t + 0.1 : last.end, "check").morph(last.end - 0.3, "owl");
+    K.ctaBursts(cta, wrap);
+    K.finalize();
+  }
+  if (K.VERTICAL) {
+    host = K.mascot(stage, { size: 300 });
+    host.el.classList.add("ch-host");
+    return vertical();
+  }
+
   /* ================= time plan ================= */
   const HK = T("hook");
   const BT = T("boot");
@@ -354,7 +569,7 @@
   const endc = h("div", "ou-end", ouL, `<i></i><span>${esc(B.channel)}</span><em>${esc(tr("New block every weekday"))}</em>`);
 
   /* ================= host ================= */
-  const host = K.mascot(stage, { size: 300 });
+  host = K.mascot(stage, { size: 300 });
   host.el.classList.add("ch-host");
 
   /* ================= measure ================= */
