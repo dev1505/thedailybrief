@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Thumbnails for the "altitude" theme (true stories that sound fake): a designed UI, not a sticker collage.
- * A cockpit altimeter readout, the hook in two heavy lines, the hero's photo in an aircraft window, a rubber
- * stamp, the channel tag and Pip. Uses only the run's own pictures (images/<n>.*), so it is never AI-generated.
+ * A streaming-app hero banner: the story's picture full screen, the hero melting into it, a huge altitude title,
+ * a genre chip, a Watch-style button, a row of story cards, the channel wordmark and Pip as the avatar. Uses only the run's own pictures (images/<n>.*), so it is never AI-generated.
  *
- *   node tools/altitude-thumb.mjs RUN [--hero 0] [--sky 5] [--alt "33,330 FT"] [--hook "NO|PARACHUTE"] [--stamp "SHE LIVED"]
+ *   node tools/altitude-thumb.mjs RUN [--hero 0] [--sky 5] [--alt "33,330 FT"] [--hook "NO|PARACHUTE"] [--stamp "SHE LIVED"] [--portrait 1] [--sky2 6] [--cards 5,8,10,2]
  *
  * Writes RUN/thumbnails/altitude-{A,B}.jpg (1280×720) and altitude-short.jpg (1080×1920).
  */
@@ -49,98 +49,84 @@ const PIXEL = font(path.join(ENGINE, "template", "fonts", "departure.woff2"));
 const url = (f) => pathToFileURL(f).href;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-/** the altimeter tape down one edge, the pointer on the story's altitude */
-function tape(h, x, ptrY) {
-  let s = "";
-  for (let k = -12; k <= 12; k++) {
-    const y = ptrY + k * 28;
-    if (y < 10 || y > h - 10) continue;
-    const major = k % 2 === 0;
-    s += `<line x1="${major ? 30 : 46}" x2="70" y1="${y}" y2="${y}" stroke="rgba(220,230,255,${major ? 0.7 : 0.35})" stroke-width="3"/>`;
-    if (k % 4 === 0 && k) s += `<text x="24" y="${y + 7}" text-anchor="end" font-family="Px" font-size="20" fill="rgba(230,238,255,.7)">${33 - k / 2}</text>`;
-  }
-  return `<svg class="tape" style="left:${x}px" width="80" height="${h}" viewBox="0 0 80 ${h}">${s}<path d="M72 ${ptrY} l14 -12 v24 z" fill="#ff6a13"/></svg>`;
-}
+// streaming-app hero (owner 2026-12-22, from streaming home-screen references): the picture is the stage, the
+// subject melts into the dark, huge mixed-size title, a genre chip, a Watch button, a row of story cards.
+const portrait = pic(opt("portrait", "1"));
+const cards = opt("cards", "5,8,10,2").split(",").map((n) => pic(n.trim())).filter(Boolean);
+const bg2 = pic(opt("sky2", "6")) || sky;
 
 function page(W, H, v) {
   const tall = H > W;
+  const S = v.s; // scale
   const css = `
 @font-face{font-family:Anton;src:url(${ANTON})}
 @font-face{font-family:Px;src:url(${PIXEL})}
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:${W}px;height:${H}px;overflow:hidden;background:#050913}
-.sky{position:absolute;inset:0;background:url("${url(sky)}") center/cover;filter:saturate(1.1) contrast(1.05) blur(${v.blur || 2.5}px) brightness(.8);transform:scale(1.04)}
-.shade{position:absolute;inset:0;background:${tall
-    ? "linear-gradient(180deg,rgba(5,9,19,.25) 0%,rgba(5,9,19,.15) 40%,rgba(5,9,19,.85) 62%,#050913 80%)"
-    : "linear-gradient(90deg,#050913 0%,rgba(5,9,19,.93) 38%,rgba(5,9,19,.55) 62%,rgba(5,9,19,.25) 100%)"}}
-.dots{position:absolute;inset:0;background:radial-gradient(circle,rgba(220,230,255,.20) 0 1.6px,transparent 2.2px) 0 0/16px 16px;
-  -webkit-mask-image:${tall ? "linear-gradient(180deg,transparent 50%,#000 75%)" : "linear-gradient(90deg,#000 0%,#000 40%,transparent 70%)"}}
-.tape{position:absolute;top:0}
-.win{position:absolute;border-radius:${v.winR}px;background:linear-gradient(160deg,#f1f4f9,#b4bccb);box-shadow:0 0 0 3px rgba(255,255,255,.35),0 30px 70px rgba(0,0,0,.6),inset 0 3px 8px rgba(255,255,255,.8);padding:${v.bez}px}
-.win .ph{position:relative;width:100%;height:100%;border-radius:${v.winR - v.bez}px;overflow:hidden;background:#111 url("${url(hero)}") ${v.heroPos}/cover;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
-.win .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 30%);box-shadow:inset 0 12px 30px rgba(0,0,0,.35)}
-.alt{position:absolute;display:flex;align-items:center;gap:${v.altGap}px;padding:${v.altPad};border-radius:12px;background:rgba(3,6,14,.88);box-shadow:0 0 0 3px #ff6a13,0 16px 40px rgba(0,0,0,.5)}
-.alt small{font:400 ${v.altLab}px Px;color:#8e9abb;letter-spacing:2px}
-.alt b{font:400 ${v.altNum}px/1 Px;color:#ffc24a;text-shadow:0 0 24px rgba(255,194,74,.55);letter-spacing:-1px;white-space:nowrap}
-.alt i{width:0;height:0;border-left:${v.altArrow}px solid transparent;border-right:${v.altArrow}px solid transparent;border-top:${v.altArrow * 1.4}px solid #ff6a13}
-.hook{position:absolute;font-family:Anton;color:#fff;line-height:.9;text-transform:uppercase;letter-spacing:1px;text-shadow:0 6px 30px rgba(0,0,0,.6)}
-.hook div{white-space:nowrap}
-.hook .o{color:#ff6a13}
-.stamp{position:absolute;font:${v.stampSz}px/1 Anton;color:#ff6a13;letter-spacing:3px;text-transform:uppercase;padding:${v.stampPad};border:${v.stampB}px solid #ff6a13;border-radius:14px;
-  transform:rotate(-8deg);background:rgba(5,9,19,.55);
-  -webkit-mask-image:radial-gradient(circle at 30% 40%,#000 0 60%,rgba(0,0,0,.82) 100%)}
-.brand{position:absolute;display:flex;align-items:center;gap:${v.brGap}px;padding:${v.brPad};border-radius:12px;background:rgba(3,6,14,.92);box-shadow:0 0 0 2px rgba(255,194,74,.45)}
-.brand span{font:400 ${v.brSz}px Px;color:#ffc24a;letter-spacing:2px;text-transform:uppercase;white-space:nowrap}
-.brand em{font:400 ${v.brSz * 0.62}px Px;color:#c9d1e8;font-style:normal;letter-spacing:1.5px;text-transform:uppercase;display:block;margin-top:4px}
-.pip{position:absolute;filter:drop-shadow(0 10px 20px rgba(0,0,0,.55))}
-.bang{position:absolute;display:flex;gap:${v.bangGap}px}
-.bang i{display:block;width:${v.bangW}px;background:#ffc24a;box-shadow:0 0 14px rgba(255,194,74,.6)}
-.trail{position:absolute;inset:0}
+html,body{width:${W}px;height:${H}px;overflow:hidden;background:#050913;font-family:Px}
+.bg{position:absolute;inset:-20px;background:url("${url(v.bg)}") ${v.bgPos || "center"}/cover;filter:saturate(1.25) brightness(.62) blur(${v.blur}px)}
+.grade{position:absolute;inset:0;background:linear-gradient(200deg,rgba(255,106,19,.22),rgba(10,40,110,.35) 55%,rgba(5,9,19,.2));mix-blend-mode:soft-light}
+.who{position:absolute;${v.whoAt};background:url("${url(v.who)}") ${v.whoPos}/cover;filter:contrast(1.08) saturate(1.1);
+  -webkit-mask-image:${v.whoMask};-webkit-mask-composite:source-in;mask-composite:intersect}
+.whoTint{position:absolute;${v.whoAt};background:linear-gradient(180deg,rgba(255,140,60,.18),rgba(20,60,160,.3));mix-blend-mode:color;
+  -webkit-mask-image:${v.whoMask};-webkit-mask-composite:source-in;mask-composite:intersect}
+.shade{position:absolute;inset:0;background:${v.shade}}
+.nav{position:absolute;left:${v.pad}px;right:${v.pad}px;top:${28 * S}px;display:flex;align-items:center;gap:${30 * S}px}
+.logo{display:flex;align-items:center;gap:${10 * S}px;font-size:${30 * S}px;color:#ffc24a;letter-spacing:${3 * S}px;text-shadow:0 0 ${18 * S}px rgba(255,194,74,.55)}
+.logo i{width:${14 * S}px;height:${14 * S}px;background:#ff6a13;box-shadow:0 0 0 ${4 * S}px rgba(255,106,19,.3)}
+.tab{font-size:${19 * S}px;color:#c9d1e8;letter-spacing:${1.5 * S}px;text-transform:uppercase;padding-bottom:${6 * S}px}
+.tab.on{color:#fff;box-shadow:inset 0 -${3 * S}px 0 #ff6a13}
+.sp{flex:1}
+.av{width:${66 * S}px;height:${66 * S}px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 ${3 * S}px #ff6a13,0 ${8 * S}px ${20 * S}px rgba(0,0,0,.5);overflow:hidden}
+.copy{position:absolute;${v.copyAt}}
+.chip{white-space:nowrap;display:inline-flex;gap:${10 * S}px;align-items:center;font-size:${19 * S}px;letter-spacing:${1.5 * S}px;text-transform:uppercase;color:#7fe3d0;background:rgba(10,40,48,.75);padding:${7 * S}px ${14 * S}px;border-radius:${8 * S}px}
+.chip b{color:#ffc24a;font-weight:400}
+.t1{font:${v.t1}px/.88 Anton;color:#fff;letter-spacing:${1 * S}px;margin-top:${14 * S}px;text-shadow:0 ${6 * S}px ${40 * S}px rgba(0,0,0,.6);white-space:nowrap}
+.t1 small{font-size:.52em;color:#ffc24a;letter-spacing:${2 * S}px;margin-left:${10 * S}px}
+.t2{font:${v.t2}px/1 Anton;color:#fff;white-space:nowrap;margin-top:${6 * S}px;text-shadow:0 ${4 * S}px ${30 * S}px rgba(0,0,0,.6)}
+.t2 .o{color:#ff6a13}
+.t2 .thin{font-family:Px;font-size:.5em;letter-spacing:${2 * S}px;color:#dfe6ff;vertical-align:.35em;margin:0 ${6 * S}px}
+.row{display:flex;align-items:center;gap:${22 * S}px;margin-top:${22 * S}px}
+.btn{display:flex;align-items:center;gap:${12 * S}px;background:#ff6a13;color:#fff;font:${24 * S}px Px;letter-spacing:${1 * S}px;padding:${12 * S}px ${26 * S}px;border-radius:${40 * S}px;box-shadow:0 ${10 * S}px ${30 * S}px rgba(255,106,19,.45)}
+.btn i{width:0;height:0;border-top:${10 * S}px solid transparent;border-bottom:${10 * S}px solid transparent;border-left:${15 * S}px solid #fff}
+.link{font:${22 * S}px Px;color:#fff;letter-spacing:${1 * S}px;box-shadow:inset 0 -${2 * S}px 0 #fff;padding-bottom:${4 * S}px}
+.cards{position:absolute;${v.cardsAt};display:flex;align-items:flex-end;gap:${14 * S}px;padding:${12 * S}px;border-radius:${16 * S}px;background:rgba(14,22,48,.55);backdrop-filter:blur(6px)}
+.card{width:${v.cw}px;height:${v.ch}px;border-radius:${10 * S}px;background:#111 center/cover;box-shadow:0 ${8 * S}px ${20 * S}px rgba(0,0,0,.5)}
+.card.hi{width:${v.cw * 1.25}px;height:${v.ch * 1.3}px;margin-top:-${v.ch * 0.3}px;box-shadow:0 0 0 ${3 * S}px #ff6a13,0 ${14 * S}px ${30 * S}px rgba(0,0,0,.6)}
 `;
-  const bang = `<div class="bang" style="${v.bangAt}">${[0, 1].map(() => `<div><i style="height:${v.bangW * 3}px"></i><i style="height:${v.bangW}px;margin-top:${v.bangW * 0.6}px"></i></div>`).join("")}</div>`;
+  const cardHtml = cards.map((f, k) => `<div class="card${k === v.hi ? " hi" : ""}" style="background-image:url('${url(f)}')"></div>`).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div class="sky"></div><div class="shade"></div><div class="dots"></div>
-${v.tape ? tape(H, v.tapeX, v.tapeY) : ""}
-<svg class="trail" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path d="${v.trail}" fill="none" stroke="rgba(255,194,74,.8)" stroke-width="4" stroke-dasharray="4 14" stroke-linecap="round"/></svg>
-<div class="win" style="${v.winAt}"><div class="ph"></div></div>
-<div class="alt" style="${v.altAt}"><small>ALT</small><b>${esc(alt)}</b><i></i></div>
-<div class="hook" style="${v.hookAt}">${hook.map((l, k) => `<div class="${k === 0 ? "o" : ""}" style="font-size:${v.hookSz[k] || v.hookSz[v.hookSz.length - 1]}px">${esc(l)}</div>`).join("")}</div>
-<div class="stamp" style="${v.stampAt}">${esc(stamp)}</div>
-<div class="brand" style="${v.brAt}"><span>${esc(channel)}<em>${esc(series)}</em></span></div>
-<div class="pip" style="${v.pipAt}">${owlSvg(v.pip)}</div>${bang}
+<div class="bg"></div><div class="grade"></div>
+<div class="who"></div><div class="whoTint"></div>
+<div class="shade"></div>
+<div class="nav"><div class="logo"><i></i>${esc(channel)}</div>${tall ? "" : `<div class="tab on">${esc(series)}</div><div class="tab">True stories</div>`}<div class="sp"></div><div class="av">${owlSvg(Math.round(56 * S))}</div></div>
+<div class="copy">
+  <div class="chip">True story <b>· 1972</b></div>
+  <div class="t1">${esc(alt.replace(/\s*FT$/i, ""))}<small>FT</small></div>
+  <div class="t2"><span class="o">${esc(hook[0])}</span> ${esc(hook.slice(1).join(" "))}</div>
+  <div class="row"><div class="btn"><i></i>${esc(stamp)}</div><div class="link">Flight 367</div></div>
+</div>
+<div class="cards">${cardHtml}</div>
 </body></html>`;
 }
 
+const fadeL = "linear-gradient(90deg,transparent 0%,#000 38%)";
+const fadeB = "linear-gradient(180deg,#000 62%,transparent 98%)";
 const LONG_A = {
-  tape: true, tapeX: 6, tapeY: 250,
-  winAt: "left:742px;top:58px;width:470px;height:604px", winR: 150, bez: 26, heroPos: "50% 22%",
-  altAt: "left:96px;top:60px", altPad: "14px 22px", altGap: 16, altLab: 22, altNum: 64, altArrow: 14,
-  hookAt: "left:96px;top:184px", hookSz: [178, 112],
-  stampAt: "left:600px;top:566px", stampSz: 62, stampPad: "6px 20px 2px", stampB: 7,
-  brAt: "left:96px;bottom:34px", brPad: "10px 18px", brGap: 12, brSz: 26,
-  pipAt: "left:440px;top:560px", pip: 120, bangAt: "left:562px;top:556px", bangGap: 8, bangW: 10,
-  trail: "M690 40 C 640 160, 720 260, 735 330",
+  s: 1, pad: 56, bg: bg2, blur: 1.5, who: hero, whoPos: "50% 18%",
+  whoAt: "right:0;top:0;width:600px;height:720px", whoMask: `${fadeL},${fadeB}`,
+  shade: "linear-gradient(90deg,#050913 0%,rgba(5,9,19,.82) 34%,rgba(5,9,19,.1) 62%),linear-gradient(180deg,rgba(5,9,19,.55) 0%,transparent 18%,transparent 70%,rgba(5,9,19,.9) 100%)",
+  copyAt: "left:56px;top:118px", t1: 196, t2: 92,
+  cardsAt: "left:56px;bottom:26px", cw: 132, ch: 76, hi: 1,
 };
-// B: the number is the hook (instrument digits huge), the window on the left
 const LONG_B = {
-  ...LONG_A, tape: false,
-  winAt: "left:56px;top:58px;width:440px;height:604px", winR: 140,
-  altAt: "left:548px;top:64px", altNum: 50,
-  hookAt: "left:548px;top:170px", hookSz: [190, 112],
-  stampAt: "left:230px;top:570px",
-  brAt: "right:40px;bottom:34px",
-  pipAt: "left:560px;top:520px", pip: 132, bangAt: "left:690px;top:520px",
-  trail: "M1240 20 C 1150 140, 1210 260, 1120 330",
+  ...LONG_A, bg: sky, who: portrait || hero, whoPos: "62% 30%", hi: 2,
 };
 const SHORT = {
-  tape: true, tapeX: 6, tapeY: 560,
-  winAt: "left:170px;top:190px;width:740px;height:900px", winR: 230, bez: 38, heroPos: "50% 22%",
-  altAt: "left:170px;top:1150px", altPad: "18px 28px", altGap: 20, altLab: 30, altNum: 92, altArrow: 20,
-  hookAt: "left:96px;top:1300px", hookSz: [260, 196],
-  stampAt: "left:620px;top:1000px", stampSz: 84, stampPad: "8px 26px 2px", stampB: 9,
-  brAt: "left:96px;top:70px", brPad: "14px 22px", brGap: 14, brSz: 34,
-  pipAt: "left:720px;top:1300px", pip: 180, bangAt: "left:910px;top:1296px", blur: 6, bangGap: 12, bangW: 14,
-  trail: "M960 0 C 900 80, 980 140, 900 200",
+  s: 1.7, pad: 64, bg: bg2, blur: 2, who: hero, whoPos: "50% 15%",
+  whoAt: "left:60px;top:150px;width:960px;height:1000px", whoMask: "linear-gradient(180deg,transparent 0%,#000 12%,#000 68%,transparent 98%),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)",
+  shade: "linear-gradient(180deg,rgba(5,9,19,.75) 0%,transparent 14%,transparent 46%,rgba(5,9,19,.92) 62%,#050913 100%)",
+  copyAt: "left:64px;top:960px", t1: 290, t2: 140,
+  cardsAt: "left:64px;bottom:48px", cw: 180, ch: 112, hi: 1,
 };
 
 const out = path.join(run, "thumbnails");

@@ -608,3 +608,48 @@ body { background: var(--bg); color: var(--ink); }
 .d-vis .fact .fv { font-size: 24px; color: var(--ink); }
 /* facts panel solid (like the stat tiles): reads cleaner and nothing behind the chapter panel shows through */
 .d-vis .facts { background: #121b33; box-shadow: inset 0 0 0 1px rgba(150,170,230,.18); }
+
+/* ---------- pictures melt into the sky (owner 2026-12-22: "broad thick borders, just a box stuck on the page") ----------
+   no bezel, no card: the picture is a plate whose edges feather into the night, the blurred letterbox fill
+   becomes a dark coloured glow, a faint LED dot screen ties it to the channel look, and amber viewfinder
+   corners sit just outside it. Each picture zooms in out of a blur, then slowly pushes in (theme.js). */
+.d-frame, .hk-frame, .collage .img {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent), linear-gradient(180deg, transparent, #000 13%, #000 87%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.d-frame .ss-img, .hk-frame .hk-pic { inset: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.d-frame .img, .hk-frame .img, .collage .img { background: transparent; }
+.d-frame .img-bg, .hk-frame .img-bg, .collage .img-bg { filter: blur(38px) saturate(1.35) brightness(.42); }
+.d-frame .win-glare { inset: 0; border-radius: 0; box-shadow: none; opacity: .55; mix-blend-mode: multiply;
+  background: radial-gradient(circle, rgba(5,8,15,.55) 1px, transparent 1.5px) 0 0 / 5px 5px; }
+.d-hud, .hook:has(.hk-frame)::after {
+  position: absolute; pointer-events: none; z-index: 4; --cb: rgba(255,194,74,.85); --cl: 46px; --cw: 3px;
+  background:
+    linear-gradient(var(--cb), var(--cb)) left top / var(--cl) var(--cw) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) left top / var(--cw) var(--cl) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) right top / var(--cl) var(--cw) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) right top / var(--cw) var(--cl) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) left bottom / var(--cl) var(--cw) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) left bottom / var(--cw) var(--cl) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) right bottom / var(--cl) var(--cw) no-repeat,
+    linear-gradient(var(--cb), var(--cb)) right bottom / var(--cw) var(--cl) no-repeat; }
+/* the viewfinder corners frame the plate 14 px outside its edges */
+.d-hud { right: 42px; top: 82px; width: 668px; height: 468px; }
+.hook:has(.hk-frame)::after { content: ""; left: 1026px; top: 166px; width: 808px; height: 708px; --cl: 58px; }
+.hk-frame { overflow: hidden; }
+/* recap stack: three feathered plates, no frame */
+.collage .img { border-radius: 0 !important; }
+/* twist-card photo: a clean rounded print, no thick white edge */
+.d-vis .twist-card .tw-img { border: 0; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.d-vis .pphoto { border: 0; }
+/* streaming-app hero backdrop: the chapter's own picture, blurred and graded, fills the right of the panel */
+.d-hero { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit;
+  -webkit-mask-image: linear-gradient(90deg, transparent 18%, rgba(0,0,0,.35) 48%, #000 78%), linear-gradient(180deg, #000 60%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.d-hero .hero-pic { position: absolute; inset: -30px; filter: blur(14px) saturate(1.45) brightness(.5); }
+.d-hero::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 80% at 80% 40%, transparent, rgba(7,12,26,.55)); }
+.d-frame { z-index: 2; }
+/* plates glow in their own colours a little: the blurred fill is the glow */
+.d-frame .win-glare { opacity: .3; }
+.d-frame .img-bg, .hk-frame .img-bg, .collage .img-bg { filter: blur(38px) saturate(1.35) brightness(.3); }
+.hook .hk-img { opacity: .38; filter: blur(10px) saturate(1.3); }

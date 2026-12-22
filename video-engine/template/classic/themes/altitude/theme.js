@@ -611,8 +611,15 @@
     const sp = V3.split(s);
     const tx = K.sectionText(d, sp.s2);
     V3.impact(tx);
+    // the picture is a feathered plate that melts into the sky (owner 2026-12-22: no thick window bezel),
+    // with amber viewfinder corners beside it (outside the plate's fade mask)
+    // streaming-app hero: the chapter's picture, blurred and colour-graded, fills the panel behind everything
+    // and fades out to the left where the words sit (blurred ≥ 8 px, so it is a backdrop, not a picture on text)
+    const hero = h("div", "d-hero", d);
+    d.insertBefore(hero, d.firstChild);
     const frame = h("div", "d-frame", d);
     h("i", "win-glare", frame);
+    const hud = h("div", "d-hud", d);
     const vis = h("div", "d-vis", d);
     vis.classList.add("k-" + s.kind);
     let trendImg = null;
@@ -621,7 +628,7 @@
     const stamps = sp.punches.map((l) => V3.stamp(d, l));
     const nextC = sp.next ? V3.nextChip(d, sp.next) : null;
     const tw = sp.tw ? V3.twist(camEl, stage, sp.tw, 0, { host: null }) : null;
-    return { s, sp, d, wash, progFill, crumbEl, count, close, label, hostTag, tx, frame, vis, items, trendImg, stamps, nextC, tw };
+    return { s, sp, d, wash, progFill, crumbEl, count, close, label, hostTag, tx, frame, hud, hero, vis, items, trendImg, stamps, nextC, tw };
   });
 
   // recap
@@ -1073,8 +1080,26 @@
     });
     // the pictures this section's lines name, whole, in a pixel frame (a new one every 5–7 s)
     const shots = K.planShots([{ t0: ci0 + 0.2, t1: Eend - 0.9, pool: K.sectionSlots(s) }]);
-    K.slideshow(dt.frame, shots);
+    // every new picture zooms in out of a soft blur, then keeps pushing in slowly until the next one
+    K.slideshow(dt.frame, shots).forEach((sh) => {
+      if (!sh) return;
+      const tin = sh.first ? sh.t0 : sh.t0 - 0.2;
+      const tEnd = (sh.last ? sh.t1 + 0.5 : sh.t1 + 0.3) - tin;
+      anim(sh.img.el, [{ scale: 1.18, filter: "blur(10px) brightness(1.35)" }, { scale: 1, filter: "blur(0px) brightness(1)" }], tin, 0.9, { ease: "out" });
+      anim(sh.img.el, [{ scale: 1 }, { scale: 1.08 }], tin + 0.9, Math.max(0.5, tEnd - 0.9), { ease: "linear", fill: "forwards" });
+    });
+    shots.forEach((sh) => {
+      const im = image(sh.slot, dt.hero, "hero-pic", { fit: "cover", credit: false });
+      if (!im) return;
+      const tin = sh.first ? sh.t0 : sh.t0 - 0.2;
+      set(im.el, { visibility: "hidden", opacity: 0 }, 0);
+      set(im.el, { visibility: "visible" }, tin);
+      anim(im.el, [{ opacity: 0 }, { opacity: 1 }], tin, sh.first ? 0.8 : 0.6, { ease: "inOut" });
+      set(im.el, { visibility: "hidden" }, sh.last ? sh.t1 + 0.6 : sh.t1 + 0.5);
+      kenBurns(im, tin, sh.t1 - tin + 0.8, { from: 1.22, to: 1.06 });
+    });
     anim(dt.frame, [{ opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1 }], ci0 + 0.2, 0.5, { ease: "spring" });
+    anim(dt.hud, [{ opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1 }], ci0 + 0.35, 0.55, { ease: "out" });
     // people named one after another get their lineup over the data panel
     // (the data panel steps aside while they show: no panel text under a photo)
     [s.title, ...s.lines].forEach((l) => {
