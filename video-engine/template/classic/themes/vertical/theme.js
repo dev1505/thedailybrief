@@ -986,7 +986,7 @@
   await K.ready();
   K.setRoot(stage);
 
-  K.fit(headIn, { min: 54, max: 124, maxH: document.body.classList.contains("skin-liftoff") || document.body.classList.contains("skin-cipher") ? 440 : 550 }); // liftoff: clear of the tilted sticker
+  K.fit(headIn, { min: 54, max: 124, maxH: document.body.classList.contains("skin-liftoff") || document.body.classList.contains("skin-cipher") || document.body.classList.contains("skin-chain") ? 440 : 550 }); // liftoff: clear of the tilted sticker
   if (stk) {
     K.fit(stkBig, { min: 40, max: 112, maxH: 112, maxW: 360 });
     K.fit(stkSmall, { min: 16, max: 26, maxH: 36, maxW: 360 });
@@ -1192,7 +1192,7 @@
     cue(tl.start, "boom", 0.55);
     // the owl jumps into the transition, wears the beat's shape, then back to itself to react
     host.hop(S + 0.02);
-    host.morph(S + 0.1, (s.kind === "numbers" && document.body.classList.contains("skin-cipher") ? "chart" : K.KIND_SHAPE[s.kind]) || "news");
+    host.morph(S + 0.1, (s.kind === "numbers" && /skin-(cipher|chain)/.test(document.body.className) ? "chart" : K.KIND_SHAPE[s.kind]) || "news");
     const firstL = s.lines[0] ? LINES[s.lines[0].id] : null;
     const owlBack = twist ? tl.end + 0.25 : (s.lines[1] ? LINES[s.lines[1].id].start : firstL ? firstL.end : Eend) - 0.35;
     host.morph(Math.max(S + 1.2, owlBack), "owl");
