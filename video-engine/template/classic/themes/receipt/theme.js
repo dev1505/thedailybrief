@@ -313,7 +313,7 @@
     anim(d, [{ clipPath: "inset(0% 0 0 0)" }, { clipPath: "inset(0 0 100% 0)" }], b1, 0.32, { ease: "inOut", fill: "forwards" });
     const st = h("div", "cd-strip", d);
     const tx = h("div", "cd-tx", st, esc(B.channel));
-    cardFits.push([tx, { min: 90, max: 230, maxW: 1700, maxH: 260 }]);
+    cardFits.push([tx, { min: 90, max: 230, maxW: 1762, maxH: 290 }]);
     anim(st, [{ translate: "1920px 0" }, { translate: "0 0" }], b0 + 0.05, 0.4, { ease: "out" });
     const se = h("div", "id-se", d, esc(SERIES));
     anim(se, [{ opacity: 0, translate: "0 30px" }, { opacity: 1, translate: "0 0" }], b0 + 0.4, 0.3);
