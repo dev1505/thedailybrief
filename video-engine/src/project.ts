@@ -172,9 +172,11 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
     if (fs.existsSync(path.join(themeDir, f))) fs.copyFileSync(path.join(themeDir, f), path.join(dir, f));
     else fs.writeFileSync(path.join(dir, f), "");
   }
+  // extra typefaces are embedded only for the theme that names them
+  const themeCss = fs.readFileSync(path.join(dir, "theme.css"), "utf-8");
   fs.writeFileSync(
     path.join(dir, "fonts.css"),
-    [...FONTS.slice(0, 8), ...FONTS.filter(([fam]) => fam === "Departure")].map(
+    [...FONTS.slice(0, 8), ...FONTS.slice(8).filter(([fam]) => fam === "Departure" || themeCss.includes(fam))].map(
       ([fam, file, w]) =>
         `@font-face{font-family:"${fam}";src:url(data:font/woff2;base64,${fs.readFileSync(path.join(TEMPLATE_DIR, "fonts", file)).toString("base64")}) format("woff2");font-weight:${w};font-display:block}`
     ).join("\n")
