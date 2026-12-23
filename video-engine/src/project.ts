@@ -27,6 +27,8 @@ const FONTS: Array<[string, string, string]> = [
   ["Yeseva", "yeseva.woff2", "400"],
   ["CaveatCyr", "caveatcyr.woff2", "400 700"],
   ["Caveat", "caveat.woff2", "400 700"],
+  // the knit theme (OFL)
+  ["Gabarito", "gabarito.woff2", "400 900"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

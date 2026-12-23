@@ -500,8 +500,8 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
     const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
     // kids: the template schedules every sound itself (pop, sparkle, drumroll…); the news reaction layer stays off
-    // grove and snowpost tell gentle, sad stories: no bass hits, cash tills or pops, only the theme's own soft sounds
-    const reactions = soundDesign(brief, tl, cues, { level: o.sfx && !brief.kids && !["grove", "snowpost"].includes(brief.theme?.template ?? "") ? "full" : "off", music: !!o.music });
+    // grove, snowpost and knit tell gentle, sad stories: no bass hits, cash tills or pops, only the theme's own soft sounds
+    const reactions = soundDesign(brief, tl, cues, { level: o.sfx && !brief.kids && !["grove", "snowpost", "knit"].includes(brief.theme?.template ?? "") ? "full" : "off", music: !!o.music });
     fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions }, null, 1));
     if (!audioDone) {
       mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt: brief.kids ? undefined : twistAt, bright: !!brief.kids });
