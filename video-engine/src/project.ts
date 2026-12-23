@@ -23,6 +23,10 @@ const FONTS: Array<[string, string, string]> = [
   ["Manrope", "manrope.woff2", "200 800"],
   // the pixel theme's dot-matrix display face (Departure Mono, OFL, template/fonts/OFL-departuremono.txt)
   ["Departure", "departure.woff2", "400"],
+  // the snowpost theme: print and handwriting (both OFL)
+  ["Yeseva", "yeseva.woff2", "400"],
+  ["CaveatCyr", "caveatcyr.woff2", "400 700"],
+  ["Caveat", "caveat.woff2", "400 700"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

@@ -3,7 +3,7 @@
  * A soft felt-piano score written to fit one video: calm in the open, warm in the middle, thin in the sad chapter with real
  * silence around the hardest line, hopeful at the end. Synthesised here, so there is no licence to clear.
  *
- *   node tools/piano-bed.mjs TIMELINE.json OUT.wav [--sad N] [--quiet LINE_ID]     (N = index of the sad chapter)
+ *   node tools/piano-bed.mjs TIMELINE.json OUT.wav [--sad N] [--quiet LINE_ID] [--bells]     (N = index of the sad chapter; --bells adds soft Christmas bells)
  *   video-maker … --music OUT.wav
  */
 import fs from "node:fs";
@@ -39,6 +39,13 @@ function note(t, midi, vel, len = 4.5) {
     }
   }
 }
+// a small glass bell: two detuned partials that ring on
+const bells = rest.includes("--bells");
+function bell(t, midi, vel) {
+  const f = 440 * 2 ** ((midi - 69) / 12), a0 = Math.floor(t * SR), N = Math.min(buf.length - a0, 3 * SR);
+  if (a0 < 0) return;
+  for (const [m, a, d] of [[1, 1, 1.5], [2.76, 0.32, 3.2], [5.4, 0.1, 6]]) { const w = (2 * Math.PI * f * m) / SR; for (let i = 0; i < N; i++) buf[a0 + i] += vel * a * Math.min(1, i / 60) * Math.exp((-d * i) / SR) * Math.sin(w * i); }
+}
 // chords as [bass, tones…]
 const WARM = [[41, 60, 65, 69], [48, 60, 64, 67], [50, 57, 62, 65], [46, 58, 62, 65]]; // F C Dm Bb
 const SAD = [[38, 57, 62, 65], [46, 58, 62, 65], [43, 58, 62, 67], [45, 57, 61, 64]]; // Dm Bb Gm A
@@ -59,6 +66,7 @@ for (let t = 0.2; t < dur - 1.5; bar++) {
     [1, 2, 3, 2, 3, 2, 1].forEach((c, k) => note(t + (k + 1) * st + rnd() * 0.02, ch[c], v * (0.5 + rnd() * 0.2), 3.2));
   }
   if (bar % 2 === 0) note(t + (inSad ? 0 : 0.02), MEL[(bar / 2 + (t >= hope ? 3 : 0)) % MEL.length], v * 0.95, 5);
+  if (bells && !inSad) [0, 3, 5].forEach((k) => bell(t + (k * L) / 8, ch[1 + ((k + bar) % 3)] + 24, 0.022 + (k ? 0 : 0.012)));
   t += L;
 }
 // a small warm room
