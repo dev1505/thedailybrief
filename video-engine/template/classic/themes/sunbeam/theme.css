@@ -1,0 +1,76 @@
+/* Sunbeam: dark brown words on a sunlit plaster wall. Fraunces for the titles, Figtree for the rest. */
+:root { --bg: #eadfce; --ink: #3a2016; --hook-bg: #eadfce; --hi: #8e2f0a; --gold: #8e2f0a; }
+html, body, #stage { background: #eadfce; }
+body { color: var(--ink); }
+.sb-v, .sb-v #stage { width: 1080px; height: 1920px; }
+.sb-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.sb-txt { position: absolute; inset: 0; z-index: 10; }
+
+/* the channel's name, always there */
+.sb-id { position: absolute; left: 60px; top: 40px; z-index: 30; display: flex; align-items: center; gap: 16px; padding: 13px 28px 14px 22px; border-radius: 44px; color: #fff6e4; background: rgba(66, 32, 18, .88); }
+.sb-id i { width: 18px; height: 18px; border-radius: 50%; background: #ffc85c; box-shadow: 0 0 0 5px rgba(255, 203, 116, .25), 0 0 22px 6px rgba(255, 203, 116, .45); }
+.sb-id b { font: 800 35px/1 Figtree; letter-spacing: -.3px; white-space: nowrap; }
+.sb-id span { font: 700 30px/1 Figtree; color: #f0d9a8; white-space: nowrap; }
+.sb-v .sb-id { left: 60px; top: 112px; } .sb-v .sb-id b { font-size: 39px; } .sb-v .sb-id span { font-size: 34px; }
+
+/* the spoken words, straight on the night */
+.cap { position: absolute; display: flex; align-items: center; }
+.cap-t { font: 800 78px/1.14 Figtree; letter-spacing: -1px; text-wrap: balance; text-shadow: 0 0 22px rgba(255, 246, 226, .95), 0 0 6px rgba(255, 246, 226, .8); }
+.cap.zR { left: 76px; top: 150px; width: 700px; height: 620px; }
+.cap.zL { left: 1150px; top: 150px; width: 700px; height: 620px; }
+.cap.zW { left: 330px; top: 700px; width: 1330px; height: 200px; justify-content: center; text-align: center; }
+.cap.hero { left: 210px; top: 640px; width: 1500px; height: 220px; justify-content: center; text-align: center; }
+.cap.zV { left: 60px; top: 1190px; width: 960px; height: 380px; align-items: flex-start; }
+.cw.em { color: var(--gold); font-weight: 800; padding-bottom: .1em; background: none; }
+
+.lab { position: absolute; padding: 14px 26px 16px; border-radius: 26px; color: #fff6e4; background: rgba(66, 32, 18, .86); max-width: 780px; }
+.lab b { display: block; font: 800 40px/1.12 Figtree; letter-spacing: -.4px; } .lab span { display: block; margin-top: 4px; font: 700 31px/1.2 Figtree; color: #f0d9a8; }
+.lab.zR { right: 64px; bottom: 132px; } .lab.zL { left: 64px; bottom: 132px; } .lab.zW { right: 64px; top: 40px; }
+.lab.zV { left: 60px; top: 1040px; max-width: 940px; } .lab.zV b { font-size: 46px; } .lab.zV span { font-size: 37px; }
+
+.big { position: absolute; left: 0; right: 0; top: 130px; height: 700px; display: flex; align-items: center; justify-content: center; }
+.big-t { width: max-content; max-width: 1480px; text-align: center; font: 400 124px/1.16 Figtree; letter-spacing: -2px; text-wrap: balance; text-shadow: 0 4px 40px rgba(6, 9, 22, .8); }
+.big-t .cw.em { font-weight: 400; }
+.sb-v .big { top: 360px; height: 900px; } .sb-v .big-t { max-width: 940px; }
+
+.ch { position: absolute; left: 260px; width: 1400px; top: 520px; height: 330px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ch-t { font: 400 124px/1.08 Figtree; letter-spacing: -2px; text-wrap: balance; text-shadow: 0 4px 34px rgba(6, 9, 22, .9), 0 0 10px rgba(6, 9, 22, .6); }
+.ew.em { color: var(--gold); }
+.sb-v .ch { left: 60px; width: 960px; top: 1000px; height: 440px; }
+
+.sb-cta { position: absolute; left: 76px; width: 660px; top: 548px; height: 230px; z-index: 20; display: flex; align-items: center; }
+.sb-cta .cta { position: relative; left: auto; top: auto; width: 640px; max-width: none; flex-direction: row; flex-wrap: wrap; gap: 18px; }
+.sb-cta .cta-btn { height: 92px; flex: 1 1 0; padding: 0 14px; justify-content: center; font: 800 33px Figtree; background: #26315a; }
+.sb-cta .cta-sub { flex: 1 0 100%; font-size: 40px; background: var(--gold); color: #1b1730; }
+.sb-v .sb-cta { left: 0; width: 1080px; top: 800px; height: 280px; justify-content: center; } .sb-v .sb-cta .cta { width: 940px; }
+.sb-v .sb-cta .cta-btn { flex: 1 1 0; padding: 0 16px; font-size: 38px; } .sb-v .sb-cta .cta-sub { flex: 1.7 1 0; }
+.cta-full { flex: 1 0 100%; box-sizing: border-box; height: 132px; display: flex; align-items: center; justify-content: center; gap: 22px; border-radius: 66px; background: #fdf3df; color: #1b1730; font: 800 60px Figtree; box-shadow: 0 10px 34px rgba(6, 9, 22, .5); }
+.cta-full svg { width: 58px; height: 58px; color: #e08a1e; }
+
+.sb-host { z-index: 50; }
+.sb-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f5e6c8 74%) !important; box-shadow: 0 0 0 8px #ffcb74, 0 0 70px rgba(255, 203, 116, .35) !important; }
+.sb-host .m-ring { border-color: #ffcb74; }
+.sb-host .m-emote { background: #fff6e2 !important; }
+
+/* the small honest note on a stand-in picture */
+.lab.ref { padding: 9px 20px 11px; border-radius: 22px; } .lab.ref b { font-size: 29px; font-weight: 700; letter-spacing: 0; } .lab.zV.ref b { font-size: 36px; }
+
+/* the picture is on the right for the whole ride; a wide one gets its words under it, above the sill */
+.cap.zR { width: 640px; top: 140px; height: 600px; } .cap.zW { top: 660px; height: 190px; } .cap.hero { top: 610px; } .lab.zR { bottom: 160px; }
+.cw.em { text-shadow: 0 0 34px rgba(255, 190, 90, .55), 0 2px 16px rgba(6, 9, 22, .9); }
+.sb-v .big { top: 300px; }
+/* the board's letters and the writing on the glass are drawn on canvas; naming them here loads them */
+.sb-board { font-family: SpaceGrotesk; } .sb-glass { font-family: Caveat; }
+
+/* sunbeam: the words stand on the side the light has left */
+.cap-t { font: 800 78px/1.16 Fraunces; letter-spacing: -.8px; }
+.cap.zL { left: 1262px; width: 600px; top: 150px; height: 600px; } .cap.zR { left: 70px; width: 600px; top: 150px; height: 600px; }
+.cap.zE { left: 260px; width: 1400px; top: 420px; height: 260px; justify-content: center; text-align: center; }
+.cap.zE .cap-t { color: #fff3dc; text-shadow: 0 2px 26px rgba(29, 13, 9, .95), 0 0 6px rgba(29, 13, 9, .8); } .cap.zE .cw.em { color: #ffc85c; text-shadow: none; }
+.sb-v .cap.zE { left: 60px; width: 960px; top: 1190px; height: 380px; }
+.cw.em { text-shadow: 0 0 20px rgba(255, 246, 226, .9); }
+.lab.zL { left: 64px; right: auto; bottom: 160px; }
+.big-t { font: 800 124px/1.14 Fraunces; text-shadow: 0 0 40px rgba(255, 246, 226, .9); } .big-t .cw.em { font-weight: 800; }
+.sb-cta .cta-btn { background: #5d3422; color: #fff6e4; } .sb-cta .cta-sub { background: #b4430f; color: #fff8ec; }
+.cta-full { background: #5d3422; color: #fff6e4; }
+.sb-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f5e6c8 74%) !important; box-shadow: 0 0 0 8px #d9782c, 0 14px 40px rgba(90, 40, 10, .3) !important; } .sb-host .m-ring { border-color: #d9782c; }

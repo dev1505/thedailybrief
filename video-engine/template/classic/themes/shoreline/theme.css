@@ -1,0 +1,78 @@
+/* Shoreline: cream words on evening sand. Gabarito for the words, Caveat for what is written in the sand (drawn on canvas). */
+:root { --bg: #5d4039; --ink: #fff4e2; --hook-bg: #5d4039; --hi: #ffd27a; --gold: #ffd27a; }
+html, body, #stage { background: #5d4039; }
+body { color: var(--ink); }
+.sl-v, .sl-v #stage { width: 1080px; height: 1920px; }
+.sl-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.sl-txt { position: absolute; inset: 0; z-index: 10; }
+
+/* the channel's name, always there */
+.sl-id { position: absolute; left: 60px; top: 40px; z-index: 30; display: flex; align-items: center; gap: 16px; padding: 13px 28px 14px 22px; border-radius: 44px; color: #fff6e4; background: rgba(44, 22, 26, .88); }
+.sl-id i { width: 18px; height: 18px; border-radius: 50%; background: #ffc85c; box-shadow: 0 0 0 5px rgba(255, 203, 116, .25), 0 0 22px 6px rgba(255, 203, 116, .45); }
+.sl-id b { font: 800 35px/1 Gabarito; letter-spacing: -.3px; white-space: nowrap; }
+.sl-id span { font: 700 30px/1 Gabarito; color: #f0d9a8; white-space: nowrap; }
+.sl-v .sl-id { left: 60px; top: 112px; } .sl-v .sl-id b { font-size: 39px; } .sl-v .sl-id span { font-size: 34px; }
+
+/* the spoken words, straight on the night */
+.cap { position: absolute; display: flex; align-items: center; }
+.cap-t { font: 800 78px/1.14 Gabarito; letter-spacing: -1px; text-wrap: balance; text-shadow: 0 2px 18px rgba(38, 16, 18, .85), 0 0 5px rgba(38, 16, 18, .6); }
+.cap.zR { left: 76px; top: 150px; width: 700px; height: 620px; }
+.cap.zL { left: 1150px; top: 150px; width: 700px; height: 620px; }
+.cap.zW { left: 330px; top: 700px; width: 1330px; height: 200px; justify-content: center; text-align: center; }
+.cap.hero { left: 210px; top: 640px; width: 1500px; height: 220px; justify-content: center; text-align: center; }
+.cap.zV { left: 60px; top: 1190px; width: 960px; height: 380px; align-items: flex-start; }
+.cw.em { color: var(--gold); font-weight: 800; padding-bottom: .1em; background: none; }
+
+.lab { position: absolute; padding: 14px 26px 16px; border-radius: 26px; color: #fff6e4; background: rgba(44, 22, 26, .86); max-width: 780px; }
+.lab b { display: block; font: 800 40px/1.12 Gabarito; letter-spacing: -.4px; } .lab span { display: block; margin-top: 4px; font: 700 31px/1.2 Gabarito; color: #f0d9a8; }
+.lab.zR { right: 64px; bottom: 132px; } .lab.zL { left: 64px; bottom: 132px; } .lab.zW { right: 64px; top: 40px; }
+.lab.zV { left: 60px; top: 1040px; max-width: 940px; } .lab.zV b { font-size: 46px; } .lab.zV span { font-size: 37px; }
+
+.big { position: absolute; left: 0; right: 0; top: 130px; height: 700px; display: flex; align-items: center; justify-content: center; }
+.big-t { width: max-content; max-width: 1480px; text-align: center; font: 400 124px/1.16 Gabarito; letter-spacing: -2px; text-wrap: balance; text-shadow: 0 4px 40px rgba(6, 9, 22, .8); }
+.big-t .cw.em { font-weight: 400; }
+.sl-v .big { top: 360px; height: 900px; } .sl-v .big-t { max-width: 940px; }
+
+.ch { position: absolute; left: 260px; width: 1400px; top: 520px; height: 330px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ch-t { font: 400 124px/1.08 Gabarito; letter-spacing: -2px; text-wrap: balance; text-shadow: 0 4px 34px rgba(6, 9, 22, .9), 0 0 10px rgba(6, 9, 22, .6); }
+.ew.em { color: var(--gold); }
+.sl-v .ch { left: 60px; width: 960px; top: 1000px; height: 440px; }
+
+.sl-cta { position: absolute; left: 76px; width: 660px; top: 548px; height: 230px; z-index: 20; display: flex; align-items: center; }
+.sl-cta .cta { position: relative; left: auto; top: auto; width: 640px; max-width: none; flex-direction: row; flex-wrap: wrap; gap: 18px; }
+.sl-cta .cta-btn { height: 92px; flex: 1 1 0; padding: 0 14px; justify-content: center; font: 800 33px Gabarito; background: #26315a; }
+.sl-cta .cta-sub { flex: 1 0 100%; font-size: 40px; background: var(--gold); color: #1b1730; }
+.sl-v .sl-cta { left: 0; width: 1080px; top: 800px; height: 280px; justify-content: center; } .sl-v .sl-cta .cta { width: 940px; }
+.sl-v .sl-cta .cta-btn { flex: 1 1 0; padding: 0 16px; font-size: 38px; } .sl-v .sl-cta .cta-sub { flex: 1.7 1 0; }
+.cta-full { flex: 1 0 100%; box-sizing: border-box; height: 132px; display: flex; align-items: center; justify-content: center; gap: 22px; border-radius: 66px; background: #fdf3df; color: #1b1730; font: 800 60px Gabarito; box-shadow: 0 10px 34px rgba(6, 9, 22, .5); }
+.cta-full svg { width: 58px; height: 58px; color: #e08a1e; }
+
+.sl-host { z-index: 50; }
+.sl-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f5e6c8 74%) !important; box-shadow: 0 0 0 8px #ffcb74, 0 0 70px rgba(255, 203, 116, .35) !important; }
+.sl-host .m-ring { border-color: #ffcb74; }
+.sl-host .m-emote { background: #fff6e2 !important; }
+
+/* the small honest note on a stand-in picture */
+.lab.ref { padding: 9px 20px 11px; border-radius: 22px; } .lab.ref b { font-size: 29px; font-weight: 700; letter-spacing: 0; } .lab.zV.ref b { font-size: 36px; }
+
+/* the picture is on the right for the whole ride; a wide one gets its words under it, above the sill */
+.cap.zR { width: 640px; top: 140px; height: 600px; } .cap.zW { top: 660px; height: 190px; } .cap.hero { top: 610px; } .lab.zR { bottom: 160px; }
+.cw.em { text-shadow: 0 0 34px rgba(255, 190, 90, .55), 0 2px 16px rgba(6, 9, 22, .9); }
+.sl-v .big { top: 300px; }
+/* the board's letters and the writing on the glass are drawn on canvas; naming them here loads them */
+.sl-board { font-family: SpaceGrotesk; } .sl-glass { font-family: Caveat; }
+
+
+.cap-t { font: 700 70px/1.18 Gabarito; letter-spacing: -.4px; }
+.cap.zT { left: 250px; width: 1420px; top: 764px; height: 178px; justify-content: center; text-align: center; }
+.cap.zT.lst { top: 746px; height: 104px; }
+.cap.hero { left: 250px; width: 1420px; top: 640px; height: 240px; }
+.cap.zV { left: 60px; top: 1238px; width: 960px; height: 390px; align-items: flex-start; }
+.cw.em { text-shadow: 0 0 26px rgba(255, 196, 110, .4), 0 2px 14px rgba(38, 16, 18, .85); }
+.lab.zT { right: 56px; top: 40px; }
+.lab.zV { top: 990px; }
+.big { top: 170px; height: 640px; } .big-t { font: 800 120px/1.14 Gabarito; letter-spacing: -1.5px; text-shadow: 0 4px 30px rgba(38, 16, 18, .7); } .big-t .cw.em { font-weight: 800; }
+.sl-cta { left: 500px; width: 920px; top: 858px; height: 96px; } .sl-cta .cta { width: 920px; flex-wrap: nowrap; }
+.sl-cta .cta-btn { height: 84px; background: #35586a; color: #fff4e2; } .sl-cta .cta-sub { flex: 1.6 1 0; font-size: 34px; white-space: nowrap; background: #ffd27a; color: #3a1d20; }
+.sl-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f5e6c8 74%) !important; box-shadow: 0 0 0 8px #ffd27a, 0 14px 40px rgba(30, 10, 12, .45) !important; } .sl-host .m-ring { border-color: #ffd27a; }
+.sl-sand { font-family: Caveat; }
