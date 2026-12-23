@@ -60,3 +60,9 @@ body { color: var(--ink); }
 .gv-cta .cta-btn { height: 100px; justify-content: center; font: 800 42px Bricolage; background: #3b372f; }
 .gv-cta .cta-sub { background: var(--org); color: #1f1d19; }
 .gv-v .gv-cta { left: 0; width: 1080px; top: 760px; height: 270px; } .gv-v .gv-cta .cta { width: 940px; flex-direction: row; flex-wrap: wrap; } .gv-v .gv-cta .cta-btn { flex: 1 1 40%; } .gv-v .gv-cta .cta-sub { flex-basis: 100%; }
+
+/* Pip: the usual pod and pixels, tuned to this palette */
+.gv-host { z-index: 50; }
+.gv-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f3e6d0 74%) !important; box-shadow: 0 0 0 8px #ff7a35, 0 0 60px rgba(255, 122, 53, .28) !important; }
+.gv-host .m-ring { border-color: #ff7a35; }
+.gv-host .m-emote { background: #fff6e6 !important; }

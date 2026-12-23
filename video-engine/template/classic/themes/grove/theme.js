@@ -1,9 +1,9 @@
 /* Grove: a warm charcoal night where everything is made of dots. Photos break into their own dots, fly, and gather
    again as the next photo, a map, a crowd or a heart; the photo's edge melts away as dots, so nothing is ever in a box.
    Along the ground a path of stops runs from the first chapter to the last: a vine grows on it, a garden comes up behind it,
-   and a little dot monkey walks it, dragging its toy. Script items ("> title | body | scene") choose the scene:
+   and Pip (the usual channel mascot) stands beside it. Script items ("> title | body | scene") choose the scene:
    tag (label on the photo) · bloom (label + the garden bursts into flower) · map · sixty · views · cards · crowd · heart ·
-   monkey · baby · mexico · one · sky (respectful: Pip leaves, colour drains, the monkey becomes stars).
+   monkey · baby · mexico · one · sky (respectful: Pip leaves, colour drains, the hugging monkey becomes stars).
    One engine for 16:9 and 9:16 (V). Every frame is a pure function of t. */
 (async function () {
   const { anim, set, hook, cue, clamp, lerp, easeInOut, easeOut, prog, rand } = E;
@@ -24,11 +24,8 @@
   const INK = { b: "#a58a70", B: "#cbb195", d: "#6f5a49", p: "#f6bda6", k: "#1c1713", w: "#ffffff", o: "#ee6a28", O: "#ff934f", c: "#fbe9cd", t: "#8f6a50", T: "#7fc4d8", y: "#ffd27a" };
   const SPR = {
     hug: ["......bbbbbbbb..........", "....bbbbbbbbbbbb........", "...bbbbBBBBBBbbbb.......", "..pbbBppppppppBbbp......", ".ppbBppppppppppBbpp.....", ".ppbBppkkppkkppBbpp.....", "..pbBppkwppkwppBbp......", "...bBppppppppppBb.......", "...bbBppppddpppBb.......", "....bbBpppppppBb........", ".....bbbbBBBBbbb........", "....bbOOOOOOOObbb.......", "...bbOOccccccOObbb......", "..bbbOcckcckccObbbb.....", "..bbbOccccccccObbbb.....", "..bbbbOcckkccOobbbb.....", "..bbBBBoOOOOoBBBbbb.....", "..bbbBBBBooBBBBbbbb..b..", "...bbboooooooobbbb...bb.", "...bboooOOOOooobbb...bb.", "..ooobooOOOOoobooobbbb..", ".ooo.bbooooooobb.ooo....", "....pppbb...bbppp......."],
-    walk0: ["..............bbbb..", ".............bbbbbb.", ".............bpppbp.", "......b......bpkpkp.", ".....b.......bbppp..", ".....b.bbbbbbbbbb...", ".....bbbbbbbbbbb....", ".oOo..bbbbbbbbbb....", "OcOOoobbb.bb.bbb....", "OOoOOo.bb..b..bb....", ".oo.oo.p...p...p...."],
-    walk1: ["..............bbbb..", ".............bbbbbb.", ".............bpppbp.", ".....b.......bpkpkp.", "....b........bbppp..", ".....b.bbbbbbbbbb...", ".....bbbbbbbbbbb....", ".oOo..bbbbbbbbbb....", "OcOOoo.bbb..bbbb....", "OOoOOo..bb..bb.b....", ".oo.oo...p.p....p..."],
     baby: [".....tttttttt.......", "....tttttttttt......", "...tttppttpptttt....", "..tttpppppppptttt...", "..ttppkkppkkppttt...", "..ttppkwppkwppttt...", "..tttppppppppttt....", "...ttpppppppptt.....", "....ttppddpptt......", "....ttttttttttt.....", "...ttTTTTTTTtttt....", "..ttTTkTTkTTTttt..t.", "..ttTTTTTTTTTttt..tt", "..tttTTTdTTTtttt...t", "..ppttTTTTTtttpp..tt", "...ttTTTTTTTtttttttt.", "...tttTTTTTttttttt..", "...ttt.....ttt......", "..ppp......ppp......"],
     face: [".bbbb.", "pbppbp", "pkppkp", ".pppp.", "..bb.."],
-    owl: K.SHAPES.owl,
   };
   const spritePts = (rows, x, y, s, r = 0.42) => {
     const out = [];
@@ -641,24 +638,8 @@
       dot(x, yPath(x), 11, on ? C.orange : "#8d8576");
       dot(x, yPath(x), 6.5, on ? C.cream : C.bg);
     }
-    // the little monkey with the toy: walks until December, then rises as light
-    const up = prog(t, skyAt, skyAt + 3.2);
-    if (up < 1) {
-      const s = V ? 8 : 6.4;
-      const rows = Math.floor(t * 3.4) % 2 ? SPR.walk1 : SPR.walk0;
-      const x0 = wx - 13 * s;
-      const y0 = yPath(wx) - 11 * s - 4;
-      const hop = Math.abs(Math.sin(t * 3.4 * Math.PI)) * 2.5;
-      rows.forEach((row, j) => [...row].forEach((ch, i) => {
-        if (!INK[ch]) return;
-        const v = nz(i * 31 + j * 17);
-        const q = clamp(up * 1.7 - v * 0.7, 0, 1);
-        g.globalAlpha = 1 - q;
-        dot(x0 + (i + 0.5) * s + Math.sin(q * 5 + v * 9) * 34 * q, y0 + (j + 0.5) * s - hop - q * q * (300 + v * 260), s * 0.52, q > 0.05 ? C.gold : INK[ch]);
-      }));
-      g.globalAlpha = 1;
-    } else if (t > skyAt + 3) {
-      // one star stays for the rest of the film
+    if (t > skyAt + 3) {
+      // after the goodbye one star stays for the rest of the film
       const x = W - (V ? 120 : 130);
       const y = V ? 330 : 84;
       const s = 1 + 0.25 * Math.sin(t * 2.3);
@@ -670,75 +651,54 @@
     }
   }
 
-  /* ================= Pip, made of dots ================= */
-  const PC = { B: ["#6aa3f5", "#5a8fe6", "#86b6fa"], L: ["#dfeaf9", "#c9dcf5", "#eef4fc"], W: ["#ffd24d", "#ffdf7a", "#ffe9a3"], A: ["#ff9a4d", "#ffb27d", "#ff7a35"], P: ["#ffffff"] };
-  const moodOf = (w) => (/danger|dragg|broke|stopped|frighten|scared|early|pushed|died|abandon/i.test(w) ? "sad" : /forty|welcome|cards|hug|tried|trying|healthy|well|turns|comments|subscribe|hopeful|pablito|grooms|groomed|found this/i.test(w) ? "happy" : /why|mystery|then|but|fake/i.test(w) ? "wow" : "calm");
-  const MOODS = Object.values(LINES).map((l) => ({ t: l.start, m: moodOf(l.tokens.map((x) => x.w).join(" ")) })).sort((a, b) => a.t - b.t);
-  const spots = []; // { t, x, y (feet), s }
-  const spot = (t, x, y, s) => spots.push({ t, x, y, s });
-  if (V) {
-    spot(0, 170, GY, 8.4);
-    spot(ctaAt, 170, GY, 8.4);
-  } else {
-    spot(0, 150, GY, 5.6);
-    spot(BT.start - 0.2, 150, GY, 5.6);
-    spot(IT.start - 0.35, 960, 640, 14.5);
-    spot((IT.lines[1] || WS).start - 0.45, 1770, GY, 5.6);
+  /* ================= Pip: the channel's own mascot (owner 2026-12-23: never redraw him per theme) ================= */
+  const host = K.mascot(stage, { size: 300 });
+  host.el.classList.add("gv-host");
+  const PY = GY - (V ? 116 : 84);
+  const PS = V ? 0.8 : 0.6;
+  // he pops out and in again, so he never slides across the words
+  let was = null;
+  const go = (t, x, y, k) => {
+    if (was) host.place(t, 0.22, ...was, 0.001);
+    host.place(t + 0.23, 0.001, x, y, 0.001).place(t + 0.25, 0.5, x, y, k, "springSoft");
+    was = [x, y];
+  };
+  const side = (t, sd) => go(t, sd === "R" ? W - 134 : 134, PY, PS);
+  const fade = (t, on) => anim(host.el, [{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], t, 0.5, { fill: "forwards" });
+  const calm = (t) => t < quietFrom - 0.2 || t > quietTo + 0.6;
+  host.place(-0.02, 0.001, V ? 170 : 134, PY, PS);
+  was = [V ? 170 : 134, PY];
+  if (!V) {
+    go(IT.start - 0.35, 960, 470, 1.1);
+    host.hop(IT.lines[0].start + 0.6);
+    side((IT.lines[1] || WS).start - 0.45, "R");
+    host.morph(WS.start, "search").morph(PR.start - 0.1, "check").morph(BD.start, "owl");
     SEC.forEach((x) => {
-      spot(x.S, 960, 345, 5);
-      spot(x.in0, x.side === "R" ? 150 : 1770, GY, 5.6);
-    });
-    spot(RC.start - 0.2, 150, GY, 5.6);
-    spot(OU.start - 0.2, 1770, GY, 5.6);
-  }
-  function drawPip(t) {
-    let k = spots.length - 1;
-    while (k > 0 && spots[k].t > t) k--;
-    const b = spots[k];
-    const a = spots[k - 1] || b;
-    const p = easeInOut(prog(t, b.t, b.t + 0.7));
-    const far = Math.hypot(a.x - b.x, a.y - b.y);
-    const hide = SKY ? prog(t, quietFrom - 0.1, quietFrom + 0.4) * (1 - prog(t, quietTo, quietTo + 0.6)) : 0;
-    const sky2 = SKY && RC ? prog(t, RC.lines[RC.lines.length - 1].start - 0.5, RC.lines[RC.lines.length - 1].start) * (1 - prog(t, OU.start - 0.1, OU.start + 0.4)) : 0;
-    const al = 1 - Math.max(hide, sky2);
-    if (al <= 0.02) return;
-    let m = "calm";
-    let mt = 0;
-    for (const q of MOODS) if (q.t <= t + 0.1) (m = q.m), (mt = q.t);
-    const S = lerp(a.s, b.s, p);
-    const jump = Math.sin(p * Math.PI) * Math.min(150, far * 0.16);
-    const bob = m === "happy" ? Math.abs(Math.sin(t * 5)) * S * 1.4 : m === "sad" ? 0 : Math.sin(t * 2) * S * 0.25;
-    const cx = lerp(a.x, b.x, p);
-    const fy = lerp(a.y, b.y, p) - jump - bob;
-    const lean = (m === "sad" ? 0.1 : Math.sin(t * 1.3) * 0.05) + Math.sin(p * Math.PI) * 0.12;
-    const blink = t % 3.7 < 0.13 || (t + 1.9) % 5.3 < 0.12;
-    const look = Math.sin(t * 0.8) * 0.8;
-    const sc = Math.sin(p * Math.PI) * 14; // the dots loosen while he moves
-    const D = S; // one owl cell = 2×2 dots
-    g.globalAlpha = al;
-    if (S > 5.2) { g.fillStyle = "rgba(20,18,15,.72)"; }
-    SPR.owl.forEach((row, j) => [...row].forEach((ch, i) => {
-      if (ch === ".") return;
-      let q = ch === "P" ? "W" : ch;
-      const eye = q === "W";
-      if (eye && (blink || (m === "sad" && j < 6) || (m === "happy" && j > 6))) q = "B";
-      const scarf = j === 9 && q === "B";
-      const pal = scarf ? PC.A : PC[q] || PC.B;
-      const wing = (i < 2 || i > 13) && j > 8 && j < 13 && m === "happy" ? -Math.abs(Math.sin(t * 9)) * 2 : 0;
-      for (let e = 0; e < 4; e++) {
-        const id2 = j * 64 + i * 4 + e;
-        const u = (i + (e % 2) * 0.5 + 0.25 - 8) * D * 2 * 0.62;
-        const v = (j + (e > 1 ? 0.5 : 0) + 0.25 + wing - 16) * D * 2 * 0.62;
-        const w = Math.sin(t * 2.6 + i * 0.5 + j * 0.35) * D * 0.07;
-        dot(cx + u - v * lean + w + (nz(id2) - 0.5) * sc, fy + v + (nz(id2 + 9) - 0.5) * sc, D * 0.31 * (0.88 + nz(id2 + 40) * 0.24), pal[id2 % pal.length]);
+      const gone = SKY && x === SKY.x;
+      if (!gone) {
+        go(x.S, 960, 276, 0.44);
+        host.hop(x.tl.start + 0.3);
       }
-    }));
-    if (!blink) for (const ex of [4.0, 11.0]) { const u = (ex + 0.5 - 8 + look * 0.4) * D * 1.24; const v = (6.4 + (m === "sad" ? 0.7 : 0) - 16) * D * 1.24; dot(cx + u - v * lean, fy + v, D * (m === "wow" ? 1.35 : 1.15), "#1c1713"); dot(cx + u - v * lean + D * 0.4, fy + v - D * 0.4, D * 0.36, "#fff"); }
-    // a flower in his wing once the goodbyes begin
-    if (BLOOM && t > quietTo) { const fx = cx + (cx > W / 2 ? -1 : 1) * D * 10.5; const y0 = fy - D * 10; for (let j = 0; j < 7; j++) dot(fx, y0 + j * D * 0.9, D * 0.34, C.green); for (let a2 = 0; a2 < 6; a2++) dot(fx + Math.cos((a2 / 6) * TAU) * D * 1.3, y0 - D + Math.sin((a2 / 6) * TAU) * D * 1.3, D * 0.62, C.pink); dot(fx, y0 - D, D * 0.6, C.gold); }
-    if (m === "wow" && t - mt < 1.6 && p >= 1) { const y = fy - D * 23 - Math.sin(prog(t, mt, mt + 0.4) * Math.PI) * 12; for (let j = 0; j < 4; j++) dot(cx + D * 6, y + j * D * 0.95, D * 0.45, C.orange); dot(cx + D * 6, y + 5.2 * D * 0.95, D * 0.5, C.orange); }
-    g.globalAlpha = 1;
+      side(gone ? x.S + 0.8 : x.in0, x.side === "R" ? "L" : "R");
+    });
+    side(RC.start - 0.2, "L");
+    side(OU.start - 0.2, "R");
   }
+  if (SKY) {
+    fade(quietFrom - 0.1, false);
+    fade(quietTo, true);
+    if (RC) {
+      fade(RC.lines[RC.lines.length - 1].start - 0.5, false);
+      fade(OU.start - 0.1, true);
+    }
+  }
+  // one reaction per chapter, on its strongest line; a heart for the goodbyes and the hopeful ending
+  SEC.forEach((x) => {
+    const l = x.body.find((q) => x.punch.has(q.id)) || x.body[x.body.length - 1];
+    if (!l || !calm(l.start)) return;
+    host.react(l.start + 0.5, SKY && x.i > SKY.x.i ? "love" : ["hmm", "love", "wow"][x.i % 3], { hold: 1.5 });
+  });
+  host.react(last.start + 0.4, "love", { hold: 1.6 });
 
   /* ================= measure and run ================= */
   caps.forEach(drawCaption);
@@ -757,7 +717,6 @@
     g.globalAlpha = 1;
     drawSeq(t);
     drawGarden(t);
-    drawPip(t);
   });
   K.ctaBursts(cta, ctaW);
   K.finalize();
