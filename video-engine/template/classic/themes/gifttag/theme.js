@@ -81,7 +81,10 @@
     for (const [w, col, d] of [[9, "#fff3e0", []], [9, RED, [16, 16]]]) { c.strokeStyle = col; c.lineWidth = w; c.setLineDash(d); c.beginPath(); c.moveTo(-60, -900); c.quadraticCurveTo(-330, -420, -346 * Math.abs(sx), -6); c.moveTo(20, -900); c.quadraticCurveTo(-300, -380, -346 * Math.abs(sx) + 4, 6); c.stroke(); } c.setLineDash([]);
     c.save(); c.scale(Math.max(0.012, Math.abs(sx)), 1); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 50; c.shadowOffsetY = 24; c.drawImage(PAPER[back ? 1 : 0], -TW / 2, -TH / 2); c.shadowColor = "transparent"; const sh = 1 - Math.abs(sx); if (sh > 0.02) { c.fillStyle = `rgba(40,14,8,${sh * 0.45})`; c.beginPath(); c.roundRect(-TW / 2 + 60, -TH / 2, TW - 60, TH, 20); c.fill(); }
     c.fillStyle = "#24100f"; c.beginPath(); c.arc(-346, 0, 21, 0, TAU); c.fill(); c.strokeStyle = "#b9833d"; c.lineWidth = 9; c.beginPath(); c.arc(-346, 0, 25, 0, TAU); c.stroke();
-    const ink = back ? "#8e1f22" : "#4a2412"; hand(c, o.to, -262, -92, 88, back ? "#8a5a34" : "#6b3a1c", o.toP ?? 1, 640); hand(c, back ? o.b : o.a, -262, 74, 176, ink, back ? o.bp ?? 1 : o.ap ?? 1, 660); hand(c, back ? o.bs : o.as, -258, 168, 66, back ? "#8a5a34" : "#6b3a1c", back ? o.bp ?? 1 : o.ap ?? 1, 650);
+    const ink = back ? "#8e1f22" : "#4a2412"; const nm = back ? o.b : o.a, P = back ? o.bp ?? 1 : o.ap ?? 1, long = nm.length > 13; /* a long name gets its own line, as big as it can be */
+    hand(c, o.to, -262, long ? -140 : -92, long ? 70 : 88, back ? "#8a5a34" : "#6b3a1c", o.toP ?? 1, 610);
+    if (long) { hand(c, "From:", -262, -50, 84, ink, Math.min(1, P * 3), 610); hand(c, nm.replace(/^From: /, ""), -262, 78, 150, ink, P, 612); } else hand(c, nm, -262, 74, 176, ink, P, 612);
+    hand(c, back ? o.bs : o.as, -258, 168, 66, back ? "#8a5a34" : "#6b3a1c", P, 610);
     c.restore(); c.restore();
   }
 

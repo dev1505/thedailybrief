@@ -1,0 +1,63 @@
+/* Window seat: a night train rolling into the first morning. Cream words, lamp gold. Bricolage for the words, Space Grotesk on the board. */
+:root { --bg: #0d1430; --ink: #fdf3df; --hook-bg: #0d1430; --hi: #ffcb74; --gold: #ffcb74; --night: #070d22; }
+html, body, #stage { background: #0d1430; }
+body { color: var(--ink); }
+.ws-v, .ws-v #stage { width: 1080px; height: 1920px; }
+.ws-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.ws-txt { position: absolute; inset: 0; z-index: 10; }
+
+/* the channel's name, always there */
+.ws-id { position: absolute; left: 60px; top: 40px; z-index: 30; display: flex; align-items: center; gap: 16px; padding: 13px 28px 14px 22px; border-radius: 44px; background: rgba(7, 11, 28, .84); }
+.ws-id i { width: 18px; height: 18px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 5px rgba(255, 203, 116, .25), 0 0 22px 6px rgba(255, 203, 116, .45); }
+.ws-id b { font: 800 35px/1 Bricolage; letter-spacing: -.3px; white-space: nowrap; }
+.ws-id span { font: 700 30px/1 Bricolage; color: #f0d9a8; white-space: nowrap; }
+.ws-v .ws-id { left: 60px; top: 112px; } .ws-v .ws-id b { font-size: 39px; } .ws-v .ws-id span { font-size: 34px; }
+
+/* the spoken words, straight on the night */
+.cap { position: absolute; display: flex; align-items: center; }
+.cap-t { font: 800 78px/1.14 Bricolage; letter-spacing: -1px; text-wrap: balance; text-shadow: 0 2px 20px rgba(6, 9, 22, .9), 0 0 5px rgba(6, 9, 22, .7); }
+.cap.zR { left: 76px; top: 150px; width: 700px; height: 620px; }
+.cap.zL { left: 1150px; top: 150px; width: 700px; height: 620px; }
+.cap.zW { left: 330px; top: 700px; width: 1330px; height: 200px; justify-content: center; text-align: center; }
+.cap.hero { left: 210px; top: 640px; width: 1500px; height: 220px; justify-content: center; text-align: center; }
+.cap.zV { left: 60px; top: 1190px; width: 960px; height: 380px; align-items: flex-start; }
+.cw.em { color: var(--gold); font-weight: 800; padding-bottom: .1em; background: none; }
+
+.lab { position: absolute; padding: 14px 26px 16px; border-radius: 26px; background: rgba(7, 11, 28, .8); max-width: 780px; }
+.lab b { display: block; font: 800 40px/1.12 Bricolage; letter-spacing: -.4px; } .lab span { display: block; margin-top: 4px; font: 700 31px/1.2 Bricolage; color: #f0d9a8; }
+.lab.zR { right: 64px; bottom: 132px; } .lab.zL { left: 64px; bottom: 132px; } .lab.zW { right: 64px; top: 40px; }
+.lab.zV { left: 60px; top: 1040px; max-width: 940px; } .lab.zV b { font-size: 46px; } .lab.zV span { font-size: 37px; }
+
+.big { position: absolute; left: 0; right: 0; top: 130px; height: 700px; display: flex; align-items: center; justify-content: center; }
+.big-t { width: max-content; max-width: 1480px; text-align: center; font: 400 124px/1.16 Bricolage; letter-spacing: -2px; text-wrap: balance; text-shadow: 0 4px 40px rgba(6, 9, 22, .8); }
+.big-t .cw.em { font-weight: 400; }
+.ws-v .big { top: 360px; height: 900px; } .ws-v .big-t { max-width: 940px; }
+
+.ch { position: absolute; left: 260px; width: 1400px; top: 520px; height: 330px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ch-t { font: 400 124px/1.08 Bricolage; letter-spacing: -2px; text-wrap: balance; text-shadow: 0 4px 34px rgba(6, 9, 22, .9), 0 0 10px rgba(6, 9, 22, .6); }
+.ew.em { color: var(--gold); }
+.ws-v .ch { left: 60px; width: 960px; top: 1000px; height: 440px; }
+
+.ws-cta { position: absolute; left: 76px; width: 660px; top: 548px; height: 230px; z-index: 20; display: flex; align-items: center; }
+.ws-cta .cta { position: relative; left: auto; top: auto; width: 640px; max-width: none; flex-direction: row; flex-wrap: wrap; gap: 18px; }
+.ws-cta .cta-btn { height: 92px; flex: 1 1 0; padding: 0 14px; justify-content: center; font: 800 33px Bricolage; background: #26315a; }
+.ws-cta .cta-sub { flex: 1 0 100%; font-size: 40px; background: var(--gold); color: #1b1730; }
+.ws-v .ws-cta { left: 0; width: 1080px; top: 800px; height: 280px; justify-content: center; } .ws-v .ws-cta .cta { width: 940px; }
+.ws-v .ws-cta .cta-btn { flex: 1 1 0; padding: 0 16px; font-size: 38px; } .ws-v .ws-cta .cta-sub { flex: 1.7 1 0; }
+.cta-full { flex: 1 0 100%; box-sizing: border-box; height: 132px; display: flex; align-items: center; justify-content: center; gap: 22px; border-radius: 66px; background: #fdf3df; color: #1b1730; font: 800 60px Bricolage; box-shadow: 0 10px 34px rgba(6, 9, 22, .5); }
+.cta-full svg { width: 58px; height: 58px; color: #e08a1e; }
+
+.ws-host { z-index: 50; }
+.ws-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f5e6c8 74%) !important; box-shadow: 0 0 0 8px #ffcb74, 0 0 70px rgba(255, 203, 116, .35) !important; }
+.ws-host .m-ring { border-color: #ffcb74; }
+.ws-host .m-emote { background: #fff6e2 !important; }
+
+/* the small honest note on a stand-in picture */
+.lab.ref { padding: 9px 20px 11px; border-radius: 22px; } .lab.ref b { font-size: 29px; font-weight: 700; letter-spacing: 0; } .lab.zV.ref b { font-size: 36px; }
+
+/* the picture is on the right for the whole ride; a wide one gets its words under it, above the sill */
+.cap.zR { width: 640px; top: 140px; height: 600px; } .cap.zW { top: 660px; height: 190px; } .cap.hero { top: 610px; } .lab.zR { bottom: 160px; }
+.cw.em { text-shadow: 0 0 34px rgba(255, 190, 90, .55), 0 2px 16px rgba(6, 9, 22, .9); }
+.ws-v .big { top: 300px; }
+/* the board's letters and the writing on the glass are drawn on canvas; naming them here loads them */
+.ws-board { font-family: SpaceGrotesk; } .ws-glass { font-family: Caveat; }

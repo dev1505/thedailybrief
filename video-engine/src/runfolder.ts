@@ -108,6 +108,13 @@ export function openRun(run: string): { work: string; owner: string; copied: num
   fs.mkdirSync(work, { recursive: true });
   fs.writeFileSync(path.join(work, ORIGIN), owner + "\n");
   const copied = syncTree(owner, work, (n) => EXPORT_ONLY.has(n));
+  // a clip the owner swapped for a still picture: the old clip's working copy would keep playing, so it goes
+  const wi = path.join(work, "images"), oi = path.join(owner, "images");
+  if (fs.existsSync(wi) && fs.existsSync(oi))
+    for (const f of fs.readdirSync(wi)) {
+      const still = /^\d+\.mp4$/.test(f) && path.join(oi, f.replace(/mp4$/, "jpg"));
+      if (still && fs.existsSync(still) && !fs.existsSync(path.join(oi, f))) fs.rmSync(path.join(wi, f), { force: true });
+    }
   return { work, owner, copied };
 }
 
