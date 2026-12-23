@@ -111,6 +111,7 @@
     c.height = rows;
     const q = c.getContext("2d", { willReadFrequently: true });
     q.imageSmoothingQuality = "high";
+    q.filter = "saturate(1.06) contrast(1.03)"; // the same as .pc-i, so dots and photo match
     const s = Math.max(z.w / im.width, z.h / im.height);
     const sw = z.w / s;
     const sh = z.h / s;
@@ -126,7 +127,11 @@
         const k = rnd();
         const v = clamp(m * 1.55 + 0.1 - k * 0.42, 0, 1);
         const e = (j * cols + i) * 4;
-        out.push({ x: z.x + x, y: z.y + y, c: `rgb(${d[e]},${d[e + 1]},${d[e + 2]})`, r: P * 0.5 * v, m });
+        // a full-width photo has the caption shade over its lower part: its dots carry the same shade
+        const f = !V && z === Z.W ? clamp(y < 646 ? ((y - 400) / 246) * 0.84 : 0.84 + ((y - 646) / 314) * 0.06, 0, 0.9) : 0;
+        const col = [31, 29, 25].map((b, n2) => Math.round(lerp(d[e + n2], b, f)));
+        const r0 = P * 0.5 * v;
+        out.push({ x: z.x + x, y: z.y + y, c: `rgb(${col})`, r: r0, big: lerp(r0, P * 0.74, smooth(clamp((m - 0.6) / 0.35, 0, 1))), m });
       }
     return out;
   };
@@ -367,7 +372,7 @@
     speak(tokens(tx, l, "cw"), l);
     vis(el, a, b + 0.02);
     anim(tx, [{ opacity: 0 }, { opacity: 1 }], a, 0.18);
-    anim(tx, [{ opacity: 1 }, { opacity: 0 }], b - 0.14, 0.14, { fill: "forwards" });
+    anim(tx, [{ opacity: 1 }, { opacity: 0 }], b - 0.2, 0.2, { ease: "linear", fill: "forwards" });
     fits.push([tx, V ? { min: 50, max: 78, maxW: 946, maxH: 410 } : zk === "W" || zk === "C" ? { min: 44, max: 64, maxW: 1506, maxH: 176 } : { min: 46, max: 74, maxW: 676, maxH: 580 }]);
   }
   function bigLine(l, a, b) {
@@ -377,7 +382,7 @@
     vis(el, a + 0.15, b + 0.05);
     anim(tx, [{ opacity: 0 }, { opacity: 1 }], a + 0.15, 0.25);
     anim(tx, [{ scale: 0.97 }, { scale: 1.03 }], a, b - a, { ease: "linear" });
-    anim(tx, [{ opacity: 1 }, { opacity: 0 }], b - 0.2, 0.2, { fill: "forwards" });
+    anim(tx, [{ opacity: 1 }, { opacity: 0 }], b - 0.2, 0.2, { ease: "linear", fill: "forwards" });
     fits.push([tx, { min: 60, max: V ? 116 : 120, maxW: V ? 900 : 1400, maxH: V ? 800 : 520 }]);
     cue(a, "chime", 0.25);
   }
@@ -389,7 +394,7 @@
     if (it.body) h("div", "hd-s", el, esc(it.body));
     vis(el, a + 0.3, b);
     anim(el, [{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], a + 0.35, 0.4);
-    anim(el, [{ opacity: 1 }, { opacity: 0 }], b - 0.18, 0.18, { fill: "forwards" });
+    anim(el, [{ opacity: 1 }, { opacity: 0 }], b - 0.18, 0.18, { ease: "linear", fill: "forwards" });
     fits.push([big, { min: 48, max: name === "sky" ? (V ? 92 : 136) : 128, maxW: name === "sky" ? (V ? 960 : 860) : V ? 960 : 1000, maxH: name === "sky" && !V ? 330 : 150 }]);
     const m = it.title.match(/^([\d,]{4,})(.*)$/);
     if (m) {
@@ -408,7 +413,7 @@
     const el = h("div", `tg t${V ? "V" : zk}`, txt, `<u></u><u></u><u></u><u></u><b>${esc(it.title)}</b>${it.body ? `<span>${esc(it.body)}</span>` : ""}`);
     vis(el, a, b);
     anim(el, [{ opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1 }], a, 0.3);
-    anim(el, [{ opacity: 1 }, { opacity: 0 }], b - 0.18, 0.18, { fill: "forwards" });
+    anim(el, [{ opacity: 1 }, { opacity: 0 }], b - 0.18, 0.18, { ease: "linear", fill: "forwards" });
   }
 
   /* ---------- cold open + ident + intro ---------- */
@@ -464,13 +469,32 @@
   caption(last, V ? "R" : "L", total + 1);
   const ctaW = h("div", "gv-cta", stage);
   const cta = K.cta(ctaW);
+  // a Short that says "full video" gets its own button for it, lit on the word
+  const full = V && last.tokens.findIndex((t) => /^full/i.test(t.w));
+  if (V && full >= 0) {
+    const f = h("div", "cta-full", null, `<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><span>${tr("Watch full video")}</span>`);
+    cta.el.prepend(f);
+    cta.el.classList.add("has-full");
+    anim(f, [{ opacity: 0, translate: "0 60px", scale: 0.8 }, { opacity: 1, translate: "0 0", scale: 1 }], ctaAt + 0.3, 0.5, { ease: "spring" });
+    const ft = last.tokens[full].s;
+    anim(f, [{ scale: 1 }, { scale: 1.07, offset: 0.45 }, { scale: 1 }], ft, 0.6, { ease: "inOut" });
+    anim(f.querySelector("svg"), [{ translate: "0 0" }, { translate: "10px 0" }, { translate: "0 0" }], ft + 0.5, 0.8, { ease: "inOut", iterations: 3 });
+    cue(ft, "pop", 0.5);
+  }
   vis(ctaW, ctaAt + 0.3, total + 1);
 
-  /* ================= build the photos ================= */
+  /* ================= build the photos =================
+     No blink, ever: the dots grow until they cover the photo, the photo goes away (or arrives) underneath them, and
+     they shrink off it again. Everything is continuous in t (owner 2026-12-23). */
+  const DUR = 0.72;
+  const LAG = 0.15; // a leaving photo lives this long under its dots
   SQ.sort((a, b) => a.t - b.t);
   const cache = {};
   SQ.forEach((q, k) => {
     q.t1 = SQ[k + 1] ? SQ[k + 1].t : total + 2;
+    const pv = SQ[k - 1];
+    q.same = !!(pv && pv.slot != null && q.slot != null && pv.zk === q.zk);
+    q.span = q.same ? 0.74 : DUR + 0.02 + (q.slot != null ? 0.3 : q.pts.reduce((m, a) => Math.max(m, a.d || 0), 0.3));
     if (q.slot == null) return;
     const z = Z[q.zk];
     const key = q.slot + q.zk;
@@ -483,14 +507,16 @@
     inn.style.backgroundImage = `url("${IMG[q.slot].src}")`;
     inn.style.backgroundSize = `${(im.width * s).toFixed(1)}px ${(im.height * s).toFixed(1)}px`;
     inn.style.backgroundPosition = `50% 30%`;
-    vis(el, q.t + 0.4, q.t1);
-    anim(el, [{ opacity: 0 }, { opacity: 1 }], q.t + 0.42, 0.32, { ease: "linear" });
-    anim(el, [{ opacity: 1 }, { opacity: 0 }], q.t1 - 0.22, 0.22, { ease: "linear", fill: "forwards" });
-    const kb = k % 2;
-    anim(inn, [{ scale: kb ? 1.075 : 1 }, { scale: kb ? 1 : 1.075 }], q.t, q.t1 - q.t, { ease: "linear" });
-    if (q.zk === "W") {
-      vis(h("div", "sh", shade), q.t + 0.3, q.t1);
-    }
+    const under = (e) => {
+      vis(e, q.t + q.span - 0.32, q.t1 + LAG);
+      anim(e, [{ opacity: 0 }, { opacity: 1 }], q.t + q.span - 0.3, 0.3, { ease: "linear" });
+      anim(e, [{ opacity: 1 }, { opacity: 0 }], q.t1 - 0.08, 0.2, { ease: "linear", fill: "forwards" });
+    };
+    under(el);
+    q.z = z;
+    q.kb = k % 2 ? [1.075, 1] : [1, 1.075];
+    anim(inn, [{ scale: q.kb[0] }, { scale: q.kb[1] }], q.t, q.t1 + LAG - q.t, { ease: "linear" });
+    if (q.zk === "W") under(h("div", "sh", shade));
     if (k) cue(q.t, "whoosh", 0.12);
   });
   // same photo grid → the dots stay and change colour in a wave; anything else → they fly
@@ -504,7 +530,6 @@
   };
   const NOISE = Array.from({ length: 6000 }, ((r) => () => r())(rand(1234)));
   const nz = (k) => NOISE[k % 6000];
-  const DUR = 0.72;
   function dot(x, y, r, c) {
     if (r < 0.6) return;
     if (g.fillStyle !== c) g.fillStyle = c;
@@ -512,58 +537,104 @@
     g.arc(x, y, r, 0, TAU);
     g.fill();
   }
+  const rgbOf = {};
+  const rgb = (c) => rgbOf[c] || (rgbOf[c] = c[0] === "#" ? [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)) : c.match(/\d+/g).map(Number));
+  const mix = (a, b, p) => {
+    if (a === b || p <= 0) return a;
+    if (p >= 1) return b;
+    const x = rgb(a);
+    const y = rgb(b);
+    return `rgb(${Math.round(lerp(x[0], y[0], p))},${Math.round(lerp(x[1], y[1], p))},${Math.round(lerp(x[2], y[2], p))})`;
+  };
+  /** where a dot of q is at time t when it is not flying: used at rest and as both ends of a flight, so nothing jumps */
+  const at = { x: 0, y: 0, r: 0, o: 1 };
+  function rest(q, a, i, t, out = {}) {
+    const u = t - q.t;
+    out.o = 1;
+    if (q.slot != null) {
+      const w = nz(i) * 0.12;
+      const cover = Math.max(1 - smooth(clamp((u - q.span - w) / 0.32, 0, 1)), smooth(clamp((t - (q.t1 - 0.46) - w) / 0.28, 0, 1)));
+      const thin = a.r * clamp((0.9 - a.m) / 0.45, 0, 1) * (0.94 + 0.14 * Math.sin(t * 2.1 + a.x * 0.013 + a.y * 0.02));
+      const s = lerp(q.kb[0], q.kb[1], clamp(u / (q.t1 + LAG - q.t), 0, 1));
+      const ox = q.z.x + q.z.w * 0.5;
+      const oy = q.z.y + q.z.h * 0.42;
+      out.x = ox + (a.x - ox) * s;
+      out.y = oy + (a.y - oy) * s;
+      out.r = lerp(thin, a.big * s, cover);
+    } else if (a.tw != null) {
+      out.x = a.x;
+      out.y = a.y;
+      out.r = a.r * (0.94 + 0.14 * Math.sin(t * 1.7 + a.tw));
+      out.o = 0.84 + 0.16 * Math.sin(t * 2.2 + a.tw);
+    } else if (a.fl) {
+      out.x = a.x + Math.sin(t * 0.7 + i) * a.fl;
+      out.y = a.y + u * a.fl * 1.6 * (i % 3 ? 1 : 0.4);
+      out.r = a.r;
+    } else {
+      out.x = a.x + Math.sin(t * 1.5 + a.y * 0.012) * 1.6;
+      out.y = a.y;
+      out.r = a.r * (0.95 + 0.08 * Math.sin(t * 2.4 + a.x * 0.02 + a.y * 0.03));
+    }
+    return out;
+  }
+  const xcv = document.createElement("canvas");
+  xcv.width = W;
+  xcv.height = H;
+  const xg = xcv.getContext("2d");
+  const ra = {};
+  const rb = {};
   function drawSeq(t) {
     let k = SQ.length - 1;
     while (k > 0 && SQ[k].t > t) k--;
     const q = SQ[k];
     const p0 = SQ[k - 1];
     const u = t - q.t;
-    const span = q.dmax ?? (q.dmax = DUR + 0.02 + q.pts.reduce((m, a) => Math.max(m, a.d || 0), 0.3));
-    if (u < span) {
-      const A = p0 ? p0.pts : null;
-      const Bp = q.pts;
-      const same = p0 && p0.slot != null && q.slot != null && p0.zk === q.zk;
-      const N = Math.max(A ? A.length : 0, Bp.length);
-      const oa = A && !same ? shuffled(A.length, 3) : null;
-      const ob = same ? null : shuffled(Bp.length, 9);
-      for (let i = 0; i < N; i++) {
-        let a = A ? (same ? A[i] : i < A.length ? A[oa[i]] : null) : null;
-        const b = same ? Bp[i] : i < Bp.length ? Bp[ob[i]] : null;
-        const w = same ? (Math.hypot(b.x - W * 0.6, b.y - H * 0.4) / 1300) * 0.32 : b && b.d != null ? b.d : nz(i) * 0.3;
-        const p = easeInOut(clamp((u - w) / (DUR - (same ? 0.25 : 0)), 0, 1));
-        if (same) {
-          const sw = Math.sin(p * Math.PI);
-          dot(b.x + sw * (nz(i) - 0.5) * 60, b.y + sw * (nz(i + 99) - 0.5) * 60, lerp(a.r, b.r, p) * (1 - 0.35 * sw), p < 0.5 ? a.c : b.c);
-          continue;
-        }
-        if (!a && !b) continue;
-        const ax = a ? a.x : A && A.length ? A[oa[i % A.length]].x : b.x + (nz(i) - 0.5) * 900;
-        const ay = a ? a.y : A && A.length ? A[oa[i % A.length]].y : b.y - 200 - nz(i + 7) * 500;
-        const bx = b ? b.x : ax + (nz(i) - 0.5) * 260;
-        const by = b ? b.y : ay + 120 + nz(i + 3) * 320;
-        const arc = Math.sin(p * Math.PI) * (nz(i + 51) - 0.5) * 220;
-        dot(lerp(ax, bx, p) + arc, lerp(ay, by, p) - Math.abs(arc) * 0.6, lerp(a ? a.r : 0, b ? b.r : 0, p), p < 0.45 ? (a || b).c : (b || a).c);
+    // one fixed drawing order everywhere: overlapping dots never swap places
+    const Bp = q.pts;
+    const ob = shuffled(Bp.length, 9);
+    if (u >= q.span) {
+      for (let i = 0; i < Bp.length; i++) {
+        const b = Bp[ob[i]];
+        rest(q, b, ob[i], t, at);
+        g.globalAlpha = at.o;
+        dot(at.x, at.y, at.r, b.c);
       }
     } else {
-      const leaving = t > q.t1 - 0.24;
-      const pts = q.pts;
-      if (q.slot != null) {
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i];
-          if (!leaving && a.m > 0.96) continue;
-          dot(a.x, a.y, a.r * (leaving ? 1 : clamp((0.9 - a.m) / 0.45, 0, 1) * (0.94 + 0.14 * Math.sin(t * 2.1 + a.x * 0.013 + a.y * 0.02))), a.c);
+      const A = p0 && p0.pts.length ? p0.pts : null;
+      const oa = A ? shuffled(A.length, 9) : null;
+      const N = Math.max(A ? A.length : 0, Bp.length);
+      for (let i = 0; i < N; i++) {
+        const a = A && i < A.length ? A[oa[i]] : null;
+        const b = i < Bp.length ? Bp[ob[i]] : null;
+        if (a) rest(p0, a, oa[i], t, ra);
+        if (b) rest(q, b, ob[i], t, rb);
+        if (q.same) {
+          // photo to photo: the picture stays covered while the colours change in a wave
+          const p = easeInOut(clamp((u - (Math.hypot(b.x - W * 0.6, b.y - H * 0.4) / 1300) * 0.28) / 0.46, 0, 1));
+          const sw = Math.sin(p * Math.PI);
+          dot(lerp(ra.x, rb.x, p) + sw * (nz(i) - 0.5) * 16, lerp(ra.y, rb.y, p) + sw * (nz(i + 99) - 0.5) * 16, lerp(ra.r, rb.r, p), mix(a.c, b.c, p));
+          continue;
         }
-      } else
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i];
-          if (a.tw != null) { g.globalAlpha = 0.84 + 0.16 * Math.sin(t * 2.2 + a.tw); dot(a.x, a.y, a.r * (0.94 + 0.14 * Math.sin(t * 1.7 + a.tw)), a.c); g.globalAlpha = 1; }
-          else if (a.fl) dot(a.x + Math.sin(t * 0.7 + i) * a.fl, a.y + u * a.fl * 1.6 * (i % 3 ? 1 : 0.4), a.r, a.c);
-          else dot(a.x + Math.sin(t * 1.5 + a.y * 0.012) * 1.6, a.y, a.r * (0.95 + 0.08 * Math.sin(t * 2.4 + a.x * 0.02 + a.y * 0.03)), a.c);
-        }
+        const p = easeInOut(clamp((u - (b && b.d != null ? b.d : nz(i) * 0.3)) / DUR, 0, 1));
+        const far = A && !a ? rest(p0, A[oa[i % A.length]], oa[i % A.length], t, ra) : null;
+        const ax = a || far ? ra.x : rb.x + (nz(i) - 0.5) * 900;
+        const ay = a || far ? ra.y : rb.y - 200 - nz(i + 7) * 500;
+        const bx = b ? rb.x : ax + (nz(i) - 0.5) * 260;
+        const by = b ? rb.y : ay + 120 + nz(i + 3) * 320;
+        const arc = Math.sin(p * Math.PI) * (nz(i + 51) - 0.5) * 220;
+        const thin = 1 - 0.3 * Math.sin(p * Math.PI);
+        g.globalAlpha = lerp(a ? ra.o : 1, b ? rb.o : 1, p);
+        dot(lerp(ax, bx, p) + arc, lerp(ay, by, p) - Math.abs(arc) * 0.6, lerp(a ? ra.r : 0, b ? rb.r : 0, p) * thin, a && b ? mix(a.c, b.c, clamp((p - 0.2) / 0.6, 0, 1)) : (a || b).c);
+      }
     }
+    g.globalAlpha = 1;
     if (q.extra && u > 0.5) {
-      const out = clamp((q.t1 - t) / 0.2, 0, 1);
-      if (out > 0.95) q.extra(g, u);
+      // drawn on its own sheet so the whole overlay can fade in and out
+      xg.clearRect(0, 0, W, H);
+      q.extra(xg, u);
+      g.globalAlpha = smooth(clamp((u - 0.5) / 0.3, 0, 1)) * smooth(clamp((q.t1 - t) / 0.3, 0, 1));
+      g.drawImage(xcv, 0, 0);
+      g.globalAlpha = 1;
     }
   }
 
@@ -710,6 +781,7 @@
   const nm = SQ.find((q) => q.name === "name");
   if (nm) nm.pts = SCENES.name().pts;
   SQ.filter((q) => q.name === "one").forEach((q) => (q.pts = SCENES.one(CX[q.zk], V ? 410 : 336).pts));
+  SQ.forEach((q) => q.slot == null && (q.span = DUR + 0.02 + q.pts.reduce((m, a) => Math.max(m, a.d || 0), 0.3)));
   fits.forEach(([el, o]) => K.fit(el, o));
   hook((t) => {
     g.clearRect(0, 0, W, H);

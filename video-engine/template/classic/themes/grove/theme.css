@@ -66,3 +66,7 @@ body { color: var(--ink); }
 .gv-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f3e6d0 74%) !important; box-shadow: 0 0 0 8px #ff7a35, 0 0 60px rgba(255, 122, 53, .28) !important; }
 .gv-host .m-ring { border-color: #ff7a35; }
 .gv-host .m-emote { background: #fff6e6 !important; }
+
+.cta-full { flex: 1 0 100%; box-sizing: border-box; height: 124px; display: flex; align-items: center; justify-content: center; gap: 22px; border-radius: 62px; background: #fff6e6; color: #1f1d19; font: 800 56px Bricolage; letter-spacing: -.4px; box-shadow: 0 10px 34px rgba(20,18,15,.5); }
+.cta-full svg { width: 58px; height: 58px; color: var(--org); }
+.gv-v .gv-cta .has-full .cta-btn { flex: 1 1 0; padding: 0 18px; font-size: 36px; } .gv-v .gv-cta .has-full .cta-sub { flex: 1.7 1 0; }
