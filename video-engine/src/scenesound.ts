@@ -1,0 +1,50 @@
+import * as fs from "fs";
+import * as path from "path";
+import { log } from "./util.js";
+import type { Brief, Line } from "./brief.js";
+import type { Timeline } from "./schedule.js";
+import type { Cue } from "./sounddesign.js";
+
+/**
+ * Scene sounds: real, openly licensed recordings (wind, a van door, a heartbeat) the master script asks for:
+ *
+ *   - The silver door. [sound van-door @silver 0.7]     plays RUN/sounds/van-door.wav when "silver" is said
+ *   - Freezing nights. [sound winter-wind 0.5 -0.4]     starts 0.4 s before the line, at half volume
+ *
+ * They are ducked under the voice like every effect. RUN/sounds/sounds.json keeps where each one came from.
+ */
+export interface LineSound { name: string; gain: number; at: number; word?: string }
+
+/** themes that choose their own soft sounds: no bass hits, cash tills or pops from the news reaction layer */
+export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline"];
+
+export function parseSound(s: string): LineSound {
+  const [name, ...rest] = s.trim().split(/\s+/);
+  const o: LineSound = { name: name.replace(/\.wav$/i, ""), gain: 0.6, at: 0 };
+  for (const r of rest) {
+    if (/^@./.test(r)) o.word = r.slice(1);
+    else if (/^[+-][\d.]+$/.test(r)) o.at = parseFloat(r);
+    else if (/^[\d.]+$/.test(r)) o.gain = Math.min(2, parseFloat(r));
+    else throw new Error(`[sound ${s}]: "${r}" is not a volume (0.6), a shift (+0.3) or a word (@door)`);
+  }
+  return o;
+}
+
+const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+export function sceneSounds(b: Brief, tl: Timeline, root: string): Cue[] {
+  const all: Line[] = [...(b.hook || []), ...(b.intro || []), ...(b.workspace || []), ...(b.prep || []), ...(b.board || []), ...b.sections.flatMap((s) => [s.title, ...s.lines]), ...(b.takeaways || []), ...(b.outro || [])];
+  const timed = new Map(Object.values(tl.blocks).flatMap((x) => x.lines).map((l) => [l.id, l]));
+  const out: Cue[] = [];
+  for (const l of all)
+    for (const s of l.sounds || []) {
+      const t = timed.get(l.id);
+      if (!t) continue;
+      const file = path.join(root, "sounds", `${s.name}.wav`);
+      if (!fs.existsSync(file)) throw new Error(`line ${l.id} asks for the sound "${s.name}", but sounds/${s.name}.wav is missing`);
+      const tk = s.word ? t.tokens.find((x) => norm(x.w).startsWith(norm(s.word!))) : undefined;
+      if (s.word && !tk) log("WARN", `sound ${s.name}: "${s.word}" is not in line ${l.id}; it starts with the line`);
+      out.push({ t: Math.max(0, +((tk ? tk.s : t.start) + s.at).toFixed(3)), type: `file:${file}`, gain: s.gain });
+    }
+  return out.sort((a, c) => a.t - c.t);
+}

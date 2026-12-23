@@ -4,6 +4,7 @@ import { TEMPLATE_DIR } from "./util.js";
 import { Brief } from "./brief.js";
 import { Timeline } from "./schedule.js";
 import { ResolvedImage } from "./images.js";
+import { clipOf } from "./clips.js";
 
 const FONTS: Array<[string, string, string]> = [
   ["Display", "display.woff2", "200 700"],
@@ -29,6 +30,12 @@ const FONTS: Array<[string, string, string]> = [
   ["Caveat", "caveat.woff2", "400 700"],
   // the knit theme (OFL)
   ["Gabarito", "gabarito.woff2", "400 900"],
+  // the kundli theme: Rozha One + Anek Latin, both by Indian foundries (OFL)
+  ["Rozha", "rozha.woff2", "400"],
+  ["Anek", "aneklatin.woff2", "100 800"],
+  // the lifeline theme (OFL)
+  ["Unbounded", "unbounded.woff2", "200 900"],
+  ["Figtree", "figtree.woff2", "300 900"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:
@@ -201,7 +208,7 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
   const rel = JSON.parse(JSON.stringify(tl)) as Timeline;
   for (const b of Object.values(rel.blocks)) for (const l of b.lines) l.file = path.relative(dir, l.file);
   const imgs: Record<string, ResolvedImage> = {};
-  for (const [k, v] of Object.entries(images)) imgs[k] = { ...v, src: path.relative(dir, path.join(imagesRoot, v.src)) };
+  for (const [k, v] of Object.entries(images)) imgs[k] = { ...v, src: path.relative(dir, path.join(imagesRoot, v.src)), ...clipOf(imagesRoot, k, dir) };
   fs.writeFileSync(
     path.join(dir, "data.js"),
     `window.__DATA = ${JSON.stringify({ brief: onScreen(brief), timeline: rel, audio: audioName, images: imgs })};\nwindow.__DATA.capture = /[?&]capture/.test(location.search);\n`

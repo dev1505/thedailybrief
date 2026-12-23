@@ -15,6 +15,7 @@ export interface Line {
   marks?: Array<{ phrase: string; key: string }>; // phrase in this line that triggers key (board cards)
   say?: string; // spoken form when it differs from the displayed text (same words, e.g. "NVDA" -> "N-V-D-A")
   mood?: "hook" | "body" | "punch" | "twist" | "tease" | "cta"; // delivery override (see director.ts)
+  sounds?: Array<{ name: string; gain: number; at: number; word?: string }>; // scene sounds, see scenesound.ts
   slot?: string | string[]; // picture(s) to show while this line is spoken, e.g. the person it names
 }
 
@@ -119,7 +120,7 @@ export const LEGACY_TEMPLATES = ["workspace", "newsroom", "magazine", "terminal"
 export const GENRE_TEMPLATES = ["marquee", "binge", "faceoff", "firstday", "championship"];
 /** The Daily Brief Kids channel (src/kids): never picked for a news video */
 export const KIDS_TEMPLATES = ["kids", "kidsbook"];
-export const TEMPLATES = [...new Set(["pixel", "altitude", "liftoff", "cipher", "chain", "receipt", "grove", "snowpost", "knit", ...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
+export const TEMPLATES = [...new Set(["pixel", "altitude", "liftoff", "cipher", "chain", "receipt", "grove", "snowpost", "knit", "kundli", "lifeline", ...LEGACY_TEMPLATES, ...Object.values(CATEGORY_TEMPLATES).flat(), ...GENRE_TEMPLATES, "vertical", "street", ...KIDS_TEMPLATES])];
 // Templates the automatic picker may choose (new ones join once they pass the layout check).
 export const READY_TEMPLATES = (process.env.BRIEF_TEMPLATES || TEMPLATES.filter((t) => !KIDS_TEMPLATES.includes(t)).join(",")).split(",");
 

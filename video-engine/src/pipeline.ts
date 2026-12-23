@@ -25,6 +25,7 @@ import { enterRun } from "./runfolder.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { soundDesign } from "./sounddesign.js";
+import { sceneSounds, QUIET_THEMES } from "./scenesound.js";
 import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
@@ -494,17 +495,20 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     log("CHECK", `[${ed}] layout check: ${nIssues} issue(s)${checkDone ? " (unchanged, reused)" : ""}`);
 
     const audio = path.join(dir, "audio.m4a");
-    const audioKey = hashOf([pageKey, JSON.stringify(cues), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice"))]);
+    const audioKey = hashOf([pageKey, JSON.stringify(cues), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice")), ...(o.sfx ? sceneSounds(brief, tl, root).map((c) => `${c.t}|${c.type}|${c.gain}|${fs.statSync(c.type.slice(5)).mtimeMs}`) : [])]);
     const audioDone = fs.existsSync(audio) && saved("audio.json")?.key === audioKey;
     st.stage(`audio:${ed}`, audioDone ? "skipped" : "running");
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
     const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
     // kids: the template schedules every sound itself (pop, sparkle, drumroll…); the news reaction layer stays off
-    // grove, snowpost and knit tell gentle, sad stories: no bass hits, cash tills or pops, only the theme's own soft sounds
-    const reactions = soundDesign(brief, tl, cues, { level: o.sfx && !brief.kids && !["grove", "snowpost", "knit"].includes(brief.theme?.template ?? "") ? "full" : "off", music: !!o.music });
-    fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions }, null, 1));
+    // QUIET_THEMES (grove, snowpost, knit, …) have their own soft or recorded sounds: no bass hits, cash tills or pops, only the theme's own soft sounds
+    const reactions = soundDesign(brief, tl, cues, { level: o.sfx && !brief.kids && !QUIET_THEMES.includes(brief.theme?.template ?? "") ? "full" : "off", music: !!o.music });
+    // real recordings the script asks for ([sound wind 0.5]), from RUN/sounds/
+    const scene = o.sfx ? sceneSounds(brief, tl, root) : [];
+    if (scene.length) log("AUDIO", `[${ed}] ${scene.length} scene sound(s): ${[...new Set(scene.map((c) => path.basename(c.type, ".wav")))].join(", ")}`);
+    fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions, scene }, null, 1));
     if (!audioDone) {
-      mixAudio(tl, [...cues, ...reactions], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt: brief.kids ? undefined : twistAt, bright: !!brief.kids });
+      mixAudio(tl, [...cues, ...reactions, ...scene], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt: brief.kids ? undefined : twistAt, bright: !!brief.kids });
       save("audio.json", { key: audioKey });
       st.stage(`audio:${ed}`, "done");
     } else log("AUDIO", `[${ed}] mix unchanged, reused`);

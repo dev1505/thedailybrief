@@ -1,0 +1,57 @@
+/* Kundli: a birth chart in the night sky. Pink is love, gold is destiny. Rozha One for the big words, Anek Latin for the rest. */
+:root { --bg: #150d2e; --ink: #fff6ea; --hook-bg: #150d2e; --hi: #ffc95c; --love: #ff6f9f; --gold: #ffc95c; }
+html, body, #stage { background: #150d2e; }
+body { color: var(--ink); }
+.ku-v, .ku-v #stage { width: 1080px; height: 1920px; }
+.ku-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.ku-txt { position: absolute; inset: 0; z-index: 10; }
+
+.ku-id { position: absolute; left: 72px; top: 44px; z-index: 30; display: flex; align-items: baseline; gap: 18px; text-shadow: 0 0 14px #150d2e, 0 2px 6px #150d2e; }
+.ku-id b { font: 400 40px/1 Rozha; white-space: nowrap; }
+.ku-id span { font: 600 29px/1 Anek; color: var(--gold); white-space: nowrap; }
+.ku-v .ku-id { left: 60px; top: 122px; }
+.ku-v .ku-id b { font-size: 46px; } .ku-v .ku-id span { font-size: 34px; }
+
+/* a caption: big, left-aligned, no bar behind it */
+.cap { position: absolute; left: 72px; top: 768px; width: 1500px; height: 206px; display: flex; align-items: flex-end; }
+.cap-t { width: max-content; max-width: 1480px; font: 700 76px/1.1 Anek; letter-spacing: -.6px; text-wrap: balance; text-shadow: 0 0 22px #150d2e, 0 0 8px #150d2e, 0 3px 5px rgba(12, 6, 30, .9); }
+.cw.em { color: var(--gold); font-weight: 800; }
+.cw.em.lv { color: #ff8fb4; }
+.ku-v .cap { left: 60px; top: 1236px; width: 960px; height: 360px; align-items: flex-start; }
+.ku-v .cap-t { max-width: 950px; font-size: 92px; }
+
+/* who or what is in the picture */
+.lab { position: absolute; right: 72px; top: 40px; max-width: 820px; text-align: right; text-shadow: 0 0 18px #150d2e, 0 0 7px #150d2e, 0 2px 4px rgba(12, 6, 30, .95); }
+.lab b { display: block; font: 400 54px/1.08 Rozha; }
+.lab span { display: block; margin-top: 6px; font: 600 33px/1.2 Anek; color: #ffe2a6; }
+.ku-v .lab { right: auto; left: 60px; top: 200px; text-align: left; max-width: 900px; }
+.ku-v .lab b { font-size: 62px; } .ku-v .lab span { font-size: 40px; }
+
+/* a line that gets the whole sky */
+.big { position: absolute; left: 0; right: 0; top: 200px; height: 620px; display: flex; align-items: center; justify-content: center; }
+.big-t { width: max-content; max-width: 1500px; text-align: center; font: 400 122px/1.1 Rozha; text-wrap: balance; text-shadow: 0 0 30px #150d2e, 0 0 10px #150d2e; }
+.ku-v .big { top: 420px; height: 860px; } .ku-v .big-t { max-width: 930px; }
+
+/* chapters: words beside the chart */
+.ch { position: absolute; left: 960px; top: 300px; width: 880px; height: 480px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.ch i { font: 700 38px/1 Anek; font-style: normal; color: var(--gold); }
+.ch-t { font: 400 124px/1.04 Rozha; text-wrap: balance; }
+.ew.em { color: var(--gold); }
+.ku-v .ch { left: 70px; top: 1110px; width: 940px; height: 440px; justify-content: flex-start; } .ku-v .ch i { font-size: 46px; }
+
+.ku-cta { position: absolute; left: 0; width: 1920px; top: 580px; height: 140px; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.ku-cta .cta { position: relative; left: auto; top: auto; flex-direction: row; flex-wrap: nowrap; width: max-content; max-width: none; gap: 22px; }
+.ku-cta .cta-btn { height: 104px; padding: 0 38px; justify-content: center; font: 800 42px Anek; background: #fff6ea; color: #1c1238; box-shadow: 0 8px 26px rgba(8, 3, 24, .6); }
+.ku-cta .cta-sub { background: #e23a72; color: #fff; }
+.ku-cta .cta-like i .ico { stroke: #1c1238; fill: rgba(226, 58, 114, var(--lit)); }
+.ku-cta .cta-btn:not(.cta-sub) svg { color: #1c1238; }
+
+.ku-v .ku-cta { width: 1080px; top: 900px; height: 280px; } .ku-v .ku-cta .cta { width: 940px; flex-wrap: wrap; }
+.ku-v .ku-cta .cta-btn { flex: 1 1 0; padding: 0 16px; font-size: 40px; } .ku-v .ku-cta .cta-sub { flex: 1.7 1 0; }
+.cta-full { flex: 1 0 100%; box-sizing: border-box; height: 132px; display: flex; align-items: center; justify-content: center; gap: 22px; border-radius: 20px; background: var(--gold); color: #1c1238; font: 800 66px Anek; box-shadow: 0 10px 34px rgba(8, 3, 24, .6); }
+.cta-full svg { width: 60px; height: 60px; }
+
+.ku-host { z-index: 50; }
+.ku-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff8ec, #ffe6b8 74%) !important; box-shadow: 0 0 44px rgba(255, 201, 92, .55) !important; }
+.ku-host .m-ring { border-color: #ffc95c; }
+.ku-host .m-emote { background: #fff6ea !important; }

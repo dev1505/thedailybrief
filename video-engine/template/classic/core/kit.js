@@ -2234,6 +2234,37 @@
       style.remove();
     });
   }
+  /* ---------- video clips (images/<slot>.mp4, cut into numbered frames by src/clips.ts) ----------
+     A theme says when a clip is on screen, K.useClip(slot, t0, t1), and draws K.clipFrame(slot, t) (null: use the poster
+     picture). __seek waits until the frames of time t are decoded, so a render is exact to the frame. */
+  const CLIPS = [];
+  const FR = new Map();
+  const isClip = (slot) => !!(IMG[slot] && IMG[slot].clip);
+  function useClip(slot, t0, t1) {
+    if (isClip(slot)) CLIPS.push({ slot, t0, t1, c: IMG[slot].clip });
+  }
+  // plays at natural speed; past its end it runs back and forth instead of freezing
+  const clipIdx = (u, t) => { const n = u.c.n, k = Math.max(0, Math.floor((t - u.t0) * u.c.fps + 1e-3)), m = k % Math.max(1, 2 * n - 2); return m < n ? m : 2 * n - 2 - m; };
+  const clipUse = (slot, t) => CLIPS.find((u) => u.slot === slot && t >= u.t0 - 0.001 && t <= u.t1);
+  const clipSrc = (u, i) => `${u.c.dir}/${String(i + 1).padStart(4, "0")}.jpg`;
+  function clipLoad(src) {
+    let e = FR.get(src);
+    if (e) { FR.delete(src); FR.set(src, e); return e; }
+    e = { im: new Image(), ok: false };
+    e.p = new Promise((res, rej) => { e.im.onload = () => e.im.decode().then(() => { e.ok = true; res(); }, rej); e.im.onerror = () => rej(new Error("clip frame missing: " + src)); });
+    e.im.src = src;
+    FR.set(src, e);
+    if (FR.size > 24) { const k = FR.keys().next().value; FR.delete(k); }
+    return e;
+  }
+  const clipsReady = (t) => Promise.all(CLIPS.filter((u) => t >= u.t0 - 0.001 && t <= u.t1).map((u) => clipLoad(clipSrc(u, clipIdx(u, t))).p));
+  function clipFrame(slot, t) {
+    const u = clipUse(slot, t);
+    if (!u) return null;
+    const e = clipLoad(clipSrc(u, clipIdx(u, t)));
+    return e.ok ? e.im : null;
+  }
+
   function finalize() {
     afterReady.forEach((f) => f());
     mascotContrast();
@@ -2241,6 +2272,7 @@
     window.__ready = true;
     window.__duration = total;
     window.__seek = async (t) => {
+      if (CLIPS.length) await clipsReady(t);
       E.seek(t);
       await E.frame();
       return true;
@@ -2288,6 +2320,7 @@
     tokens, streamWords, letters, image, imageAR, isTall, kenBurns, settleImages, particles, burst, countUp, setRoot, rectOf, wordBoxes, talking, karaoke, caption, captions,
     camera, cursor, mascot, SHAPES, panel, buildVisual, reveal, sectionText, measureText, fitBody, karaokeText, playCues,
     tickerItems, marquee, coldOpen, ready, finalize, fit, fitBox, fitSection, clampLines, qa,
+    isClip, useClip, clipFrame,
     lineSlots, sectionSlots, planShots, slideshow, nameCuts, lineup, SUBJ,
   };
 })();
