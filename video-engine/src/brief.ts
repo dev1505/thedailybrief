@@ -15,7 +15,7 @@ export interface Line {
   marks?: Array<{ phrase: string; key: string }>; // phrase in this line that triggers key (board cards)
   say?: string; // spoken form when it differs from the displayed text (same words, e.g. "NVDA" -> "N-V-D-A")
   mood?: "hook" | "body" | "punch" | "twist" | "tease" | "cta"; // delivery override (see director.ts)
-  sounds?: Array<{ name: string; gain: number; at: number; word?: string }>; // scene sounds, see scenesound.ts
+  sounds?: Array<{ name: string; gain: number; at: number; word?: string; len?: number }>; // scene sounds, see scenesound.ts
   slot?: string | string[]; // picture(s) to show while this line is spoken, e.g. the person it names
 }
 

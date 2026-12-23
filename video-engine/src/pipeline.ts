@@ -495,7 +495,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     log("CHECK", `[${ed}] layout check: ${nIssues} issue(s)${checkDone ? " (unchanged, reused)" : ""}`);
 
     const audio = path.join(dir, "audio.m4a");
-    const audioKey = hashOf([pageKey, JSON.stringify(cues), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice")), ...(o.sfx ? sceneSounds(brief, tl, root).map((c) => `${c.t}|${c.type}|${c.gain}|${fs.statSync(c.type.slice(5)).mtimeMs}`) : [])]);
+    const audioKey = hashOf([pageKey, JSON.stringify(cues), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice")), ...(o.sfx ? sceneSounds(brief, tl, root).map((c) => `${c.t}|${c.type}|${c.gain}|${c.len}|${fs.statSync(c.type.slice(5)).mtimeMs}`) : [])]);
     const audioDone = fs.existsSync(audio) && saved("audio.json")?.key === audioKey;
     st.stage(`audio:${ed}`, audioDone ? "skipped" : "running");
     const ti = brief.sections.findIndex((s) => s.kind === "twist");

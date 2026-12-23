@@ -11,9 +11,10 @@ import type { Cue } from "./sounddesign.js";
  *   - The silver door. [sound van-door @silver 0.7]     plays RUN/sounds/van-door.wav when "silver" is said
  *   - Freezing nights. [sound winter-wind 0.5 -0.4]     starts 0.4 s before the line, at half volume
  *
+ * A sound stops with a soft fade when its line ends; "~9" lets it run for 9 seconds, across the lines that follow.
  * They are ducked under the voice like every effect. RUN/sounds/sounds.json keeps where each one came from.
  */
-export interface LineSound { name: string; gain: number; at: number; word?: string }
+export interface LineSound { name: string; gain: number; at: number; word?: string; len?: number }
 
 /** themes that choose their own soft sounds: no bass hits, cash tills or pops from the news reaction layer */
 export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline"];
@@ -23,6 +24,7 @@ export function parseSound(s: string): LineSound {
   const o: LineSound = { name: name.replace(/\.wav$/i, ""), gain: 0.6, at: 0 };
   for (const r of rest) {
     if (/^@./.test(r)) o.word = r.slice(1);
+    else if (/^~[\d.]+$/.test(r)) o.len = parseFloat(r.slice(1));
     else if (/^[+-][\d.]+$/.test(r)) o.at = parseFloat(r);
     else if (/^[\d.]+$/.test(r)) o.gain = Math.min(2, parseFloat(r));
     else throw new Error(`[sound ${s}]: "${r}" is not a volume (0.6), a shift (+0.3) or a word (@door)`);
@@ -44,7 +46,8 @@ export function sceneSounds(b: Brief, tl: Timeline, root: string): Cue[] {
       if (!fs.existsSync(file)) throw new Error(`line ${l.id} asks for the sound "${s.name}", but sounds/${s.name}.wav is missing`);
       const tk = s.word ? t.tokens.find((x) => norm(x.w).startsWith(norm(s.word!))) : undefined;
       if (s.word && !tk) log("WARN", `sound ${s.name}: "${s.word}" is not in line ${l.id}; it starts with the line`);
-      out.push({ t: Math.max(0, +((tk ? tk.s : t.start) + s.at).toFixed(3)), type: `file:${file}`, gain: s.gain });
+      const at = Math.max(0, +((tk ? tk.s : t.start) + s.at).toFixed(3));
+      out.push({ t: at, type: `file:${file}`, gain: s.gain, len: +(s.len ?? Math.max(1.5, t.end - at + 1)).toFixed(3) });
     }
   return out.sort((a, c) => a.t - c.t);
 }

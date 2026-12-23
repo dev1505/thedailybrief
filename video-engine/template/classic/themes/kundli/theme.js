@@ -128,13 +128,13 @@
     /* an invented question, clearly marked as one */
     chat(c, t, q) {
       const m = q.marks[q.marks.length - 1], l = m.l || { start: m.t, end: m.t + 4 };
-      const w = V ? 640 : 1180, hh = V ? 880 : 610, x = X0 - w / 2, y = V ? 300 : 106;
-      phone(c, x, y, w, hh, "#22154a");
-      say(c, "Illustration", x + w / 2, y + (V ? 74 : 66), V ? 32 : 30, { f: "Anek", w: 600, col: "#b9a9e6" });
-      const n = Math.floor(clamp((t - m.t - 0.5) / 0.045, 0, m.it.title.length)), z = V ? 50 : 54;
+      const w = V ? 640 : 1500, hh = V ? 880 : 610, x = X0 - w / 2, y = V ? 300 : 130;
+      if (V) phone(c, x, y, w, hh, "#22154a"); // wide: just two big bubbles in the sky
+      say(c, "Illustration", x + w / 2, y + (V ? 74 : 500), V ? 32 : 30, { f: "Anek", w: 600, col: "#b9a9e6" });
+      const n = Math.floor(clamp((t - m.t - 0.5) / 0.045, 0, m.it.title.length)), z = V ? 50 : 72;
       c.font = `700 ${z}px Anek`;
-      const bub = (s, yy, right, col, ink) => { const bw = Math.min(w * 0.8, 860), L = wrap(c, s, bw - 80), ww = Math.max(...L.map((q) => c.measureText(q).width)) + 76, hb = L.length * z * 1.16 + 50, bx = right ? x + w - ww - 50 : x + 50; c.fillStyle = col; pill(c, bx, yy, ww, hb, 36); c.fill(); L.forEach((q, i) => say(c, q, bx + 38, yy + 34 + z * 0.78 + i * z * 1.16, z, { f: "Anek", w: 700, al: "left", col: ink })); return yy + hb + 34; };
-      let yy = y + (V ? 130 : 104);
+      const bub = (s, yy, right, col, ink) => { const bw = V ? Math.min(w * 0.8, 860) : 1200, L = wrap(c, s, bw - 80), ww = Math.max(...L.map((q) => c.measureText(q).width)) + 76, hb = L.length * z * 1.16 + 50, bx = right ? x + w - ww - 50 : x + 50; c.fillStyle = col; pill(c, bx, yy, ww, hb, 36); c.fill(); L.forEach((q, i) => say(c, q, bx + 38, yy + 34 + z * 0.78 + i * z * 1.16, z, { f: "Anek", w: 700, al: "left", col: ink })); return yy + hb + 34; };
+      let yy = y + (V ? 130 : 60);
       if (n > 0) yy = bub(m.it.title.slice(0, n), yy, true, LOVE, "#2a0c1c");
       const ra = m.t + 0.5 + m.it.title.length * 0.045 + 0.35;
       c.font = `700 ${z}px Anek`;

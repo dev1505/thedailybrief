@@ -24,6 +24,7 @@ export interface Cue {
   t: number;
   type: string;
   gain: number;
+  len?: number; // seconds until it has faded out (recordings only)
 }
 
 const MIN_GAP = 2.2;

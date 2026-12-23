@@ -73,6 +73,13 @@ function synthSfx(dir: string): Map<string, Float32Array> {
   return out;
 }
 
+/** the first len seconds of a recording, with a soft end (0.8 s, or a third of a short one) */
+function faded(s: Float32Array, len: number): Float32Array {
+  const n = Math.min(s.length, Math.round(len * RATE)), o = s.slice(0, n), f = Math.min(Math.round(0.8 * RATE), Math.round(n / 3));
+  for (let i = 0; i < f; i++) o[n - 1 - i] *= i / f;
+  return o;
+}
+
 function addAt(dst: Float32Array, src: Float32Array, t: number, gain: number) {
   const off = Math.round(t * RATE);
   for (let i = 0; i < src.length && off + i < dst.length; i++) if (off + i >= 0) dst[off + i] += src[i] * gain;
@@ -184,7 +191,7 @@ export function roomBed(voice: Float32Array, tl: Timeline, amp = 8 / 32768) {
   }
 }
 
-export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean }) {
+export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number; len?: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean }) {
   const n = Math.ceil(tl.duration * RATE) + RATE;
   const voice = new Float32Array(n);
   for (const b of Object.values(tl.blocks)) for (const l of b.lines) addAt(voice, decode(l.file), l.clipStart, 1);
@@ -202,7 +209,7 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
         const f = c.type.slice(5);
         if (!files.has(f) && fs.existsSync(f)) files.set(f, decode(f));
         const s = files.get(f);
-        if (s) addAt(fx, s, c.t, c.gain ?? 1);
+        if (s) addAt(fx, c.len && c.len * RATE < s.length ? faded(s, c.len) : s, c.t, c.gain ?? 1);
         continue;
       }
       const s = bank.get(c.type);

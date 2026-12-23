@@ -57,7 +57,7 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
   const curve = (P, closed) => { const o = [], n = P.length, g = (i) => (closed ? P[(i + n) % n] : P[clamp(i, 0, n - 1)]); for (let i = 0; i < (closed ? n : n - 1); i++) { const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]; for (let k = 0; k < 16; k++) { const u = k / 16, u2 = u * u, u3 = u2 * u; o.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u3))); } } o.push(closed ? P[0] : P[n - 1]); return o; };
   /** the cord: a glossy living tube; p draws it from its start; cells drift along inside */
   function cord(c, Q, w, p, t, o = {}) {
-    const n = Math.floor((Q.length - 1) * p); if (n < 1) return Q[0];
+    const n = Math.floor((Q.length - 1) * clamp(p, 0, 1)); if (n < 1) return Q[0];
     const trace = (dy) => { c.beginPath(); for (let i = 0; i <= n; i++) c[i ? "lineTo" : "moveTo"](Q[i][0], Q[i][1] + dy); c.stroke(); };
     const [a, b, d] = o.pale ? ["#eec5bd", "#f7d9d2", "rgba(255,255,255,.5)"] : o.blue ? ["#7d4a78", "#a2679a", "rgba(255,235,255,.42)"] : ["#a81c37", RED, "rgba(255,214,208,.62)"];
     c.save(); c.lineCap = "round"; c.lineJoin = "round";
@@ -82,7 +82,7 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
   }
 
   /* ================= scenes: drawn in a box 1000 wide around (0,0) ================= */
-  const BXX = V ? 540 : 1400, BXY = V ? 640 : 490, BXS = V ? 1 : 0.98;
+  const BXX = V ? 540 : 1400, BXY = V ? 690 : 505, BXS = V ? 1 : 0.98;
   const mark = (q, ...k) => (q.marks || []).find((m) => k.includes(m.mark));
   const num = (s) => parseFloat(((String(s).match(/[\d.,]*\d/) || ["0"])[0]).replace(/,/g, "")) || 0;
   const tokAt = (m, re, d) => { const k = ((m.l && m.l.tokens) || []).find((z) => re.test(z.w)); return k ? k.s - 0.08 : m.t + d; };
@@ -135,8 +135,8 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
       const ex = lerp(-330, 0, p) + Math.sin(t * 1.3) * 10 * (1 - p), ey = lerp(-300, 82 + 34 * z, p), r = 122;
       c.save(); c.globalAlpha = 1;
       c.save(); c.translate(ex, ey); c.rotate(p * 1.4); c.fillStyle = "rgba(255,255,255,.75)"; c.beginPath(); c.arc(0, 0, r + 14, 0, TAU); c.fill(); for (let i = 0; i < 13; i++) { const u = (i / 13) * TAU; ball(c, Math.cos(u) * r * 0.8, Math.sin(u) * r * 0.8, 33, "#ffd7ae", "#f0a064"); } for (let i = 0; i < 6; i++) { const u = (i / 6) * TAU; ball(c, -28 + Math.cos(u) * 30, 24 + Math.sin(u) * 26, 25, "#ffb0a4", "#e2606a"); } c.restore();
-      const g = c.createLinearGradient(0, 120, 0, 480); g.addColorStop(0, "#f2918c"); g.addColorStop(1, "#b93a52"); c.fillStyle = g; c.beginPath(); c.moveTo(-520, 420); for (let x = -520; x <= 520; x += 10) c.lineTo(x, top(x)); c.lineTo(520, 420); c.closePath(); c.fill();
-      for (const d of [-1, 1]) cord(c, curve([[d * 470, 400], [d * 330, 330], [d * 220, 350], [d * 110, 270]]), 18, clamp(z * 1.2, 0.02, 1), t);
+      const g = c.createLinearGradient(0, 120, 0, 480); g.addColorStop(0, "#f2918c"); g.addColorStop(1, "#b93a52"); c.fillStyle = g; c.beginPath(); for (let x = -500; x <= 500; x += 10) c.lineTo(x, top(x)); for (let x = 500; x >= -500; x -= 10) c.lineTo(x, 150 + 270 * Math.sqrt(1 - (x / 500) ** 2)); c.closePath(); c.fill();
+      for (const d of [-1, 1]) cord(c, curve([[d * 400, 250], [d * 310, 300], [d * 210, 290], [d * 110, 250]]), 18, clamp(z * 1.2, 0.02, 1), t);
       c.restore(); say(c, m.it.title, 0, -390, 52, { max: 900 }); note(c, "Simplified drawing");
     },
     odds(c, t, q) {
@@ -204,7 +204,7 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
     vis(el, a, b + 0.02);
     anim(tx, [{ opacity: 0 }, { opacity: 1 }], a, 0.18);
     out(tx, b);
-    fits.push([tx, V ? { min: 58, max: 96, maxW: 950, maxH: 360 } : { min: 54, max: 92, maxW: 780, maxH: 470 }]);
+    fits.push([tx, V ? { min: 58, max: 96, maxW: 950, maxH: 360 } : { min: 54, max: 92, maxW: 780, maxH: l === last ? 400 : 470 }]);
   }
   function bigLine(l, a, b) {
     const el = h("div", "big", txt), tx = h("div", "big-t", el);
@@ -283,8 +283,8 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
     const w = PW >> 2, hh = PH >> 2, [c, g] = off(w, hh), d = g.createImageData(w, hh);
     for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
       const X = x * 4, Y = y * 4, wob = Math.sin(Y / 118) * 34 + Math.sin(Y / 51 + 2) * 14, wox = Math.sin(X / 130) * 26 + Math.sin(X / 57) * 10;
-      const l = V ? 1 : clamp((X - 90 - wob) / 330, 0, 1), b = V ? clamp((1215 - Y - wox) / 250, 0, 1) : clamp((1075 - Y - wox) / 230, 0, 1), u = V ? 1 : 1;
-      d.data[(y * w + x) * 4 + 3] = 255 * smooth(l) * smooth(b) * u;
+      const l = V ? 1 : clamp((X - 90 - wob) / 330, 0, 1), b = V ? clamp((1170 - Y - wox) / 240, 0, 1) : clamp((1005 - Y - wox) / 220, 0, 1), u = V ? clamp((Y - 165 + clamp((X - 380) / 2.2, 0, 230)) / 190, 0, 1) : 1;
+      d.data[(y * w + x) * 4 + 3] = 255 * smooth(l) * smooth(b) * smooth(u);
     }
     g.putImageData(d, 0, 0); return [c];
   })();

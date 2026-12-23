@@ -23,6 +23,7 @@ test("sounds land on their word, and a missing file stops the run", () => {
   const tl = { blocks: { hook: { lines: [{ id: "hook-1", start: 2, end: 4, tokens: [{ w: "One", s: 2 }, { w: "silver", s: 2.5 }, { w: "door.", s: 3 }] }] } } };
   const c = sceneSounds(line([{ name: "door", gain: 0.5, at: 0.1, word: "silver" }]), tl, root);
   assert.equal(c[0].t, 2.6);
+  assert.equal(c[0].len, 2.4); // to the end of its line, plus a second
   assert.ok(c[0].type.endsWith("sounds/door.wav"));
   assert.throws(() => sceneSounds(line([{ name: "nope", gain: 1, at: 0 }]), tl, root), /nope/);
   fs.rmSync(root, { recursive: true });

@@ -52,6 +52,8 @@ body { color: var(--ink); }
 .cta-full svg { width: 60px; height: 60px; }
 
 .ku-host { z-index: 50; }
-.ku-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff8ec, #ffe6b8 74%) !important; box-shadow: 0 0 44px rgba(255, 201, 92, .55) !important; }
 .ku-host .m-ring { border-color: #ffc95c; }
 .ku-host .m-emote { background: #fff6ea !important; }
+/* Pip keeps his dark pod in the night sky; the gold ring lifts him off it */
+#stage .mascot.ku-host .m-halo { background: radial-gradient(circle at 50% 38%, #34302b, #151412 72%) !important; box-shadow: 0 0 0 5px #ffc95c, 0 0 34px rgba(255, 201, 92, 0.35), 0 14px 32px rgba(0, 0, 0, 0.45) !important; border: 0 !important; }
+#stage .mascot.ku-host .m-box { filter: brightness(1.45) saturate(1.1); }

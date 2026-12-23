@@ -6,9 +6,9 @@ body { color: var(--ink); }
 .li-cv { position: absolute; left: 0; top: 0; z-index: 0; }
 .li-txt { position: absolute; inset: 0; z-index: 10; }
 .li-id { position: absolute; left: 72px; top: 50px; z-index: 30; display: flex; flex-direction: column; gap: 9px; }
-.li-id b { font: 800 31px/1 Unbounded; letter-spacing: -.5px; white-space: nowrap; }
-.li-id span { font: 700 29px/1 Figtree; color: #b01f3a; white-space: nowrap; }
-.li-v .li-id { left: 60px; top: 112px; padding: 20px 30px 22px 60px; margin: -20px 0 0 -60px; background: radial-gradient(120% 130% at 0 50%, #fde8e0 52%, rgba(253, 232, 224, 0)); }
+.li-id b { font: 800 35px/1 Unbounded; letter-spacing: -.5px; white-space: nowrap; }
+.li-id span { font: 700 32px/1 Figtree; color: #b01f3a; white-space: nowrap; }
+.li-v .li-id { left: 60px; top: 112px; text-shadow: 0 0 12px #fde8e0, 0 0 5px #fde8e0; }
 .li-v .li-id b { font-size: 38px; } .li-v .li-id span { font-size: 35px; }
 
 /* the words live in the left half, under Pip */
@@ -27,9 +27,10 @@ body { color: var(--ink); }
 .li-v .big { top: 420px; height: 860px; } .li-v .big-t { max-width: 950px; }
 
 .ch { position: absolute; left: 72px; top: 372px; width: 960px; height: 480px; display: flex; flex-direction: column; justify-content: flex-start; }
-.ch-t { font: 800 112px/1.1 Unbounded; letter-spacing: -3px; text-wrap: balance; }
+.ch-t { width: max-content; max-width: 850px; font: 800 112px/1.1 Unbounded; letter-spacing: -3px; text-wrap: balance; }
 .ew.em { color: #c81f3c; }
 .li-v .ch { left: 60px; top: 1130px; width: 960px; height: 440px; }
+.li-v .ch-t { max-width: 940px; }
 
 .li-cta { position: absolute; left: 72px; width: 860px; top: 800px; height: 120px; z-index: 20; display: flex; align-items: center; }
 .li-cta .cta { position: relative; left: auto; top: auto; flex-direction: row; flex-wrap: nowrap; width: max-content; max-width: none; gap: 18px; }
