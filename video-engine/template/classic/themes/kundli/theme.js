@@ -35,7 +35,7 @@
   const cv = h("canvas", "ku-cv qa-skip", stage); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d");
   const txt = h("div", "ku-txt", stage);
-  h("div", "ku-id", stage, `<b>${esc(B.channel)}</b><span>${esc(SERIES)}</span>`);
+  h("div", "ku-id", stage, `<i></i><b>${esc(B.channel)}</b><span>${esc(SERIES)}</span>`);
 
   /* ================= the sky ================= */
   const [SKY] = (() => {
@@ -80,12 +80,24 @@
     return Q;
   }
 
+  /** the channel's name as a cloud of points, for its own moment after the hook (as in the grove theme) */
+  const namePts = (font, size, step, cy) => {
+    const [c, g] = off(10, 10); g.font = font.replace("$", size); const k = Math.min(1, 1640 / g.measureText(B.channel).width), z = size * k;
+    c.width = 1720; c.height = Math.ceil(z * 1.5); g.font = font.replace("$", z); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(B.channel, 860, c.height / 2);
+    const d = g.getImageData(0, 0, c.width, c.height).data, o = [], r = rand(9);
+    for (let y = step / 2; y < c.height; y += step) for (let x = step / 2; x < c.width; x += step) if (d[(Math.floor(y) * c.width + Math.floor(x)) * 4 + 3] > 120) { const a = r() * TAU, q = 260 + r() * 520; o.push({ x: W / 2 - 860 + x, y: cy - c.height / 2 + y, u: x / c.width, dx: Math.cos(a) * q, dy: Math.sin(a) * q, d: (x / c.width) * 0.42 + r() * 0.12, s: r() }); }
+    return o;
+  };
+  const NAME = V ? [] : namePts("400 $px Rozha", 290, 11, 390);
+
   /* ================= scenes ================= */
   const X0 = W / 2, Y0 = V ? 700 : 420; // the middle of the drawing area
   const mark = (q, k) => (q.marks || []).find((m) => m.mark === k);
   const num = (s) => parseFloat(((String(s).match(/[\d.,]*\d/) || ["0"])[0]).replace(/,/g, "")) || 0;
   const count = (s, p) => (p >= 1 ? s : String(s).replace(/[\d.,]*\d/, Math.round(num(s) * p)));
   const pct = (m, t, d = 1.1, w = 0.1) => (m ? prog(t, m.t + w, m.t + w + d) : 0);
+  const TOT = {}; SEC.forEach((x) => ((x.s.visual && x.s.visual.items) || []).forEach((it) => { if (it.icon && !TOT[it.icon]) TOT[it.icon] = it; }));
+  const tokAt = (l, re, d) => { const k = ((l && l.tokens) || []).find((z) => re.test(z.w)); return k ? k.s - 0.08 : (l ? l.start : 0) + d; };
   const person = (c, x, y, s, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y - s * 0.62, s * 0.34, 0, TAU); c.fill(); pill(c, x - s * 0.5, y - s * 0.18, s, s * 0.95, [s * 0.5, s * 0.5, s * 0.12, s * 0.12]); c.fill(); };
   const phone = (c, x, y, w, hh, col = "#0d0720") => { c.fillStyle = "rgba(6,2,20,.45)"; pill(c, x + 8, y + 14, w, hh, w * 0.12); c.fill(); c.fillStyle = "#e9dff8"; pill(c, x, y, w, hh, w * 0.12); c.fill(); c.fillStyle = col; pill(c, x + w * 0.035, y + w * 0.035, w * 0.93, hh - w * 0.07, w * 0.09); c.fill(); };
   const wrap = (c, s, max) => { const o = []; let l = ""; for (const w of s.split(" ")) { if (l && c.measureText(l + " " + w).width > max) { o.push(l); l = w; } else l = l ? l + " " + w : w; } return [...o, l]; };
@@ -178,15 +190,71 @@
       say(c, m.it.title, X0, V ? 1080 : 580, V ? 170 : 150, { col: GOLD, a: prog(t, m.t + 0.4, m.t + 1), max: 900 }); say(c, m.it.body, X0, V ? 1146 : 648, V ? 42 : 46, { f: "Anek", w: 700, a: prog(t, m.t + 0.4, m.t + 1), max: V ? 940 : 1300 });
     },
     choose(c, t, q) {
-      const a = prog(t, q.t + 0.4, q.t + 1), b = prog(t, q.t + 0.9, q.t + 1.5), m = q.marks[0], y = V ? 600 : 360, d = V ? 250 : 430, s = V ? 150 : 165, bt = 1 + 0.05 * Math.sin(t * 5);
+      const a = prog(t, q.t + 0.4, q.t + 1), b = prog(t, q.t + 0.9, q.t + 1.5), m = q.marks[0], end = !V && q.marks[0].l === OU.lines[OU.lines.length - 1], y = V ? 600 : end ? 270 : 360, d = V ? 250 : 430, s = V ? 150 : end ? 120 : 165, bt = 1 + 0.05 * Math.sin(t * 5);
       glow(c, X0 - d, y, s * 2.3, LOVE, 0.45 * a); c.save(); c.globalAlpha = a; heart(c, X0 - d, y, s * bt); c.restore();
       glow(c, X0 + d, y, s * 2.3, GOLD, 0.45 * b); c.save(); c.globalAlpha = b; star(c, X0 + d, y, s * 1.35, GOLD, t * 0.2); c.restore();
-      say(c, m.it.title, X0 - d, y + s + 120, V ? 84 : 96, { col: "#ff9dbd", a, max: V ? 480 : 780 }); say(c, m.it.body, X0 + d, y + s + 120, V ? 84 : 96, { col: GOLD, a: b, max: V ? 480 : 780 });
+      say(c, m.it.title, X0 - d, y + s + (end ? 130 : 120), V ? 84 : 96, { col: "#ff9dbd", a, max: V ? 480 : 780 }); say(c, m.it.body, X0 + d, y + s + (end ? 130 : 120), V ? 84 : 96, { col: GOLD, a: b, max: V ? 480 : 780 });
     },
     word(c, t, q) {
       q.marks.forEach((m, i, A) => { const nx = A[i + 1]; if (t < m.t || (nx && t >= nx.t)) return; const p = easeOut(prog(t, m.t + 0.25, m.t + 0.9)); say(c, m.it.title, X0, Y0 + 40 + (1 - p) * 40, V ? 210 : 250, { col: GOLD, a: p, max: W - (V ? 120 : 320) }); if (m.it.body) say(c, m.it.body, X0, Y0 + 130, V ? 52 : 56, { f: "Anek", w: 700, a: p, max: W - 200 }); });
     },
     plain() {},
+    /* the channel's name, written in stars */
+    name(c, t, q) {
+      const lk = prog(t, q.t1 - 0.05, q.t1 + 0.6);
+      for (const a of NAME) {
+        const p = easeOut(prog(t, q.t + 0.05 + a.d, q.t + 0.75 + a.d)), z = 1 - p + lk * 0.5;
+        c.globalAlpha = clamp(p * 1.6, 0, 1); c.fillStyle = a.u < 0.36 ? INK : a.u < 0.62 ? "#ffe2a6" : GOLD;
+        c.beginPath(); c.arc(a.x + a.dx * z, a.y + a.dy * z, 4.7 * (0.9 + 0.22 * Math.sin(t * 3 + a.s * TAU)), 0, TAU); c.fill();
+      }
+      c.globalAlpha = 1;
+      const s = easeOut(prog(t, q.t + 0.7, q.t + 1.2)); say(c, SERIES, W / 2, 660 + (1 - s) * 20, 74, { f: "Anek", w: 700, col: "#ffb3cb", a: s });
+    },
+    /* the story in one picture: an astrology app beside a dating app, and more arrows falling into the first one */
+    race(c, t, q) {
+      const A = (V ? [[545, 1, "stars"], [300, 0, "hearts"]] : [[580, 1, "stars"], [1340, 0, "hearts"]]), top = Math.max(...A.map(([, , k]) => num((TOT[k] || { title: "1" }).title)));
+      const big = q.nums ? 1 : 0;
+      A.forEach(([x0, fate, k], i) => {
+        const x = V ? (fate ? 305 : 775) : x0, it = TOT[k] || { title: "", body: "" }, v = num(it.title) / top;
+        const word = tokAt(q.l, fate ? /^(astrolog|star)/i : /^dating/i, 0.4 + i * 0.5), e = easeOut(prog(t, q.t + 0.15 + i * 0.12, q.t + 0.8 + i * 0.12)), on = q.first ? Math.max(0.42, prog(t, word, word + 0.35)) : 1;
+        const w = V ? 390 : big ? 260 : 300, hh = V ? 700 : big ? 450 : 540, y = (V ? 310 : 142) + (1 - e) * 120, col = fate ? GOLD : LOVE;
+        c.save(); c.globalAlpha = e * (0.35 + 0.65 * on);
+        glow(c, x, y + hh / 2, w * 1.15, col, 0.42 * on);
+        phone(c, x - w / 2, y, w, hh, fate ? "#22154a" : "#4a1535");
+        if (fate) {
+          const s = w * 0.74; chart(c, x - s / 2, y + hh * 0.1, s, prog(t, q.t + 0.5, q.t + 2), { lit: Math.floor(t * 1.2) % 12, litp: 0.9 });
+          c.fillStyle = GOLD; pill(c, x - w * 0.37, y + hh * 0.62, w * 0.74, hh * 0.13, 22); c.fill(); say(c, "When will I meet them?", x, y + hh * 0.7, w * 0.077, { f: "Anek", w: 800, col: "#1c1238", max: w * 0.68 });
+        } else {
+          const sw = (t * 0.45) % 1, go = smooth(clamp((sw - 0.62) / 0.38, 0, 1));
+          c.save(); pill(c, x - w * 0.46, y + 8, w * 0.92, hh - 16, 30); c.clip();
+          for (const n of [1, 0]) { const g2 = n ? 0 : go; c.save(); c.translate(x + g2 * w * 1.1, y + hh * 0.38); c.rotate(g2 * 0.35); c.scale(n ? 0.94 + 0.06 * go : 1, n ? 0.94 + 0.06 * go : 1); c.fillStyle = n ? "#ffd3df" : "#fff0f4"; pill(c, -w * 0.38, -hh * 0.28, w * 0.76, hh * 0.56, 26); c.fill(); person(c, 0, hh * 0.02, w * 0.36, (Math.floor(t * 0.45) + n) % 2 ? "#c9557d" : "#8f6fd0"); c.restore(); }
+          c.restore(); heart(c, x, y + hh * 0.76, w * 0.1 * (1 + 0.08 * Math.sin(t * 5)));
+        }
+        say(c, "Illustration", x, y + hh - w * 0.09, w * 0.066, { f: "Anek", w: 600, col: "#d9c9f4" });
+        // the downloads: as many arrows as the app's share
+        const n = Math.round((V ? 9 : 14) * v), side = fate ? -1 : 1;
+        for (let j = 0; j < n; j++) { const u = (t * 0.5 + j / n + (j * 0.37) % 1) % 1, ax = V ? x + (((j * 0.618) % 1) - 0.5) * w * 0.9 : x + side * (w * 0.5 + 60 + ((j * 0.618) % 1) * 170), ay = V ? 205 + u * 90 : y + 20 + u * (hh - 60); c.globalAlpha = e * on * Math.sin(Math.PI * u) * 0.95; c.strokeStyle = col; c.lineWidth = V ? 6 : 8; c.lineCap = c.lineJoin = "round"; const z = V ? 13 : 19; c.beginPath(); c.moveTo(ax, ay - z * 1.5); c.lineTo(ax, ay + z); c.moveTo(ax - z, ay); c.lineTo(ax, ay + z); c.lineTo(ax + z, ay); c.stroke(); }
+        c.globalAlpha = e * (0.35 + 0.65 * on);
+        say(c, fate ? "Astrology apps" : "Dating apps", x, y + hh + (V ? 74 : 66), V ? 56 : 58, { col: fate ? GOLD : "#ff9dbd", max: V ? 440 : 520 });
+        if (big && it.title) say(c, it.title, x, y + hh + (V ? 142 : 140), V ? 60 : 76, { max: 520 });
+        c.restore();
+      });
+      if (q.first) { const a = easeOut(prog(t, tokAt(q.l, /^more/i, 1), tokAt(q.l, /^more/i, 1) + 0.4)); const x = V ? 540 : 960, y = V ? 640 : 410, s = V ? 74 : 104; c.save(); c.globalAlpha = a; disc(c, x, y, s * a, "#fff6ea"); say(c, V ? ">" : ">", x, y + s * 0.36, s * 1.2, { f: "Anek", w: 800, col: "#1c1238" }); c.restore(); if (V) return; }
+    },
+    /* June: two lines cross (only the crossing is a fact, so it says so) */
+    cross(c, t, q) {
+      const x0 = V ? 110 : 250, x1 = V ? 970 : 1670, m = q.marks[0], p = smooth(prog(t, m.t + 0.3, tokAt(m.l, /^(ahead|first)/i, 2.4) + 0.5)), yy = (z, k) => (V ? 640 : 400) + k * (V ? 230 : 165) * (1 - Math.pow(z / 0.6, 1.25));
+      const jx = lerp(x0, x1, 0.6), jy = V ? 640 : 400, on = prog(p, 0.58, 0.68);
+      c.strokeStyle = "rgba(255,246,234,.4)"; c.lineWidth = 3; c.setLineDash([4, 12]); c.beginPath(); c.moveTo(jx, jy - 230); c.lineTo(jx, jy + (V ? 300 : 230)); c.stroke(); c.setLineDash([]);
+      for (const [k, col, s] of [[-1, LOVE, "Dating apps"], [1, GOLD, "Astrology apps"]]) {
+        const P = []; for (let i = 0; i <= 80 * p; i++) P.push([lerp(x0, x1, i / 80), yy(i / 80, k)]); if (P.length < 2) continue;
+        c.save(); c.strokeStyle = col; c.lineWidth = 14; c.lineCap = "round"; c.shadowColor = col; c.shadowBlur = 24; c.beginPath(); P.forEach((z, i) => c[i ? "lineTo" : "moveTo"](...z)); c.stroke(); c.restore();
+        const [ex, ey] = P[P.length - 1]; (k > 0 ? star : heart)(c, ex, ey, 34, col);
+        say(c, s, x0, yy(0, k) + (k < 0 ? -34 : 78), V ? 52 : 56, { col: k > 0 ? GOLD : "#ff9dbd", al: "left" });
+      }
+      glow(c, jx, jy, 130, "#fff0c8", 0.8 * on); say(c, m.it.title, jx, jy - 250, V ? 84 : 92, { a: on, max: 700 });
+      say(c, "Simplified: shows the order, not exact numbers", W / 2, V ? 1080 : 690, V ? 36 : 32, { f: "Anek", w: 600, col: "#b9a9e6" });
+    },
     /* chapter: the chart, with the camera falling towards the next house */
     chap(c, t, q) {
       const s = V ? 700 : 660, x = V ? X0 - s / 2 : 170, y = V ? 330 : 190, lit = [0, 3, 6, 9, 1, 11, 4, 8, 2, 5, 7, 10][q.i % 12], p = prog(t, q.t + 0.15, q.t + 1.2);
@@ -201,7 +269,7 @@
   /* ================= the running order ================= */
   const SQ = [];
   const push = (t, kind, o = {}) => SQ.push({ t, kind, ...o });
-  const PAGE = { stars: "totals", hearts: "totals", rise: "growth", fall: "growth", chart: "chart", chat: "chat", share: "share", times: "times", cash: "money", tiny: "money", hidden: "money", paid: "paid", choose: "choose", word: "word" };
+  const PAGE = { stars: "totals", hearts: "totals", rise: "growth", fall: "growth", chart: "chart", chat: "chat", share: "share", times: "times", cash: "money", tiny: "money", hidden: "money", paid: "paid", choose: "choose", cross: "cross", word: "word" };
   const caps = [];
   const runLines = (lines, end, at = {}, punch = new Set()) => lines.forEach((l, k) => {
     const nx = lines[k + 1], b = nx ? nx.start - 0.12 : end, t = l.start - 0.36;
@@ -213,6 +281,11 @@
       const m = Math.min(ss.length, Math.max(1, Math.floor((l.end - l.start) / 1.6)));
       for (let q = 0; q < m; q++) push(q ? l.start + (q * (l.end - l.start)) / m : t, "photo", { slot: ss[q], l });
       if (it) label(it, (m > 1 ? l.start + ((m - 1) * (l.end - l.start)) / m : t) + 0.8, b);
+    }
+    // no picture for a line outside the chapters: draw what it says (the money, or the two apps side by side)
+    if (!it && end !== undefined && !K.lineSlots(l.id).some((s) => IMG[s]) && lines.free) {
+      if (/money|store|pay/i.test(l.tokens.map((z) => z.w).join(" ")) && TOT.cash && TOT.tiny) { push(t, "money", { mark: "cash", it: TOT.cash, l }); SQ.push({ t: t + 0.01, at: l.start + (l.end - l.start) * 0.45, kind: "money", mark: "tiny", it: TOT.tiny, l }); }
+      else push(t, "race", { l, first: lines === HOOK && k === 0, nums: lines !== HOOK });
     }
     caps.push({ l, b: nx ? b - 0.12 : b });
   });
@@ -227,9 +300,9 @@
     if (tk.em && AFFAIR.test(tk.w.replace(/[^\p{L}]/gu, ""))) sp.classList.add("lv");
     anim(sp, [{ opacity: pre, translate: "0 .12em" }, { opacity: 1, translate: "0 0" }], tk.s - 0.08, 0.22, { ease: "out" });
   });
-  function drawCaption({ l, b }) {
+  function drawCaption({ l, b, hero }) {
     const a = l.start - 0.25;
-    const el = h("div", "cap", txt), tx = h("div", "cap-t", el);
+    const el = h("div", hero ? "cap hero" : "cap", txt), tx = h("div", "cap-t", el);
     speak(tokens(tx, l, "cw"), l.tokens, 0.28);
     vis(el, a, b + 0.02);
     anim(tx, [{ opacity: 0 }, { opacity: 1 }], a, 0.18);
@@ -252,15 +325,24 @@
     out(el, b - 0.05, 0.16);
   }
 
-  runLines(HK.lines, HK.end - 0.05);
+  const HOOK = HK.lines;
+  HOOK.free = true;
+  runLines(HOOK, HK.end - 0.05);
   SQ[0].t = -2;
-  if (!V) runLines([...IT.lines, ...WS.lines, ...PR.lines, ...BD.lines], SEC[0].S);
-  if (!V) { const f = SQ.find((q) => q.l === IT.lines[0]); if (f) f.t = HK.end - 0.1; else push(HK.end - 0.1, "chart"); }
+  if (!V) {
+    // the channel's own moment, then Pip says hello in the middle of the sky
+    push(HK.end - 0.1, "name");
+    cue(HK.end + 0.1, "chime", 0.4);
+    push(IT.start - 0.35, "plain");
+    caps.push({ l: IT.lines[0], b: (IT.lines[1] || WS.lines[0]).start - 0.24, hero: 1 });
+    const more = [...IT.lines.slice(1), ...WS.lines, ...PR.lines, ...BD.lines]; more.free = true;
+    runLines(more, SEC[0].S);
+  }
   SEC.forEach((x) => {
     push(x.S - 0.1, "chap", { i: x.i });
     const el = h("div", "ch", txt), tx = h("div", "ch-t", el);
     let skip = x.tl.tokens.findIndex((t) => /[:.]$/.test(t.w));
-    if (skip > 2) skip = -1;
+    if (skip > 0) skip = -1;
     const toks = x.tl.tokens.slice(skip + 1).map((t, k) => (k ? t : { ...t, w: t.w.charAt(0).toUpperCase() + t.w.slice(1) }));
     speak(tokens(tx, { ...x.tl, tokens: toks }, "ew"), toks, 0.22);
     vis(el, x.S + 0.3, x.in0 + 0.12);
@@ -269,7 +351,7 @@
     fits.push([tx, { min: 56, max: V ? 128 : 132, maxW: V ? 940 : 880, maxH: V ? 400 : 460 }]);
     runLines(x.body, x.E - 0.05, x.at, x.punch);
   });
-  if (RC) runLines(RC.lines, OU.start - 0.1);
+  if (RC) { const r = [...RC.lines]; r.free = true; runLines(r, OU.start - 0.1); }
   const last = OU.lines[OU.lines.length - 1], ctaAt = last.start - 0.35, fin = OU.lines.slice(0, -1);
   fin.forEach((l, k) => { const b = fin[k + 1] ? fin[k + 1].start - 0.12 : last.start - 0.15; if (V || K.lineSlots(l.id).length) return runLines([l], b); push(l.start - 0.42, "plain"); bigLine(l, l.start - 0.1, b); });
   { const s = K.lineSlots(last.id)[0]; if (s != null && IMG[s]) push(ctaAt, "photo", { slot: s, l: last }); else push(ctaAt, "choose", { mark: "choose", it: { title: "Find it", body: "Predict it" }, l: last }); }
@@ -292,7 +374,7 @@
   const RUN = [];
   SQ.forEach((q) => {
     const p = RUN[RUN.length - 1];
-    if (p && p.kind === q.kind && !["photo", "chap"].includes(q.kind)) { if (q.mark) p.marks.push(q); return; }
+    if (p && p.kind === q.kind && !["photo", "chap", "race", "name"].includes(q.kind)) { if (q.mark) p.marks.push(q.at ? { ...q, t: q.at } : q); return; }
     if (p && q.kind === "photo" && p.slot === q.slot) return;
     q.marks = q.mark ? [{ ...q }] : [];
     RUN.push(q);
@@ -375,6 +457,10 @@
   const go = (t, x, y, k) => { if (was) host.place(t, 0.2, ...was, 0.001); host.place(t + 0.21, 0.001, x, y, 0.001).place(t + 0.23, 0.5, x, y, k, "springSoft"); was = [x, y]; };
   host.place(-0.02, 0.001, HX, HY, HZ);
   was = [HX, HY];
+  if (!V) {
+    go(IT.start - 0.35, W / 2, 400, 1.25);
+    go((IT.lines[1] || WS.lines[0]).start - 0.45, HX, HY, HZ);
+  }
   if (!V) host.hop(IT.lines[0].start + 0.6).morph(WS.start, "search").morph(PR.start - 0.1, "check").morph(BD.start, "owl");
   SEC.forEach((x) => {
     host.hop(x.tl.start + 0.4);

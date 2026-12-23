@@ -343,13 +343,17 @@ function buildSection(s: SSection, accent: string, slotOf: (n: string) => string
     lines.push(L);
   }
   const title = s.title || { text: s.label, imgs: [] };
-  const tl = toLine(`${s.id}-t`, title, slotOf);
-  // Shorts number their beats ("1. The price tag"); the voice says "One." instead of "1."
-  const num = tl.text.match(/^(\d)\.\s+(.*)$/);
-  if (num && !tl.say) tl.say = `${["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"][+num[1]]}. ${spokenForm(num[2])}`;
+  // the voice never reads a chapter's number ("One: the crossover", "1. The price tag"): themes show it on screen
+  const tl = toLine(`${s.id}-t`, { ...title, text: unnumbered(title.text), say: title.say && unnumbered(title.say) }, slotOf);
   void short;
   void index;
   return { id: s.id, kind: s.kind, label: s.label, color: accent, title: tl, summary: p.summary || s.label, meta: p.meta || "", lines, visual };
+}
+
+/** A chapter title without its number: "Two: the toy" and "2. The toy" both become "The toy". */
+export function unnumbered(t: string): string {
+  const m = t.match(/^\s*(?:\d{1,2}\s*[.):]|(?:part\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten)\s*[:.])\s+(?=\S)(.*)$/is);
+  return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : t;
 }
 
 function lines(prefix: string, arr: SLine[], slotOf: (n: string) => string, start = 1): Line[] {

@@ -68,3 +68,5 @@ fewer, 3–5 lines per section. `check-script` FAILs a long cut over 240 s.
 Write like a person talking to a friend; no filler. Do not render. A retention-editor reviews the draft next: apply the cuts
 the owner accepts, and send anything needing a new fact back to the researcher. Report the file path and a 5-line summary
 (central question, answer, hook, payoff line, Short idea).
+
+**Owner rules, 2026-12-23.** (1) The first hook line says the story's main claim plainly ("India is now downloading more astrology apps than dating apps"); the second intro line says "Today: …" with that claim again; the recap answers it. No riddles. (2) Every picture or clip shows the thing its own line says. No mood filler; when no honest on-topic picture exists, use a drawn scene (a `>` item) instead. (3) `title:` never contains a number word or digit ("The crossover", not "One: the crossover"); the theme shows the number, the voice never says it. (4) After the hook the channel name fills the screen, then Pip says welcome, as in the `grove` theme, which is the design reference for new themes.

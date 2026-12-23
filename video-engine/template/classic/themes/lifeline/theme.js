@@ -36,7 +36,7 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
   const cv = h("canvas", "li-cv qa-skip", stage); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d");
   const txt = h("div", "li-txt", stage);
-  h("div", "li-id", stage, `<b>${esc(B.channel)}</b><span>${esc(SERIES)}</span>`);
+  h("div", "li-id", stage, `<i></i><b>${esc(B.channel)}</b><span>${esc(SERIES)}</span>`);
 
   /* ================= the fluid ================= */
   const [FLUID] = (() => {
@@ -80,6 +80,16 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
     c.fillStyle = `rgba(142,23,52,${0.55 + glow * 0.2})`; c.beginPath(); c.moveTo(-s * 0.42, -s * 0.42); c.quadraticCurveTo(0, -s * 0.6, s * 0.42, -s * 0.42); c.quadraticCurveTo(s * 0.12, s * 0.1, 0, s * 0.72); c.quadraticCurveTo(-s * 0.12, s * 0.1, -s * 0.42, -s * 0.42); c.fill();
     c.restore();
   }
+
+  /** the channel's name as a cloud of points, for its own moment after the hook (as in the grove theme) */
+  const namePts = (font, size, step, cy) => {
+    const [c, g] = off(10, 10); g.font = font.replace("$", size); const k = Math.min(1, 1640 / g.measureText(B.channel).width), z = size * k;
+    c.width = 1720; c.height = Math.ceil(z * 1.5); g.font = font.replace("$", z); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(B.channel, 860, c.height / 2);
+    const d = g.getImageData(0, 0, c.width, c.height).data, o = [], r = rand(9);
+    for (let y = step / 2; y < c.height; y += step) for (let x = step / 2; x < c.width; x += step) if (d[(Math.floor(y) * c.width + Math.floor(x)) * 4 + 3] > 120) { const a = r() * TAU, q = 260 + r() * 520; o.push({ x: W / 2 - 860 + x, y: cy - c.height / 2 + y, u: x / c.width, dx: Math.cos(a) * q, dy: Math.sin(a) * q, d: (x / c.width) * 0.42 + r() * 0.12, s: r() }); }
+    return o;
+  };
+  const NAME = V ? [] : namePts("800 $px Unbounded", 250, 12, 400);
 
   /* ================= scenes: drawn in a box 1000 wide around (0,0) ================= */
   const BXX = V ? 540 : 1400, BXY = V ? 690 : 505, BXS = V ? 1 : 0.98;
@@ -161,6 +171,18 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
       q.marks.forEach((m, i, A) => { const nx = A[i + 1]; if (t < m.t || (nx && t >= nx.t)) return; const p = easeOut(prog(t, m.t + 0.25, m.t + 0.9)); const Q = []; for (let k = 0; k <= 90; k++) { const u = k / 90; Q.push([-420 + u * 840, 130 + Math.sin(u * 9) * 26]); } say(c, m.it.title, 0, 30 + (1 - p) * 40, 190, { col: "#c81f3c", a: p, max: 960 }); cord(c, Q, 24, p, t); if (m.it.body) say(c, m.it.body, 0, 246, 50, { f: "Figtree", w: 700, a: p, max: 940 }); });
     },
     plain() {},
+    /* the channel's name, written in blood cells */
+    name(c, t, q) {
+      c.translate(-BXX / BXS, -BXY / BXS); c.scale(1 / BXS, 1 / BXS);
+      const lk = prog(t, q.t1 - 0.05, q.t1 + 0.6);
+      for (const a of NAME) {
+        const p = easeOut(prog(t, q.t + 0.05 + a.d, q.t + 0.8 + a.d)), z = 1 - p + lk * 0.4, y = a.y + a.dy * z + Math.sin(t * 2 + a.x / 90) * 3;
+        c.globalAlpha = clamp(p * 1.6, 0, 1); c.fillStyle = a.u < 0.62 ? INK : RED;
+        c.beginPath(); c.arc(a.x + a.dx * z, y, 5.3, 0, TAU); c.fill();
+      }
+      c.globalAlpha = 1;
+      const s = easeOut(prog(t, q.t + 0.7, q.t + 1.2)); say(c, SERIES, W / 2, 640 + (1 - s) * 20, 66, { f: "Figtree", w: 700, col: "#b01f3a", a: s });
+    },
     chap(c, t, q) {
       const p = prog(t, q.t + 0.2, q.t + 1.1), R = 300 + 8 * Math.sin(t * 1.5), Q = [];
       ball(c, 0, 0, R * easeOut(p), "#ffc3b8", "#ec7f7f");
@@ -197,14 +219,14 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
     const tk = toks[k];
     anim(sp, [{ opacity: pre, translate: "0 .12em" }, { opacity: 1, translate: "0 0" }], tk.s - 0.08, 0.22, { ease: "out" });
   });
-  function drawCaption({ l, b }) {
+  function drawCaption({ l, b, hero }) {
     const a = l.start - 0.25;
-    const el = h("div", "cap", txt), tx = h("div", "cap-t", el);
+    const el = h("div", hero ? "cap hero" : "cap", txt), tx = h("div", "cap-t", el);
     speak(tokens(tx, l, "cw"), l.tokens, 0.28);
     vis(el, a, b + 0.02);
     anim(tx, [{ opacity: 0 }, { opacity: 1 }], a, 0.18);
     out(tx, b);
-    fits.push([tx, V ? { min: 58, max: 96, maxW: 950, maxH: 360 } : { min: 54, max: 92, maxW: 780, maxH: l === last ? 400 : 470 }]);
+    fits.push([tx, hero ? { min: 54, max: 80, maxW: 1480, maxH: 200 } : V ? { min: 58, max: 96, maxW: 950, maxH: 360 } : { min: 54, max: 92, maxW: 780, maxH: l === last ? 400 : 470 }]);
   }
   function bigLine(l, a, b) {
     const el = h("div", "big", txt), tx = h("div", "big-t", el);
@@ -224,13 +246,19 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
 
   runLines(HK.lines, HK.end - 0.05);
   SQ[0].t = -2;
-  if (!V) runLines([...IT.lines, ...WS.lines, ...PR.lines, ...BD.lines], SEC[0].S);
-  if (!V) { const f = SQ.find((q) => q.l === IT.lines[0]); if (f) f.t = HK.end - 0.1; else push(HK.end - 0.1, "machine", { mark: "machine" }); }
+  if (!V) {
+    // the channel's own moment, then Pip says hello in the middle
+    push(HK.end - 0.1, "name");
+    cue(HK.end + 0.1, "chime", 0.4);
+    push(IT.start - 0.35, "plain");
+    caps.push({ l: IT.lines[0], b: (IT.lines[1] || WS.lines[0]).start - 0.24, hero: 1 });
+    runLines([...IT.lines.slice(1), ...WS.lines, ...PR.lines, ...BD.lines], SEC[0].S);
+  }
   SEC.forEach((x) => {
     push(x.S - 0.1, "chap", { i: x.i });
     const el = h("div", "ch", txt), tx = h("div", "ch-t", el);
     let skip = x.tl.tokens.findIndex((t) => /[:.]$/.test(t.w));
-    if (skip > 2) skip = -1;
+    if (skip > 0) skip = -1;
     const toks = x.tl.tokens.slice(skip + 1).map((t, k) => (k ? t : { ...t, w: t.w.charAt(0).toUpperCase() + t.w.slice(1) }));
     speak(tokens(tx, { ...x.tl, tokens: toks }, "ew"), toks, 0.22);
     vis(el, x.S + 0.3, x.in0 + 0.12);
@@ -334,6 +362,11 @@ const SPAIN = [[-1.79,43.41,-1.79,43.37,-1.75,43.32,-1.71,43.31,-1.63,43.28,-1.5
   const go = (t, x, y, k) => { if (was) host.place(t, 0.2, ...was, 0.001); host.place(t + 0.21, 0.001, x, y, 0.001).place(t + 0.23, 0.5, x, y, k, "springSoft"); was = [x, y]; };
   host.place(-0.02, 0.001, HX, HY, HZ);
   was = [HX, HY];
+  if (!V) {
+    host.place(HK.end - 0.2, 0.22, HX, HY, 0.001); // out of the way of the name
+    go(IT.start - 0.35, W / 2, 400, 1.2);
+    go((IT.lines[1] || WS.lines[0]).start - 0.45, HX, HY, HZ);
+  }
   if (!V) host.hop(IT.lines[0].start + 0.6).morph(WS.start, "search").morph(PR.start - 0.1, "check").morph(BD.start, "owl");
   SEC.forEach((x) => {
     host.hop(x.tl.start + 0.4);

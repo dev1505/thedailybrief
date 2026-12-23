@@ -6,7 +6,9 @@ body { color: var(--ink); }
 .ku-cv { position: absolute; left: 0; top: 0; z-index: 0; }
 .ku-txt { position: absolute; inset: 0; z-index: 10; }
 
-.ku-id { position: absolute; left: 72px; top: 44px; z-index: 30; display: flex; align-items: baseline; gap: 18px; text-shadow: 0 0 14px #150d2e, 0 2px 6px #150d2e; }
+/* the channel's name, always there on its own dark pill */
+.ku-id { position: absolute; left: 64px; top: 40px; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 13px 28px 13px 22px; border-radius: 44px; background: rgba(16, 9, 38, .8); }
+.ku-id i { width: 18px; height: 18px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 5px rgba(255, 201, 92, .25); }
 .ku-id b { font: 400 40px/1 Rozha; white-space: nowrap; }
 .ku-id span { font: 600 29px/1 Anek; color: var(--gold); white-space: nowrap; }
 .ku-v .ku-id { left: 60px; top: 122px; }
@@ -19,6 +21,9 @@ body { color: var(--ink); }
 .cw.em.lv { color: #ff8fb4; }
 .ku-v .cap { left: 60px; top: 1236px; width: 960px; height: 360px; align-items: flex-start; }
 .ku-v .cap-t { max-width: 950px; font-size: 92px; }
+
+/* hello: Pip in the middle, his words under him */
+.cap.hero { left: 210px; top: 640px; width: 1500px; justify-content: center; text-align: center; align-items: flex-start; }
 
 /* who or what is in the picture */
 .lab { position: absolute; right: 72px; top: 40px; max-width: 820px; text-align: right; text-shadow: 0 0 18px #150d2e, 0 0 7px #150d2e, 0 2px 4px rgba(12, 6, 30, .95); }
