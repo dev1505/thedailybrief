@@ -12,7 +12,7 @@ from typing import Dict, List, Literal, Optional, Union
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora",
-             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "championship", "pixel", "altitude", "liftoff", "cipher", "chain", "receipt", "grove", "snowpost", "knit", "kundli", "lifeline", "kids", "street", "kidsbook")
+             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "championship", "pixel", "altitude", "liftoff", "cipher", "chain", "receipt", "grove", "snowpost", "knit", "kundli", "lifeline", "canopy", "porchlight", "gifttag", "kids", "street", "kidsbook")
 PLACEHOLDER = re.compile(r"\b(TITLE|IMAGE|TEXT|SOURCE) REQUIRED\b")
 HEX = r"^#[0-9a-fA-F]{6}$"
 
@@ -88,6 +88,7 @@ class Brief(BaseModel):
     hook: List[Line] = Field(min_length=2)
     format: Literal["long", "short", "reel"] = "long"
     length: Optional[int] = Field(default=None, ge=15, le=90)
+    ending: Optional[Literal["open"]] = None  # a Short that ends on an open question, no subscribe line
     intro: List[Line]
     workspace: List[Line]
     prep: List[Line]
@@ -144,6 +145,8 @@ class Brief(BaseModel):
         dup = {i for i in ids if ids.count(i) > 1}
         if dup:
             raise ValueError(f"duplicate line ids: {sorted(dup)}")
+        if self.ending == "open" and self.format == "short":
+            return self
         if not any("subscri" in l.text.lower() or "सब्सक्राइब" in l.text for l in self.outro):
             raise ValueError("the last outro line must mention subscribing (the button is clicked on that word)")
         return self

@@ -17,7 +17,7 @@ import type { Cue } from "./sounddesign.js";
 export interface LineSound { name: string; gain: number; at: number; word?: string; len?: number }
 
 /** themes that choose their own soft sounds: no bass hits, cash tills or pops from the news reaction layer */
-export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline"];
+export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline", "canopy", "porchlight", "gifttag"];
 
 export function parseSound(s: string): LineSound {
   const [name, ...rest] = s.trim().split(/\s+/);

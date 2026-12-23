@@ -36,6 +36,12 @@ const FONTS: Array<[string, string, string]> = [
   // the lifeline theme (OFL)
   ["Unbounded", "unbounded.woff2", "200 900"],
   ["Figtree", "figtree.woff2", "300 900"],
+  // the canopy theme (OFL)
+  ["YoungSerif", "youngserif.woff2", "400"],
+  ["Nunito", "nunito.woff2", "400 900"],
+  // the porchlight theme (OFL)
+  ["Newsreader", "newsreader.woff2", "400 700"],
+  ["Outfit", "outfit.woff2", "400 900"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

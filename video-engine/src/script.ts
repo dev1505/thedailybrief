@@ -416,6 +416,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
     b.takeaways = [];
     b.length = Math.max(15, Math.min(90, Number(m.short_length || m.length || 60)));
     b.scripted = true;
+    if (which === "short" && m.short_ending === "open") b.ending = "open";
   }
   const q = m.question || P.outro.find((l) => /\?/.test(l.text))?.text.replace(/\*\*/g, "") || "";
   b.engage = { question: q, impact: b.engage?.impact || "", twist: b.engage?.twist || "" };
