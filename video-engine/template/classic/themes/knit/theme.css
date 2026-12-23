@@ -44,3 +44,4 @@ body { color: var(--ink); }
 .kn-host .m-ring { border-color: #e6a93a; } .kn-host .m-emote { background: #fffaf0 !important; }
 .kn-cta .cta-btn:not(.cta-sub) svg { color: #b3202a; }
 .kn-v .cta-btn i { flex: none; }
+.kn-cta .cta-like i .ico { stroke: #38151a; fill: rgba(194, 47, 52, var(--lit)); }

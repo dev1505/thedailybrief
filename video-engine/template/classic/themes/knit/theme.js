@@ -500,7 +500,7 @@ const MI = [[-84.49,46.46,-84.42,46.51,-84.24,46.53,-84.16,46.43,-84.11,46.35,-8
   /* ================= Pip: the channel's own mascot, always the original ================= */
   const host = K.mascot(stage, { size: 300 });
   host.el.classList.add("kn-host");
-  const HX = V ? 930 : 142, HY = V ? 1590 : 850, HS = V ? 0.7 : 0.6;
+  const HX = V ? 944 : 142, HY = V ? 1624 : 850, HS = V ? 0.7 : 0.6;
   let was = null;
   const go = (t, x, y, k) => { if (was) host.place(t, 0.2, ...was, 0.001); if (k) host.place(t + 0.21, 0.001, x, y, 0.001).place(t + 0.23, 0.5, x, y, k, "springSoft"); was = [x, y]; };
   host.place(-0.02, 0.001, HX, HY, HS);
