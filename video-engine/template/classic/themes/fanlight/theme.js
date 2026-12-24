@@ -39,7 +39,7 @@
   const LOW = V ? shadeOf([[0, 0], [0.45, 0.62], [1, 0.9]], 1060, 1920) : shadeOf([[0, 0], [0.55, 0.62], [1, 0.9]], 660, 1080), TOP = shadeOf([[0, 0.55], [1, 0]], 0, V ? 420 : 170);
   /** where a picture stands: x, y = its middle. q.side: the side of the picture, 1 = right */
   const boxOf = (q, t) => {
-    const im = PIC[q.slot], ar = im.width / im.height; if (V) return ar < 1 ? { x: W / 2, y: H / 2, w: W, h: H, full: 1 } : { x: W / 2, y: 790, w: W * 1.3, h: (W * 1.3) / ar };
+    const im = PIC[q.slot], ar = im.width / im.height; if (V) return ar < 1 && ar > 0.62 ? { x: W / 2, y: 130 + W / ar / 2, w: W, h: W / ar, whole: 1 } : ar < 1 ? { x: W / 2, y: H / 2, w: W, h: H, full: 1 } : { x: W / 2, y: 790, w: W * 1.3, h: (W * 1.3) / ar };
     if (ar > 1) { const w = 1090, h0 = Math.min(820, w / ar); return { x: q.side > 0 ? W - 60 - w / 2 : 60 + w / 2, y: 470, w, h: h0, wide: 1 }; }
     const w = clamp(H * ar, 720, 864), x0 = q.side > 0 ? W - 90 - w / 2 : 90 + w / 2, g = (q.lv || []).reduce((a, [b, e, back]) => Math.max(a, sm(t, b - 0.15, b + 0.75) * (back ? 1 - sm(t, e - 0.2, e + 0.5) : 1)), 0);
     return { x: lerp(x0, W / 2, g), y: H / 2, w, h: H, g };
@@ -57,12 +57,13 @@
   }
   function shot(c, t, q) {
     const s = q.slot, im = K.clipFrame(s, t) || PIC[s], m = metaOf(s), b = boxOf(q, t);
-    if (V) { if (b.full) { c.fillStyle = "#0b0820"; c.fillRect(0, 0, W, H); putCover(c, im, 0, 0, W, H, m.y0); } else { ground(c, t, s); const w = W * 1.3, hh = (w * im.height) / im.width; const [q2, g] = BAND; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, 1100); g.drawImage(im, (W - w) / 2, (1100 - hh) / 2, w, hh); g.globalCompositeOperation = "destination-in"; const G = g.createLinearGradient(0, (1100 - hh) / 2, 0, (1100 + hh) / 2); G.addColorStop(0, "rgba(0,0,0,0)"); G.addColorStop(0.12, "#000"); G.addColorStop(0.88, "#000"); G.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = G; g.fillRect(0, 0, W, 1100); c.drawImage(q2, 0, 240); }
+    if (V) { if (b.full) { c.fillStyle = "#0b0820"; c.fillRect(0, 0, W, H); putCover(c, im, 0, 0, W, H, m.y0); } else if (b.whole) { /* a poster: all of it, edge to edge, fading into the night above and below */
+        ground(c, t, s); const hh = Math.round(b.h), [q2, g] = (TALL ||= off(W, H)); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); g.drawImage(im, 0, 0, W, hh); g.globalCompositeOperation = "destination-in"; const G = g.createLinearGradient(0, 0, 0, hh); G.addColorStop(0, "rgba(0,0,0,0)"); G.addColorStop(0.07, "#000"); G.addColorStop(0.93, "#000"); G.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = G; g.fillRect(0, 0, W, H); c.drawImage(q2, 0, b.y - b.h / 2); } else { ground(c, t, s); const w = W * 1.3, hh = (w * im.height) / im.width; const [q2, g] = BAND; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, 1100); g.drawImage(im, (W - w) / 2, (1100 - hh) / 2, w, hh); g.globalCompositeOperation = "destination-in"; const G = g.createLinearGradient(0, (1100 - hh) / 2, 0, (1100 + hh) / 2); G.addColorStop(0, "rgba(0,0,0,0)"); G.addColorStop(0.12, "#000"); G.addColorStop(0.88, "#000"); G.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = G; g.fillRect(0, 0, W, 1100); c.drawImage(q2, 0, 240); }
       c.drawImage(TOP, 0, 0, W, H); let a = 1; (q.lv || []).forEach(([u, e, back]) => (a = Math.min(a, 1 - sm(t, u, u + 0.45) * (back ? 1 - sm(t, e - 0.3, e) : 1)))); if (a > 0) { c.globalAlpha = a; c.drawImage(LOW, 0, 0, W, H); c.globalAlpha = 1; } return; }
     ground(c, t, s); const w = Math.round(b.w), hh = Math.round(b.h); if (b.g > 0) { glow(c, W / 2, H / 2, 900, "255,170,130", 0.2 * b.g); c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < SEA.length; i += 2) { const e = SEA[i], [x, y] = seaAt(e, t); dot(c, e.k, x, y - 70, e.z * 1.1, 0.75 * b.g * e.a); } c.restore(); arms(c, t, (1 - b.g) * 420); }
     pn.globalCompositeOperation = "source-over"; pn.clearRect(0, 0, PN.width, PN.height); pn.imageSmoothingQuality = "high"; pn.save(); pn.beginPath(); pn.rect(0, 0, w, hh); pn.clip(); putCover(pn, im, 0, 0, w, hh, m.y0); pn.globalCompositeOperation = "destination-in"; pn.drawImage(meltOf(w, hh, b.wide), 0, 0); pn.restore(); c.drawImage(PN, 0, 0, w, hh, b.x - w / 2, b.y - hh / 2, w, hh);
   }
-  const BAND = off(W, 1100);
+  let TALL = null; const BAND = off(W, 1100);
   const softOf = (s) => (SOFT[s] ||= (() => { const im = PIC[s], [q, g] = off(240, (240 * H) / W), k = Math.max(q.width / im.width, q.height / im.height) * 1.2, iw = im.width * k, ih = im.height * k; g.filter = "blur(22px)"; g.drawImage(im, (q.width - iw) / 2, (q.height - ih) * 0.4, iw, ih); return q; })());
 
   /* ================= light ================= */
