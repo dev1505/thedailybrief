@@ -284,3 +284,15 @@ Every claim in the script points to its evidence in `facts.json`. Put the fact i
 7. **Ending.** End on a question and a reason to subscribe (what comes next).
 8. **The Short leads to the long video.** The Short's last section leaves one question open that the long video answers ("the catch is in the full video"). The Short's upload kit lists the long video as its Related video (`youtube.json` → needs).
 9. **One original thing.** The `original:` line is in the video, said out loud, not only in the front matter.
+
+## Clips and real sounds (every video has them)
+
+| Mark | What it does |
+| --- | --- |
+| `[7]` | Shows `images/7.mp4` if there is one (a clip, its first frame in `7.jpg`), else the picture `images/7.jpg`. |
+| `[sound rain @roof 0.6]` | Plays `sounds/rain.wav` at 0.6 loudness when the word "roof" is said. |
+| `[sound b3 1.1 @one +0.4 ~3]` | `bN` = the clip's own sound, cut by `studio sync RUN long --cut`: starts 0.4 s after the word "one", lasts 3 s. |
+| `[pause 2.5]` | Pip is silent for 2.5 s; put it on the same line as a `bN` sound so the clip is heard alone. |
+
+- A `bN` line needs its clip on screen then. Loudness 0.9 or more makes the music step aside.
+- `skip_<check>: reason` in the front matter waives one gate check. Only when the owner said so, in their words.

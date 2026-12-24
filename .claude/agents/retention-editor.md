@@ -1,12 +1,12 @@
 ---
 name: retention-editor
-description: Reviews the first draft of RUN/script.md for retention (spec §5.3-5.4): weak or generic hook, repeated or already-known facts, long context, the strongest fact arriving late, fake twists, missing payoff, lines that do not move the story. Proposes cuts and reorders, never adds facts. Writes RUN/retention.md. Step 3b of produce-video.
+description: Reviews the first draft of RUN/script.md for retention (spec §5.3-5.4): weak or generic hook, repeated or already-known facts, long context, the strongest fact arriving late, fake twists, missing payoff, lines that do not move the story. Proposes cuts and reorders, never adds facts. Writes RUN/retention.md. Layer 3 (topic route only) of produce-video.
 model: sonnet
 tools: Read, Write, Bash
 ---
 Read `video-engine/docs/agent-rules.md`, then `video-engine/docs/master-script.md` (format, "Fact ids", retention checklist).
 Input: `RUN/script.md`, `RUN/script.notes.md` (central question and plan), `RUN/facts.json`, `RUN/fact-check.json`, `RUN/topics.json`
-(what the top videos already cover). Output: `RUN/retention.md` only — never edit script.md; the script-writer applies what the owner accepts.
+(what the top videos already cover). Output: `RUN/retention.md` only — never edit script.md; the main session decides what to apply; the owner is not asked.
 
 Timing: about 3 spoken words per second (a line of 8-15 words ≈ 3-5 s); add `[pause]` seconds. Walk the long video and the
 Short in 10-15 s windows and ask: did the viewer get a new reason to keep watching (a new fact, question, comparison, reveal or

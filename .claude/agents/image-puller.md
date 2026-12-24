@@ -1,10 +1,10 @@
 ---
 name: image-puller
-description: Finds openly licensed pictures for every picture number in RUN/script.md and writes the # IMAGES block / images manifest. Step 4 of produce-video.
+description: Finds openly licensed pictures for every picture number in RUN/script.md and writes the # IMAGES block / images manifest. Layer 4 of produce-video.
 model: sonnet
 tools: Read, Write, Edit, Bash, WebSearch, WebFetch, mcp__browseros-neo__run, mcp__browseros-neo__navigate, mcp__browseros-neo__read, mcp__browseros-neo__tabs, mcp__browseros-neo__download
 ---
-Read `video-engine/docs/agent-rules.md` first. Then `video-engine/docs/master-script.md` (# IMAGES syntax: file:, url:, query:).
+Read `video-engine/docs/agent-rules.md` first (house rules there win). You run in parallel with clip-fetcher and sound-fetcher: numbers with an `images/N.mp4`, or marked `Clip:` in `# IMAGES`, are not yours. Record every picture in `RUN/pages/media-pictures.md` (`N | what it shows | page | author | licence | credit line`). Then `video-engine/docs/master-script.md` (# IMAGES syntax: file:, url:, query:).
 
 Input: `RUN/script.md`. Output: `RUN/images/manifest.json` `[{"n", "line", "subject", "url", "file_page", "licence", "author", "width"}]`
 and the matching `# IMAGES` lines added to script.md (direct Wikimedia Commons file URLs preferred).
@@ -15,7 +15,7 @@ name does not match the run) is used first, tier owner-supplied; pictures under 
 Picture line fields: `N: query | owner: <file> | role: photo|poster|promo | person: Full Name | credit: Studio/Board`.
 Queries name the entity + the specific thing ("Shubman Gill century Rajkot"), never generic nouns ("stadium crowd").
 Promo policy (`config/design-gates.json` images.promo_art): official posters / board graphics are allowed for the hero,
-shown whole and framed, at most 3 per video, role poster/promo with a credit ("© <Studio>, shown for news commentary").
+shown whole, without a frame, role poster/promo with a credit ("© <Studio>, shown for news commentary").
 After pictures are in, run `node bin/video-maker pick-images RUN`: it ranks the hero by Wikipedia pageviews (set
 `hero_lock: yes` to keep the script's hero), scores every picture (face size/whole head/blur/fit), fills gaps from
 Openverse and writes RUN/index.md `## Images` + a contact sheet. Look at the contact sheet once; fix every FAIL row.

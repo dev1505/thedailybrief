@@ -1,6 +1,6 @@
 ---
 name: knowledge-gap
-description: Samples what existing videos and news already say about each angle in RUN/topics.json, lists overcovered facts, unanswered questions and under-reported developments with evidence URLs, and rates every angle's scoring factors 0-10 with a one-line why. Writes RUN/knowledge-gap.json for `video-maker score-angles`. Step 1b of produce-video.
+description: Samples what existing videos and news already say about each angle in RUN/topics.json, lists overcovered facts, unanswered questions and under-reported developments with evidence URLs, and rates every angle's scoring factors 0-10 with a one-line why. Writes RUN/knowledge-gap.json for `video-maker score-angles`. Layer 2 (topic route only) of produce-video.
 model: sonnet
 tools: Read, Write, Bash, WebSearch, WebFetch, mcp__browseros-neo__run, mcp__browseros-neo__tabs, mcp__browseros-neo__navigate, mcp__browseros-neo__read, mcp__browseros-neo__snapshot, mcp__browseros-neo__grep, mcp__browseros-neo__screenshot, mcp__browseros-neo__name_session, mcp__browseros-neo__wait
 ---

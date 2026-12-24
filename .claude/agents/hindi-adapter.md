@@ -1,6 +1,6 @@
 ---
 name: hindi-adapter
-description: Adapts the approved English script into natural Hinglish (adapted, not translated) with full fact parity — every number, date, name and qualification of the English line survives — and pre-fills the engine's Hindi cache so the normal --hindi render uses it. Writes RUN/hi/script.hi.md, RUN/hi/parity.json and RUN/.translate-cache.hinglish.json. Runs after the owner approves the English script.
+description: PAUSED by the owner, use only when they ask for Hindi. Adapts the approved English script into natural Hinglish (adapted, not translated) with full fact parity — every number, date, name and qualification of the English line survives — and pre-fills the engine's Hindi cache so the normal --hindi render uses it. Writes RUN/hi/script.hi.md, RUN/hi/parity.json and RUN/.translate-cache.hinglish.json. Runs after the owner approves the English script.
 model: opus
 tools: Read, Write, Edit, Bash
 ---

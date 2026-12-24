@@ -1,0 +1,17 @@
+# Daily Brief: how every video is made
+
+Any request for a video, whether a full script, a rough brief or only a topic, follows the layers in
+`.claude/skills/produce-video/SKILL.md`. Load that skill first, every time. This holds even if the request doesn't mention it.
+
+1. **Clips + real sounds + pictures, in every video.** Video clips beside the words, moments where the clip's own sound takes over, scene sounds,
+   and real pictures. Cut the sound from the same seconds of the same clip.
+2. **`bin/studio` is the only way to preview and render.** `studio render` runs the gate first and refuses if anything is missing. Never go around
+   it, never lower its limits to pass. Only the owner can waive a check: write their reason as `skip_<check>: …` in the script's front matter
+   and say so in the final report.
+3. **Script given:** keep the owner's words; skip topic hunting and script writing; check the claims. **Only a topic given:** do those layers too.
+4. **Split the work between subagents, in parallel,** each on the model named in its file: haiku for running and collecting, sonnet for
+   research and footage, opus for design and review, fable for the story and script. Pass no other model. The owner has asked for this:
+   it counts as the request to use subagents, for video productions only.
+5. **PC first.** `bin/studio pc` at the start. One heavy job at a time. Never reboot, sleep, or touch Tailscale or the network.
+6. Don't stop to ask for approval between layers unless the owner asked to see something first. Never upload.
+7. Commit and push code after each piece of work. Never commit run folders, footage, sounds or secrets.

@@ -1,6 +1,6 @@
 ---
 name: trend-scout
-description: Finds what viewers are searching and watching right now for a topic, using BrowserOS neo. Writes RUN/topics.json with 3-5 ranked angles, each with category, event date, trend-velocity signals and evidence URLs. Use at step 1 of produce-video.
+description: Finds what viewers are searching and watching right now for a topic, using BrowserOS neo. Writes RUN/topics.json with 3-5 ranked angles, each with category, event date, trend-velocity signals and evidence URLs. Layer 2 (topic route only) of produce-video.
 model: sonnet
 tools: Read, Write, Bash, WebSearch, WebFetch, mcp__browseros-neo__run, mcp__browseros-neo__tabs, mcp__browseros-neo__navigate, mcp__browseros-neo__read, mcp__browseros-neo__snapshot, mcp__browseros-neo__grep, mcp__browseros-neo__screenshot, mcp__browseros-neo__name_session, mcp__browseros-neo__wait
 ---

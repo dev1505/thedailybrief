@@ -1,49 +1,79 @@
 ---
 name: produce-video
-description: Orchestrate a Daily Brief video with the subagent team (trend-scout → knowledge-gap → angle scoring → researcher → fact-checker → script-writer → retention-editor → hindi-adapter → owner review → image-puller → render-runner → qa-reviewer + QA gate → publisher → performance-analyst), each handing one contract file to the next in the run folder. Use when asked to make a new video "with subagents", "as in the plan", or "professionally" end to end.
+description: The one process for every Daily Brief video, long and Short, from a full script or only a topic. Eight layers with parallel subagents (research, script, clips, sounds, pictures, theme, upload text), clip and sound syncing, a gate that refuses incomplete videos, capped rendering, checks and delivery. Use for ANY request to make, remake or continue a video.
 ---
 
-# produce-video: the subagent workflow
+# Produce a video: eight layers
 
-The main session is the orchestrator (Opus). It never writes content itself when a subagent owns that step; it
-starts the step, reads the contract file, checks the gate, and decides: next step, retry (max 2), or send back.
-Every agent follows `video-engine/docs/agent-rules.md` (load, lock file, licences, privacy, no uploads).
+You (the main session) direct: start each layer, read what comes back, look at the pictures yourself, decide, fix, deliver.
+A layer starts when everything it needs from the layer before is there. Everything inside a layer runs at the same time.
+All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/studio status RUN` says what is done and what is next.
 
-## Run folder
+## First: which route?
 
-`RUN = ~/Videos/<slug>-<YYYY-MM-DD>/`. Make it first. All contract files live there:
+| | **Script given** | **Only a topic given** |
+| --- | --- | --- |
+| Start | `studio new RUN script` | `studio new RUN topic` |
+| 2 Research | `fact-checker` checks the claims in their script. No topic hunting. | `trend-scout` + `researcher` + `knowledge-gap` together, then pick the angle, then `fact-checker` |
+| 3 Script | **Skip writing.** You turn their script into `script.md` format, keep their words and order, add clip, sound and pause marks. Wrong or unprovable claims: fix the least possible, tell them. No Short in it? Write one from it. | `script-writer` writes long and Short, `retention-editor` marks weak spots, you apply them |
+| 4-8 | the same | the same |
 
-| Step | Agent (`.claude/agents/`) | Model | Writes | Gate before the next step |
-| --- | --- | --- | --- | --- |
-| 1 | trend-scout | sonnet | `topics.json` | 3–5 angles, each with category, event date, velocity signals and ≥ 2 evidence URLs; uses BrowserOS neo |
-| 1b | knowledge-gap | sonnet | `knowledge-gap.json` | coverage sample (videos + news) recorded; overcovered facts and open questions listed with evidence |
-| 1c | (engine) `video-maker score-angles RUN` | — | `angles.json` | the chosen angle scores "produce" in `config/scoring.json`; overcovered, rumour-only or no-payoff angles are rejected even when popular |
-| 2 | researcher | sonnet | `facts.json` | enough verified evidence for one story (typically 12–40 facts), event date ≠ publication date, status labels, evidence graph |
-| 2b | fact-checker + `video-maker check-facts RUN` | sonnet | `fact-check.json` | overall not FAIL; contradictions kept and flagged, never silently resolved |
-| 3 | script-writer | opus | `script.md`, `script.notes.md` | central question, hook line 1, a fresh reason to watch every 10–15 s, real payoff, fact-id tag on every claim; Short written on its own |
-| 3b | retention-editor | sonnet | `retention.md` | cuts applied; no new facts added (new facts go back to step 2) |
-| 3c | hindi-adapter | opus | Hindi script | adapted Hinglish, not literal; every number, date and name matches English |
-| — | **owner review** | — | — | **STOP. Show the angle score, the script and the retention notes. Nothing renders until the owner says go.** |
-| 4 | image-puller | sonnet | `# IMAGES` in script.md, `images/manifest.json`, `needs.json` | every picture number filled, open licence recorded, ≥ 800 px (aim 1280); no fit → original graphic, never an unrelated photo |
-| 5 | (engine) voice + `video-maker audio-preview RUN --lang en/hi` | — | `voice/`, `preview/` | listen to hook, a body line and the twist; pronunciation fixes go in `config/pronunciation/*.json` |
-| 6 | render-runner | haiku | `render.log`, `en/video.mp4`, `en-short/…`, `hi/…`, `hi-short/…` | exit 0, layout check clean; one render at a time (global render lock) |
-| 7 | qa-reviewer + `video-maker audio-check RUN` + `video-maker qa RUN` | opus | `qa/report.md`, `voice/qa.json`, `qa/gate.json` | gate is ready: no FAIL and no open REVIEW (PASS / WARNING / FAIL / REVIEW) |
-| 8 | publisher + `video-maker package RUN` | sonnet | `upload/{en-long,en-short,hi-long,hi-short}.json` + `upload/PUBLISH.md` (copy-ready sheet for the owner) | title < 60 chars that the hook delivers; every picture credit present; agents never upload (the owner runs `review-publish` → `approve` → `publish`) |
-| later | performance-analyst + `video-maker learn <studio.csv>` | sonnet | `~/Videos/_learning/lessons.md` | like-for-like comparisons only; "not enough data" under 5 videos per group |
+- "Take the best of this and make it better" = topic route, with their text as the main input.
+- Only notes or half a script: keep what is there, run only the missing steps.
+- They sent footage or pictures: those come first in layer 4, whichever route.
+- A feel-good film with no news: the `fact-checker` only checks real claims, if any (`facts.json` may be `{"facts": []}`); skip trend hunting.
 
-Modes (`--mode`, recorded in `run-state.json`): **assisted** (default; stops for owner review above), **auto** (no routine stops; still never uploads: publishing needs the owner's per-run approval), **manual** (run one named stage). `video-maker status RUN` shows each stage; `video-maker resume RUN` continues from the last good checkpoint; `video-maker override RUN <file> "<reason>"` protects a hand edit from reruns.
+## The layers
 
-Steps 4 and 5 run inside one `video-maker` call (images then voice), which render-runner starts:
-`node bin/video-maker --script RUN/script.md --format long,short --workers 2` (add `--preview-only` for a quick look first).
+| Layer | What happens | Who (model) | Done when |
+| --- | --- | --- | --- |
+| **1 Intake** | `studio pc`; route; `studio new`; look at anything supplied | you | run folder exists |
+| **2 Research** | facts with sources, newest first, what people already know | `trend-scout`, `knowledge-gap`, `researcher`, `fact-checker` (sonnet) | `facts.json`, nothing doubtful left unmarked |
+| **3 Script** | one story, one question; every line says what is seen and heard | `script-writer` (fable), `retention-editor` (sonnet) | `script.md` with the `# IMAGES` list |
+| **4 Collect + design** | four or five at once | `clip-fetcher` (sonnet), `image-puller` (sonnet), `sound-fetcher` (haiku), `theme-maker` (opus), `publisher` for title and description text (sonnet) | every number has a file; you join the three lists into `pages/media.md`; new theme |
+| **5 Sync** | see below | you; `render-runner` (haiku) runs the commands | `studio gate` passes for both |
+| **6 Render** | `studio render RUN short`, then `long` | `render-runner` (haiku), in the background | two files |
+| **7 Check** | `studio check`; look at every sheet; thumbnails A/B and the Short's; description with chapters from `studio times` | `qa-reviewer` (opus), you decide | nothing left to fix |
+| **8 Deliver** | report; commit and push code; update memory with new feedback | you | see the end |
 
-## How to start a subagent
+### Layer 5, sync: the exact order
+1. `studio preview RUN long`, then `short`: voice and timing.
+2. `studio sync RUN long` / `short`: is every clip long enough? Too short: longer passage in `pages/passages.txt` + `studio cut`, or another
+   clip for one of the lines. Never slow it, reverse it or repeat it.
+3. `studio sync RUN long --cut` / `short --cut`: each `bN` sound is cut from the very seconds on screen. Preview again.
+   One `bN` name belongs to one place: the long and the Short use different numbers.
+4. `studio stills`, across the whole length, both shapes. **Open the sheets.** Text over a clip, a label on a picture, a cropped poster,
+   a place label that doesn't match the footage: fix now, it is cheap here.
+5. `studio score RUN long BED levels` / `short`: music that steps back while the clip is heard. Last, because it follows the timing.
+6. `studio gate RUN long` / `short`. A changed script means: preview, sync, stills and score again.
 
-If the session started after the agent files existed, use `subagent_type: "<name>"`. Otherwise start a
-`general-purpose` agent with `model:` set from the table and the agent file's body pasted in as the prompt,
-plus RUN and the input. Steps 1 and 2 may overlap (researcher can start on the topic while the scout ranks angles);
-render steps never overlap with anything heavy.
+## Sharing the work
 
-## Logging
+- **Models.** Each agent file names its model; keep it. haiku: clear, repeatable jobs (running, watching, collecting sounds). sonnet: web research,
+  footage, pictures, checking, upload text. opus: design and final review. fable: only the story and script, once per video.
+  An agent that fails twice on its model: do that part yourself; don't quietly swap to a bigger one.
+- **How many at once.** Up to 5 agents on web and writing work. One of them at a time in the browser. One heavy job on the PC (`studio` queues
+  them). While something renders, others only read, write and fetch; `studio small` for stills and cutting.
+- **What to tell an agent.** RUN, the route, its input files, its output files, and any wish of the owner that touches its part. They don't see this chat.
+- **No agent available or a small remake?** Do the same layers yourself, in the same order. The process stays, the helpers are optional.
+- **Overlap.** The theme can start as soon as the script's shape is clear; footage hunting as soon as the topic is clear.
+  If an agent comes back with holes, send it only the missing numbers.
+- Don't take an agent's word for pictures: open its sheet yourself before layer 5.
 
-Append each step's result to `RUN/agents.json` `{"log": [{"step", "agent", "model", "ok", "reason", "files", "at"}]}`
-so a stuck run can be picked up by any later session. Commit and push repo changes after each piece of work.
+## The gate (`studio gate`, run by `studio render` too)
+
+| Check | Long | Short |
+| --- | --- | --- |
+| different clips / pictures | 6 / 3 | 3 / 1 |
+| clips on screen | 30 % of the time | 35 % |
+| real sounds, of which a clip's own | 4, 2 | 2, 1 |
+| length | up to 300 s | 45-60 s |
+
+Plus: every number has a file, licences written down, facts file, a theme no other video used, no clip that runs out, runs backwards or comes back
+later, own sounds cut from the clip on screen, voice gaps, music matches the length, stills made after the last change to script, clips or theme.
+Only the owner can waive a check (`skip_<name>: their reason` in the front matter); report it.
+
+## The report
+
+Plain and short: the files, what is in it, what they should check before uploading (rights, numbers that move, quotes from one source, "not heard by
+ear"), any waived check, sources. Nothing is uploaded unless they ask.

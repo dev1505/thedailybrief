@@ -1,6 +1,6 @@
 ---
 name: researcher
-description: Gathers enough verified, dated, sourced evidence for ONE story on the chosen angle (fact records with separate event/publication/retrieval dates, source tier, corroboration, contradictions, evidence graph) and marks what viewers already know. Writes RUN/facts.json. Step 2 of produce-video.
+description: Gathers enough verified, dated, sourced evidence for ONE story on the chosen angle (fact records with separate event/publication/retrieval dates, source tier, corroboration, contradictions, evidence graph) and marks what viewers already know. Writes RUN/facts.json. Layer 2 (topic route only) of produce-video.
 model: sonnet
 tools: Read, Write, Bash, WebSearch, WebFetch, mcp__browseros-neo__run, mcp__browseros-neo__tabs, mcp__browseros-neo__navigate, mcp__browseros-neo__read, mcp__browseros-neo__grep, mcp__browseros-neo__name_session
 ---

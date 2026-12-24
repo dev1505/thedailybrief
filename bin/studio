@@ -1,0 +1,42 @@
+#!/bin/bash
+# studio: the layered way every video is made (rules: .claude/skills/produce-video/SKILL.md).  RUN = folder name under ~/Videos, or a path
+#   pc                                PC health: load, memory, disk, Tailscale, leftovers. Run first, always
+#   new RUN topic|script              make the run folder
+#   status RUN                        which layers are done, what is missing
+#   shots FILE [OUT.jpg]              every shot of a video with its time and length, to choose passages from
+#   cut RUN                           pages/passages.txt ("slot source start length [crowd|raw]") → images/N.mp4 at natural speed
+#   preview RUN long|short            voice, timing and page, no frames
+#   times RUN long|short              when each line is spoken
+#   stills RUN long|short COLSxROWS t…  pictures of the page at those seconds → one sheet to look at
+#   sync RUN long|short [--cut]       is every clip long enough for its time on screen; --cut makes sounds/bN.wav from the same seconds of the source
+#   score RUN long|short BED [levels] music from tools/BED.mjs; opens up while a clip's own sound plays
+#   gate RUN long|short               every rule that must hold before the final render
+#   render RUN long|short             the gate, then the final render. The ONLY way to make the final file
+#   check RUN long|short              the finished file: size, loudness, silences, flashes, contact sheet
+#   small CMD… | heavy CMD…           run something capped: small may run beside a render, heavy is one at a time
+set -o pipefail
+E="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"; S="$E/video-engine/tools/studio"; W="$HOME/.cache/dailybrief-work"; mkdir -p "$W"
+small() { systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=20 choom -n 800 -- nice -n 15 "$@"; }
+heavy() { ( flock 9; local a; a=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo); [ "$a" -ge 7 ] || { echo "only ${a} GB of memory free: not starting"; exit 75; }
+  systemd-run --user --scope -q -p MemoryHigh=8G -p MemoryMax=9G -p MemorySwapMax=0 -p CPUQuota=1000% -p CPUWeight=20 -p IOWeight=20 choom -n 800 -- nice -n 15 "$@" 9>&- ) 9>"$W/lock"; }
+C="$1"; [ -n "$C" ] || { sed -n '2,18p' "$0"; exit 2; }; shift
+case "$C" in small) small "$@"; exit;; heavy) heavy "$@"; exit;;
+  pc) uptime; free -g | sed -n 1,2p; df -h / | tail -1; tailscale status >/dev/null 2>&1 && echo "Tailscale up" || echo "TAILSCALE NOT ANSWERING: tell the user, change nothing"
+      pgrep -af "bin/video-maker|brief-chrome|tts\.py" | grep -v "bin/studio" | cut -c1-150 || true; exit 0;;
+  shots) small python3 "$S/shots.py" "$1" "${2:-$W/shots.jpg}"; exit;; esac
+R="$1"; [ -n "$R" ] || { echo "which run?"; exit 2; }; [ -d "$R" ] && R="$(cd "$R" && pwd)" || R="$HOME/Videos/$R"; N="$(basename "$R")"; F="$2"; shift; shift 2>/dev/null
+if [ "$C" = new ]; then case "$F" in topic|script) ;; *) echo "new RUN topic|script"; exit 2;; esac; mkdir -p "$R"/{images,sounds,media,pages,thumbnails} && echo "$F" > "$R/pages/from.txt" && echo "$R"; exit; fi
+[ -d "$R" ] || { echo "no run folder $R"; exit 2; }
+case "$C" in preview|times|stills|sync|score|gate|render|check) case "$F" in long) P=en;; short) P=en-short;; *) echo "say long or short"; exit 2;; esac;; esac
+make() { ( cd "$R" && BRIEF_SKIP_GATE=1 heavy "$E/bin/video-maker" --script script.md --format "$F" --lang en --workers 2 "$@" ) > "$R/pages/$F.log" 2>&1; }
+case "$C" in
+  status) node "$S/run.mjs" status "$R";;
+  cut) small python3 "$S/cut.py" "$R";;
+  preview) make --preview-only; x=$?; grep -E "FAILED|rror|GAPS.*(PASS|FAIL)|not heard|said twice" "$R/pages/$F.log" | cut -c1-240 | sort -u | head -20; [ $x = 0 ] && echo "preview $F ready" || { echo "preview FAILED ($x): $R/pages/$F.log"; tail -4 "$R/pages/$F.log"; }; exit $x;;
+  times) node "$S/run.mjs" times "$R" "$F";;
+  stills|sync|score) small node "$S/run.mjs" "$C" "$R" "$F" "$@";;
+  gate) small node "$S/run.mjs" gate "$R" "$F";;
+  render) small node "$S/run.mjs" gate "$R" "$F" || { echo "NOT RENDERED: fix the FAIL lines above"; exit 1; }
+    make --music "$R/pages/bed-$F.wav"; x=$?; tail -2 "$R/pages/$F.log"; echo "render $F $x"; exit $x;;
+  check) small python3 "$S/check.py" "$R/video/$P.mp4" "$R/video/en-$F.mp4" "$W/check-$N-$F.jpg";;
+  *) echo "unknown: $C"; exit 2;; esac

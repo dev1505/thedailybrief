@@ -5,6 +5,9 @@ description: Produce a Daily Brief video end to end (topic or master script.md â
 
 # Daily Brief producer (watcher runbook)
 
+> **Making a video? Use the `produce-video` skill and `bin/studio`.** They are the process for every video and win over anything
+> different below (render commands, review stops). This file stays as the reference for the engine: formats, logs, failures.
+
 You drive `bin/video-maker` and react to two files it writes. You never edit engine code here; for voice
 changes see the `video-audio` skill, for looks see `video-templates`.
 

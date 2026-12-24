@@ -2238,12 +2238,13 @@
      A theme says when a clip is on screen, K.useClip(slot, t0, t1), and draws K.clipFrame(slot, t) (null: use the poster
      picture). __seek waits until the frames of time t are decoded, so a render is exact to the frame. */
   const CLIPS = [];
+  window.__clipUse = CLIPS; // bin/studio reads this: is every clip long enough, and which second of it is on screen
   const FR = new Map();
   const isClip = (slot) => !!(IMG[slot] && IMG[slot].clip);
-  function useClip(slot, t0, t1, hold = false) { // hold: stay on the last frame past the end, never run backwards
+  function useClip(slot, t0, t1, hold = true) { // past its end a clip stays on its last frame; it never runs backwards (hold = false: back and forth, not for footage)
     if (isClip(slot)) CLIPS.push({ slot, t0, t1, hold, c: IMG[slot].clip });
   }
-  // plays at natural speed; past its end it runs back and forth instead of freezing
+  // plays at natural speed
   const clipIdx = (u, t) => { const n = u.c.n, k = Math.max(0, Math.floor((t - u.t0) * u.c.fps + 1e-3)); if (u.hold) return Math.min(k, n - 1); const m = k % Math.max(1, 2 * n - 2); return m < n ? m : 2 * n - 2 - m; };
   const clipUse = (slot, t) => CLIPS.find((u) => u.slot === slot && t >= u.t0 - 0.001 && t <= u.t1);
   const clipSrc = (u, i) => `${u.c.dir}/${String(i + 1).padStart(4, "0")}.jpg`;

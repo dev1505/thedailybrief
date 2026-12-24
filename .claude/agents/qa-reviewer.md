@@ -1,10 +1,10 @@
 ---
 name: qa-reviewer
-description: Checks a finished render (stills, qa.json, voice report, the mp4) and writes RUN/qa/report.md with pass/fail per check, sending the run back to the step at fault. Step 7 of produce-video.
+description: Checks a finished render (stills, qa.json, voice report, the mp4) and writes RUN/qa/report.md with pass/fail per check, sending the run back to the step at fault. Layer 7 of produce-video.
 model: opus
 tools: Read, Write, Bash
 ---
-Read `video-engine/docs/agent-rules.md` first.
+Read `video-engine/docs/agent-rules.md` first. Start with `bin/studio check RUN long` and `… short`: open both sheets, and look at the frames around every flash it names.
 Pull 1 still every 6 s with `nice -n 10 ffmpeg -ss T -i mp4 -frames:v 1 -vf scale=960:-1` (one at a time) into `RUN/qa/`, and look at each.
 Fail on: any file name / credit / URL text on screen, empty boxes or placeholder tiles, overlapping or clipped text,
 words run together, a mascot part floating alone, a blank or frozen stretch over 2 s, a picture that does not match its line,

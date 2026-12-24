@@ -2,14 +2,27 @@
 
 - RUN is the run folder, e.g. `~/Videos/<slug>-<YYYY-MM-DD>/`. Work only inside RUN (and the repo when told to); never touch another run.
 - Read only your input contract file(s); write only your output contract file(s). Nothing important is passed in chat.
-- The PC is weak and restarts under load. Before anything heavy: `uptime` (wait if the 1-min load is over 6),
-  check for leftover `chrome`/`ffmpeg`/`tts.py` processes from old runs. Heavy jobs run with `nice -n 10`, one at a time,
-  holding `~/.video-maker.lock` (create it with your task name; delete it when done).
+- **The PC must stay up** (the owner is connected over Tailscale): never reboot, sleep, touch the network or Tailscale, or overload it. Start with
+  `bin/studio pc`. Every heavy job goes through `bin/studio` (it waits its turn and is capped); anything else that uses the CPU for more than
+  a few seconds runs as `bin/studio small CMD`. Stop only processes you started yourself.
 - A failed check: write `{"step": "<you>", "ok": false, "reason": "..."}` into `RUN/agents.json` (append to its `log` list) and stop.
   The orchestrator decides to retry or send it back, at most 2 times per step.
 - Pictures: only owned or openly licensed (CC0, CC BY, CC BY-SA, public domain, official press kits marked for press use).
-  Credits go in the description only, never on screen. Never move or rename files the owner put in `images/`.
+  Full credits go in the description; on screen only the small place and maker label the theme draws. Never move or rename files the owner put in `images/`.
 - Privacy: never put the owner's name, email or repo URL into searches, User-Agents or forms.
 - Never upload, post or publish anything yourself (only the owner runs `video-maker publish`, after approving the run). Never clone a real person's voice.
 - Browsing goes through BrowserOS neo (MCP server `browseros-neo`). If it is not reachable, say so in your output and
   fall back to WebSearch/WebFetch only if the orchestrator's prompt allows it; never silently switch browsers.
+
+## House rules for every video (the owner's, all still in force)
+
+- **Clips, real sounds and pictures together, always.** Clips at natural speed, forward, at their own size, long enough to enjoy, never shown twice;
+  the clip's own sound is heard at two or more moments while Pip is silent. `bin/studio gate` refuses a final render without this.
+- The main point is in the first spoken line, again in the intro, and answered at the end. Every picture and clip shows what its line says; no filler.
+- News: the hook is from the last 7 days and not widely known. Facts are checked; no outlet named in the video; no claim stronger than its source.
+- No dates shown or spoken unless the owner asks. Never "Sounds Fake. It's Real."; a fresh series line each time. Chapter numbers are not spoken.
+- Genuine photos and footage only, nothing AI-made; the real person first. Every licence is written down. No recordings of a cinema screen.
+- Pip is always the original, in the corner on the words' side. Voice: Ava. Hindi is paused.
+- Every video gets its own look; the Punch video (theme `grove`) is the quality to match. No boxes round pictures, no blinks, no dead air.
+- Short: 45-60 s, its own script. A news Short ends "Watch full video"; a feel-good Short ends on an open question and never begs.
+- Thumbnails: one strong real moment melting into the background, 2-4 plain words, one line under it, nothing over faces. The Short's matches the long one's.

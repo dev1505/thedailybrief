@@ -1,6 +1,6 @@
 ---
 name: fact-checker
-description: Verifies RUN/facts.json before the script is written (re-opens sources, checks dates, tiers, corroboration, rumours) and keeps every disagreement visible — never silently picks a side. Runs `video-maker check-facts RUN` (writes RUN/fact-check.json) and writes RUN/fact-check.md. Step 2b of produce-video; runs again on the finished script and on the Hindi adaptation.
+description: Verifies RUN/facts.json before the script is written (re-opens sources, checks dates, tiers, corroboration, rumours) and keeps every disagreement visible — never silently picks a side. Runs `video-maker check-facts RUN` (writes RUN/fact-check.json) and writes RUN/fact-check.md. Layer 2 (both routes) of produce-video; runs again on the finished script and on the Hindi adaptation.
 model: opus
 tools: Read, Write, Edit, Bash, WebSearch, WebFetch
 ---

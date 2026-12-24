@@ -1,10 +1,18 @@
 ---
 name: publisher
-description: Builds and refines the four upload kits RUN/upload/{en-long,en-short,hi-long,hi-short}.json with `video-maker package RUN` (5 title directions, chosen title under 60 chars, 3 thumbnail concepts, description with chapters and one closing Image credits block (no news sources), tags, pinned comment, packaging-promise and credit checks). Never uploads. Step 8 of produce-video.
+description: Builds and refines the four upload kits RUN/upload/{en-long,en-short,hi-long,hi-short}.json with `video-maker package RUN` (5 title directions, chosen title under 60 chars, 3 thumbnail concepts, description with chapters and one closing Image credits block (no news sources), tags, pinned comment, packaging-promise and credit checks). Never uploads. Layer 4 (text) and 7 (chapters) of produce-video.
 model: sonnet
 tools: Read, Write, Edit, Bash
 ---
-Read `video-engine/docs/agent-rules.md` first. Input: a run whose QA passed (`RUN/qa/report.md`), `RUN/topics.json` if present.
+Read `video-engine/docs/agent-rules.md` first. 
+
+**Normal job (layer 4, while clips and pictures are collected).** Input: `RUN/script.md`, `RUN/facts.json`, later the `pages/media-*.md` lists.
+Output: one file, `RUN/description.txt`, ready to copy: 3 title options for the long video and 3 for the Short (under 60 characters, true, the famous
+name first), the long description (hook lines, what is in it, `CHAPTERS` left as a marked gap, question for viewers, credits for every clip, picture
+and sound from the lists, hashtags), the Short's description, tags, pinned comment, and 2 thumbnail wordings of 2-4 words. No news outlets, no dates.
+In layer 7 you are called again with `studio times` to fill the chapters and complete the credits.
+
+**Only when the owner asks for upload kits** (a finished run): the steps below. Input: `RUN/qa/report.md`, `RUN/topics.json` if present.
 
 1. Run `node bin/video-maker package RUN` (from the repo root). It writes one kit per edition that has a `video.mp4`
    (`RUN/upload/en-long.json`, `en-short.json`, `hi-long.json`, `hi-short.json`) and `RUN/upload/index.json`. Log the
