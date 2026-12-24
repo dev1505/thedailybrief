@@ -21,7 +21,7 @@
   const SEC = B.sections.map((s, i) => {
     const b = T(`sec-${i}`), tl = b.lines.find((l) => s.title && l.id === s.title.id) || b.lines[0], at = {};
     ((s.visual && s.visual.items) || []).forEach((it, k) => { const l = (s.lines || []).find((q) => q.cue === "watch-" + k); if (l) at[l.id] = it; });
-    return { i, b, tl, body: b.lines.filter((l) => l !== tl), at, S: b.start - 0.15, E: b.end };
+    return { i, b, tl, body: b.lines.filter((l) => l !== tl), at, S: Math.max(b.start - 0.15, tl.start - 0.6), E: b.end }; /* the last picture stays until the title is about to land */
   });
   const NS = SEC.length;
   const SND = {};
@@ -200,7 +200,7 @@
 
   runLines(HK.lines, HK.end - 0.05); SQ[0].t = -2;
   if (!V) { add(HK.end - 0.05, "name"); cue(HK.end + 0.15, "chime", 0.3); add(IT.start - 0.3, "plain"); caps.push({ l: IT.lines[0], b: (IT.lines[1] || WS.lines[0]).start - 0.16, zk: "B" }); runLines([...IT.lines.slice(1), ...WS.lines, ...PR.lines, ...BD.lines], SEC[0].S); }
-  SEC.forEach((x) => { add(x.S - 0.1, "chap", { i: x.i }); runLines(x.body, x.E - 0.05, x.at); });
+  SEC.forEach((x) => { add(x.S, "chap", { i: x.i }); runLines(x.body, SEC[x.i + 1] ? SEC[x.i + 1].S : x.E - 0.05, x.at); });
   if (RC) runLines(RC.lines, OU.start - 0.1);
   const last = OU.lines[OU.lines.length - 1], ctaAt = last.start - 0.35;
   OU.lines.slice(0, -1).forEach((l, k, L) => { const b = L[k + 1] ? L[k + 1].start - 0.12 : last.start - 0.15; if (V || K.lineSlots(l.id).length) return runLines([l], b); add(l.start - 0.35, "crowned"); caps.push({ l, b, zk: "B" }); });
