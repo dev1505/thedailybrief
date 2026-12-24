@@ -1,0 +1,34 @@
+/* Fanlight: a night of phone lights. Indigo, warm gold and rose; Yeseva One for titles, Sora for everything read (both OFL). */
+:root { --bg: #0b0820; --ink: #fff6ea; --hook-bg: #0b0820; --hi: #ffc27a; --gold: #ffc27a; }
+html, body, #stage { background: #0b0820; }
+body { color: var(--ink); }
+.fl-v, .fl-v #stage { width: 1080px; height: 1920px; }
+.fl-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.fl-txt { position: absolute; inset: 0; z-index: 10; }
+.fl-id { position: absolute; right: 56px; top: 40px; z-index: 30; font: 400 34px/1 Yeseva; text-shadow: 0 2px 12px rgba(8, 5, 22, .9), 0 0 4px rgba(8, 5, 22, .7); }
+.fl-id b { font-weight: 400; }
+.fl-v .fl-id { left: 60px; right: auto; top: 120px; font-size: 48px; }
+
+.cap { position: absolute; left: 200px; width: 1520px; top: 884px; height: 164px; display: flex; align-items: flex-end; justify-content: center; text-align: center; }
+.cap-t { font: 700 62px/1.2 Sora; letter-spacing: -.6px; text-wrap: balance; text-shadow: 0 3px 18px rgba(8, 5, 22, .95), 0 0 5px rgba(8, 5, 22, .85); }
+.cap .cw { display: inline-block; }
+.cw.em { color: #ffc27a; background: none; font-weight: 800; }
+.fl-v .cap { left: 60px; width: 960px; top: 1200px; height: 330px; align-items: center; }
+.fl-h .cap.lst { top: 860px; }
+
+.loc { position: absolute; left: 56px; top: 36px; text-shadow: 0 2px 12px rgba(8, 5, 22, .95), 0 0 4px rgba(8, 5, 22, .8); }
+.loc b { display: block; font: 400 42px/1.1 Yeseva; } .loc span { display: block; margin-top: 4px; font: 600 24px/1.2 Sora; color: #f2e3d2; }
+.fl-v .loc { left: 60px; top: 190px; } .fl-v .loc b { font-size: 50px; } .fl-v .loc span { font-size: 31px; }
+
+.fl-cta { position: absolute; left: 310px; width: 1300px; top: 690px; height: 120px; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.fl-cta .cta { position: relative; left: auto; top: auto; width: 1180px; max-width: none; flex-direction: row; flex-wrap: nowrap; gap: 20px; }
+.fl-cta .cta-btn { height: 96px; flex: 1 1 0; min-width: 0; padding: 0 14px; gap: 12px; justify-content: center; font: 800 36px Sora; border-radius: 60px; background: #2b1d52; color: #fff6ea; box-shadow: 0 12px 34px rgba(5, 2, 16, .5); }
+.fl-cta .cta-sub { flex: 1.5 1 0; white-space: nowrap; background: linear-gradient(95deg, #ff6f86, #ffb266); color: #35091d; }
+.fl-v .fl-cta { left: 0; width: 1080px; top: 880px; height: 300px; } .fl-v .fl-cta .cta { width: 940px; flex-wrap: wrap; } .fl-v .fl-cta .cta-btn { height: 104px; font-size: 40px; }
+.cta-full { flex: 1 0 100%; box-sizing: border-box; height: 138px; display: flex; align-items: center; justify-content: center; gap: 22px; border-radius: 70px; background: #fff2dc; color: #35091d; font: 800 54px Sora; }
+.cta-full svg { width: 58px; height: 58px; color: #f0506e; }
+
+.fl-host { z-index: 50; }
+.fl-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff8ea, #ffd9a6 76%) !important; box-shadow: 0 0 46px rgba(255, 180, 110, .55), 0 10px 30px rgba(5, 2, 16, .6) !important; }
+.fl-host .m-ring { border-color: #ff8f9d; }
+.fl-host .m-emote { background: #fff3dc !important; }
