@@ -5,7 +5,8 @@ body { color: var(--ink); }
 .fl-v, .fl-v #stage { width: 1080px; height: 1920px; }
 .fl-cv { position: absolute; left: 0; top: 0; z-index: 0; }
 .fl-txt { position: absolute; inset: 0; z-index: 10; }
-.fl-id { position: absolute; right: 56px; top: 40px; z-index: 30; font: 400 34px/1 Yeseva; text-shadow: 0 2px 12px rgba(8, 5, 22, .9), 0 0 4px rgba(8, 5, 22, .7); }
+.fl-id { position: absolute; left: 110px; top: 46px; z-index: 30; font: 400 34px/1 Yeseva; text-shadow: 0 2px 12px rgba(8, 5, 22, .9), 0 0 4px rgba(8, 5, 22, .7); }
+.fl-id.r { left: 960px; }
 .fl-id b { font-weight: 400; }
 .fl-v .fl-id { left: 60px; right: auto; top: 120px; font-size: 48px; }
 
@@ -14,10 +15,16 @@ body { color: var(--ink); }
 .cap .cw { display: inline-block; }
 .cw.em { color: #ffc27a; background: none; font-weight: 800; }
 .fl-v .cap { left: 60px; width: 960px; top: 1200px; height: 330px; align-items: center; }
+.cap.sL, .cap.sR { top: 250px; height: 600px; width: 850px; align-items: center; justify-content: flex-start; text-align: left; }
+.cap.sL { left: 110px; } .cap.sR { left: 960px; }
+.cap.sL.wd { width: 610px; } .cap.sR.wd { left: 1215px; width: 610px; }
+.cap.sL .cap-t, .cap.sR .cap-t { font-weight: 800; line-height: 1.16; letter-spacing: -1.4px; }
+.cap.ct { top: 620px; height: 250px; align-items: flex-start; }
 .fl-h .cap.lst { top: 860px; }
 
 .loc { position: absolute; left: 56px; top: 36px; text-shadow: 0 2px 12px rgba(8, 5, 22, .95), 0 0 4px rgba(8, 5, 22, .8); }
 .loc b { display: block; font: 400 42px/1.1 Yeseva; } .loc span { display: block; margin-top: 4px; font: 600 24px/1.2 Sora; color: #f2e3d2; }
+.fl-h .loc { left: 110px; top: 104px; } .fl-h .loc.sR { left: 960px; } .fl-h .loc b { font-size: 34px; color: #ffc27a; } .fl-h .loc span { font-size: 23px; }
 .fl-v .loc { left: 60px; top: 190px; } .fl-v .loc b { font-size: 50px; } .fl-v .loc span { font-size: 31px; }
 
 .fl-cta { position: absolute; left: 310px; width: 1300px; top: 690px; height: 120px; z-index: 20; display: flex; align-items: center; justify-content: center; }

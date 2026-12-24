@@ -2240,11 +2240,11 @@
   const CLIPS = [];
   const FR = new Map();
   const isClip = (slot) => !!(IMG[slot] && IMG[slot].clip);
-  function useClip(slot, t0, t1) {
-    if (isClip(slot)) CLIPS.push({ slot, t0, t1, c: IMG[slot].clip });
+  function useClip(slot, t0, t1, hold = false) { // hold: stay on the last frame past the end, never run backwards
+    if (isClip(slot)) CLIPS.push({ slot, t0, t1, hold, c: IMG[slot].clip });
   }
   // plays at natural speed; past its end it runs back and forth instead of freezing
-  const clipIdx = (u, t) => { const n = u.c.n, k = Math.max(0, Math.floor((t - u.t0) * u.c.fps + 1e-3)), m = k % Math.max(1, 2 * n - 2); return m < n ? m : 2 * n - 2 - m; };
+  const clipIdx = (u, t) => { const n = u.c.n, k = Math.max(0, Math.floor((t - u.t0) * u.c.fps + 1e-3)); if (u.hold) return Math.min(k, n - 1); const m = k % Math.max(1, 2 * n - 2); return m < n ? m : 2 * n - 2 - m; };
   const clipUse = (slot, t) => CLIPS.find((u) => u.slot === slot && t >= u.t0 - 0.001 && t <= u.t1);
   const clipSrc = (u, i) => `${u.c.dir}/${String(i + 1).padStart(4, "0")}.jpg`;
   function clipLoad(src) {
