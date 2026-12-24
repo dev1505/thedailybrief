@@ -8,7 +8,7 @@ import { FFMPEG, log, rmrf, sh } from "./util.js";
  * frame, where a <video> element cannot be trusted to show an exact frame, so a clip is cut into numbered JPEGs once
  * (at most 12 s, 30 fps, full HD) and the page draws the right one for every moment (kit.js: K.useClip, K.clipFrame).
  */
-export function clipOf(root: string, slot: string, dir: string): { clip?: { dir: string; n: number; fps: number } } {
+export function clipOf(root: string, slot: string, dir: string): { clip?: { dir: string; n: number; fps: number; env?: string[] } } {
   const src = path.join(root, "images", `${slot}.mp4`);
   if (!fs.existsSync(src)) return {};
   const st = fs.statSync(src);
@@ -25,5 +25,7 @@ export function clipOf(root: string, slot: string, dir: string): { clip?: { dir:
   const n = fs.readdirSync(out).filter((f) => f.endsWith(".jpg")).length;
   if (n < 2) throw new Error(`images/${slot}.mp4 has no usable frames`);
   log("IMAGES", `clip ${slot}: ${n} frames`);
-  return { clip: { dir: path.relative(dir, out), n, fps: 30 } };
+  // optional loudness of the clip's own sound, one string of hex digits per frame (images/<slot>.env.json): a theme can draw it
+  const ef = path.join(root, "images", `${slot}.env.json`);
+  return { clip: { dir: path.relative(dir, out), n, fps: 30, ...(fs.existsSync(ef) ? { env: JSON.parse(fs.readFileSync(ef, "utf8")) as string[] } : {}) } };
 }

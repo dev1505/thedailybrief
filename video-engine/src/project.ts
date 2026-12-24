@@ -42,6 +42,9 @@ const FONTS: Array<[string, string, string]> = [
   // the porchlight theme (OFL)
   ["Newsreader", "newsreader.woff2", "400 700"],
   ["Outfit", "outfit.woff2", "400 900"],
+  // the kingsize theme: Archivo in its widest and its narrowest cut (OFL, template/fonts/OFL-archivo.txt)
+  ["ArchivoWide", "archivowide.woff2", "600 900"],
+  ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

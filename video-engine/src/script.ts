@@ -99,7 +99,7 @@ function parseLine(raw: string): SLine {
     if ((mm = s.match(/^cue\s*:?\s*(.+)$/i))) return (l.cue = mm[1].trim()), "";
     if ((mm = s.match(/^say\s*:\s*(.+)$/i))) return (l.say = mm[1].trim()), "";
     if ((mm = s.match(/^vs\s*:\s*(.+)$/i))) return (l.vs = mm[1].split("|").map((x) => x.trim()).filter(Boolean)), "";
-    if ((mm = s.match(/^pause\s*:?\s*([\d.]+)?\s*s?$/i))) return (l.pause = mm[1] ? Math.min(3, parseFloat(mm[1])) : 0.7), "";
+    if ((mm = s.match(/^pause\s*:?\s*([\d.]+)?\s*s?$/i))) return (l.pause = mm[1] ? Math.min(5.5, parseFloat(mm[1])) : 0.7), "";
     if ((mm = s.match(/^sound\s*:?\s+(.+)$/i))) return (l.sounds ||= []).push(parseSound(mm[1])), "";
     if ((mm = s.match(/^(punch|hook|twist|tease|cta|body)$/i))) return (l.mood = mm[1].toLowerCase() as Line["mood"]), "";
     return m; // not a tag: keep it in the text
