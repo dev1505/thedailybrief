@@ -97,7 +97,7 @@
     c.restore();
   }
   /** loudness of a clip's own sound at u seconds, softly smoothed */
-  const levels = (slot, u) => { const e = IMG[slot] && IMG[slot].clip && IMG[slot].clip.env; if (!e) return Array(7).fill(0.3); const f = clamp(u * 30, 0, e.length - 1.001), o = []; for (let i = 0; i < 7; i++) { let s = 0, w = 0; for (let k = -3; k <= 1; k++) { const j = clamp(Math.floor(f) + k, 0, e.length - 1), q = 1 / (1 + Math.abs(k)); s += parseInt(e[j][i], 16) * q; w += 15 * q; } o.push(s / w); } return o; };
+  const levels = (slot, u) => { const e = IMG[slot] && IMG[slot].clip && IMG[slot].clip.env; if (!e) return Array(7).fill(0.3); const f = clamp(u * 30, 0, e.length - 1.001), o = []; for (let i = 0; i < 7; i++) { let s = 0, w = 0; for (let k = -3; k <= 1; k++) { const j = clamp(Math.floor(f) + k, 0, e.length - 1), q = 1 / (1 + Math.abs(k)); s += parseInt(e[j][i], 16) * q; w += 15 * q; } o.push((s / w) * clamp(1 - (u * 30 - e.length) / 9, 0.12, 1)); } return o; }; /* the sound is over: the crown sinks */
 
   /* ================= shots ================= */
   const SK = V ? 0 : 150, poly = (c, P) => { c.beginPath(); P.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
