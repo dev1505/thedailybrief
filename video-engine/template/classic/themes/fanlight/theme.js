@@ -39,7 +39,7 @@
   const LOW = V ? shadeOf([[0, 0], [0.45, 0.62], [1, 0.9]], 1060, 1920) : shadeOf([[0, 0], [0.55, 0.62], [1, 0.9]], 660, 1080), TOP = shadeOf([[0, 0.55], [1, 0]], 0, V ? 420 : 170);
   /** where a picture stands: x, y = its middle. q.side: the side of the picture, 1 = right */
   const boxOf = (q, t) => {
-    const im = PIC[q.slot], ar = im.width / im.height; if (V) return { x: W / 2, y: H / 2, w: W, h: H, full: ar < 1 };
+    const im = PIC[q.slot], ar = im.width / im.height; if (V) return ar < 1 ? { x: W / 2, y: H / 2, w: W, h: H, full: 1 } : { x: W / 2, y: 790, w: W * 1.3, h: (W * 1.3) / ar };
     if (ar > 1) { const w = 1090, h0 = Math.min(820, w / ar); return { x: q.side > 0 ? W - 60 - w / 2 : 60 + w / 2, y: 470, w, h: h0, wide: 1 }; }
     const w = clamp(H * ar, 720, 864), x0 = q.side > 0 ? W - 90 - w / 2 : 90 + w / 2, g = (q.lv || []).reduce((a, [b, e, back]) => Math.max(a, sm(t, b - 0.15, b + 0.75) * (back ? 1 - sm(t, e - 0.2, e + 0.5) : 1)), 0);
     return { x: lerp(x0, W / 2, g), y: H / 2, w, h: H, g };
@@ -173,7 +173,7 @@
   const [NX, nx] = off(W, H), GC = 26, GR = V ? 46 : 38, GN = GC * GR, RD = (() => { const r = rand(23); return Array.from({ length: GN }, () => [r(), r()]); })(), WARM = [[255, 214, 160], [255, 238, 214], [255, 150, 170], [196, 205, 255]];
   const mini = document.createElement("canvas"); mini.width = GC; mini.height = GR; const mn = mini.getContext("2d", { willReadFrequently: true });
   /** a page as dots: [x, y, r] and colour; a page without a picture is the crowd of lights itself */
-  const dotsOf = (q, t) => { if (!q.slot) return (i) => { const e = SEA[(i * 7) % SEA.length], [x, y] = seaAt(e, t); return [x, y, 3 + e.d * 9, WARM[e.k]]; }; const b = boxOf(q, t), im = K.clipFrame(q.slot, t) || PIC[q.slot]; mn.imageSmoothingQuality = "high"; putCover(mn, im, 0, 0, GC, GR, metaOf(q.slot).y0); const D = mn.getImageData(0, 0, GC, GR).data, cw = b.w / GC, ch = b.h / GR, x0 = b.x - b.w / 2, y0 = b.y - b.h / 2; return (i) => { const k = i * 4; return [x0 + ((i % GC) + 0.5) * cw, y0 + (Math.floor(i / GC) + 0.5) * ch, Math.max(cw, ch) * 0.6, [D[k], D[k + 1], D[k + 2]]]; }; };
+  const dotsOf = (q, t) => { if (!q.slot) return (i) => { const e = SEA[(i * 7) % SEA.length], [x, y] = seaAt(e, t); return [x, y, 3 + e.d * 9, WARM[e.k]]; }; const b = boxOf(q, t), im = K.clipFrame(q.slot, t) || PIC[q.slot]; mn.imageSmoothingQuality = "high"; mn.save(); mn.beginPath(); mn.rect(0, 0, GC, GR); mn.clip(); mn.scale(GC / b.w, GR / b.h); putCover(mn, im, 0, 0, b.w, b.h, metaOf(q.slot).y0); mn.restore(); const D = mn.getImageData(0, 0, GC, GR).data, cw = b.w / GC, ch = b.h / GR, x0 = b.x - b.w / 2, y0 = b.y - b.h / 2; return (i) => { const k = i * 4; return [x0 + ((i % GC) + 0.5) * cw, y0 + (Math.floor(i / GC) + 0.5) * ch, Math.max(cw, ch) * 0.6, [D[k], D[k + 1], D[k + 2]]]; }; };
   const TRANS = {
     /* the picture breaks into its own dots; they fly over and gather as the next one */
     morph(c, t, q, pv, p) {
@@ -206,8 +206,8 @@
     vis(el, a, b + 0.02); anim(tx, [{ opacity: 0 }, { opacity: 1 }], a, 0.18); outA(tx, b); fits.push([tx, V ? { min: 54, max: 80, maxW: 920, maxH: 320 } : side ? { min: 50, max: ct ? 58 : 88, maxW: wide ? 610 : 850, maxH: ct ? 260 : 600 } : { min: 44, max: 62, maxW: 1480, maxH: 156 }]);
   });
   /* where it was filmed, and by whom: small, in the corner, one tag for neighbours */
-  RUN.forEach((q) => { const m = q.slot && metaOf(q.slot).at; if (!m) return; const p = locs[locs.length - 1], a = q.t + 0.25, b = q.t1; if (p && p.at.join() === m.join() && p.side === q.side && a - p.b < 0.6) p.b = b; else locs.push({ at: m, a, b, side: q.side }); });
-  locs.forEach((x) => { const el = h("div", `loc${sideCls(x.side)}`, txt, `${x.at[0] ? `<b>${esc(x.at[0])}</b>` : ""}${x.at[1] ? `<span>${esc(x.at[1])}</span>` : ""}`); vis(el, x.a, x.b); anim(el, [{ opacity: 0 }, { opacity: 1 }], x.a, 0.35); });
+  RUN.forEach((q) => { const m = q.slot && metaOf(q.slot).at; if (!m) return; const p = locs[locs.length - 1], a = q.t + 0.25, b = q.t1; if (p && p.at.join() === m.join() && p.side === q.side && a - p.b < 0.6) p.b = b; else locs.push({ at: m, a, b, side: q.side, wide: PIC[q.slot].width > PIC[q.slot].height }); });
+  locs.forEach((x) => { const el = h("div", `loc${sideCls(x.side)}${x.wide ? " wd" : ""}`, txt, `${x.at[0] ? `<b>${esc(x.at[0])}</b>` : ""}${x.at[1] ? `<span>${esc(x.at[1])}</span>` : ""}`); vis(el, x.a, x.b); anim(el, [{ opacity: 0 }, { opacity: 1 }], x.a, 0.35); });
   if (V) RUN.filter((q) => q.kind === "name").forEach((q) => { anim(idEl, [{ opacity: 1 }, { opacity: 0 }], q.t, 0.2, { fill: "forwards" }); anim(idEl, [{ opacity: 0 }, { opacity: 1 }], q.t1, 0.3, { fill: "forwards" }); });
   else { let on = null; RUN.forEach((q) => { const w = q.kind === "name" ? "" : q.slot && q.side < 0 ? "R" : "L"; if (w === on) return; on = w; const a = Math.max(0, q.t + (q.t > 0 ? 0.3 : 0)); set(idEl, { visibility: w === "L" ? "visible" : "hidden" }, a); set(idR, { visibility: w === "R" ? "visible" : "hidden" }, a); }); }
 

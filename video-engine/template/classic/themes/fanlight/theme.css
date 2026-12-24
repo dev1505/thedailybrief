@@ -24,7 +24,7 @@ body { color: var(--ink); }
 
 .loc { position: absolute; left: 56px; top: 36px; text-shadow: 0 2px 12px rgba(8, 5, 22, .95), 0 0 4px rgba(8, 5, 22, .8); }
 .loc b { display: block; font: 400 42px/1.1 Yeseva; } .loc span { display: block; margin-top: 4px; font: 600 24px/1.2 Sora; color: #f2e3d2; }
-.fl-h .loc { left: 110px; top: 104px; } .fl-h .loc.sR { left: 960px; } .fl-h .loc b { font-size: 34px; color: #ffc27a; } .fl-h .loc span { font-size: 23px; }
+.fl-h .loc { left: 110px; top: 104px; } .fl-h .loc.sR { left: 960px; } .fl-h .loc.sR.wd { left: 1215px; } .fl-h .loc b { font-size: 34px; color: #ffc27a; } .fl-h .loc span { font-size: 23px; }
 .fl-v .loc { left: 60px; top: 190px; } .fl-v .loc b { font-size: 50px; } .fl-v .loc span { font-size: 31px; }
 
 .fl-cta { position: absolute; left: 310px; width: 1300px; top: 690px; height: 120px; z-index: 20; display: flex; align-items: center; justify-content: center; }
