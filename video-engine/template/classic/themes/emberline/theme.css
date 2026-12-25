@@ -1,0 +1,44 @@
+/* Emberline: charcoal, embers and ivory. Archivo Wide is turned into dots for the big words; Space Grotesk is everything read (both OFL). */
+:root { --bg: #0b0908; --ink: #fff3e2; --hook-bg: #0b0908; --hi: #ff7a2b; }
+html, body, #stage { background: #0b0908; }
+body { color: var(--ink); }
+.eb-v, .eb-v #stage { width: 1080px; height: 1920px; }
+.eb-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.eb-txt { position: absolute; inset: 0; z-index: 10; }
+.cw { display: inline-block; }
+.cw.em { color: #ff7a2b; background: none; }
+
+.eb-cap { position: absolute; font: 700 92px/1.1 SpaceGrotesk; letter-spacing: -2.2px; text-wrap: balance; }
+.eb-v .eb-cap { font-size: 80px; letter-spacing: -1.6px; }
+.eb-say { position: absolute; font: 500 44px/1.28 SpaceGrotesk; letter-spacing: -.4px; color: #f3e3cd; text-wrap: balance; }
+.eb-v .eb-say { font-size: 46px; }
+.eb-tl { position: absolute; left: 0; right: 0; margin: 0 auto; width: 1500px; text-align: center; font: 700 72px/1.15 SpaceGrotesk; letter-spacing: -1.4px; text-wrap: balance; }
+.eb-v .eb-tl { width: 920px; }
+
+.eb-at { position: absolute; left: 100px; top: 84px; font: 700 40px/1 SpaceGrotesk; letter-spacing: -.3px; color: #ffb066; white-space: nowrap; }
+.eb-at.r { left: auto; right: 100px; }
+.eb-v .eb-at { left: 212px; right: auto; top: 1278px; font-size: 50px; }
+
+.eb-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.eb-id { position: absolute; left: 196px; top: 922px; font: 500 30px/1 SpaceGrotesk; color: #d9c6ad; white-space: nowrap; }
+.eb-id b { font-weight: 500; }
+.eb-v .eb-id { left: 212px; font-size: 34px; }
+.eb-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff4e2, #ffd9ac 78%) !important; box-shadow: 0 0 60px rgba(255, 106, 31, .42) !important; }
+.eb-host .m-ring { border-color: #ff7a2b; }
+.eb-host .m-emote { background: #fff3e2 !important; }
+
+.eb-cta { position: absolute; left: 310px; width: 1300px; top: 530px; height: 140px; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.eb-cta .cta { position: relative; left: auto; top: auto; width: 1300px; max-width: none; flex-wrap: nowrap; gap: 24px; }
+.eb-cta .cta-btn { height: 122px; flex: 1 1 0; min-width: 0; padding: 0 18px; gap: 14px; justify-content: center; font: 700 46px SpaceGrotesk; border-radius: 64px; background: #2a1710; color: #fff3e2; box-shadow: none; }
+.eb-cta .cta-sub { flex: 1.5 1 0; white-space: nowrap; background: #ff6a1f; color: #1c0a04; }
+.eb-cta .cta-sub .on .ico { stroke: #1c0a04; }
+.eb-cta .cta-like i .ico { stroke: #ffb066; fill: rgba(255, 122, 43, calc(var(--lit))); }
+.eb-cta .cta-share i, .eb-cta .cta-comment i { color: #ffb066; }
+.eb-v .eb-cta { left: 0; width: 1080px; top: 780px; height: 300px; } .eb-v .eb-cta .cta { width: 920px; flex-wrap: wrap; } .eb-v .eb-cta .cta-sub { flex: 1 0 100%; }
+
+.eb-full { position: absolute; left: 60px; top: 1418px; width: 960px; height: 232px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 34px; padding: 0 44px 0 36px; border-radius: 116px; background: #ff6a1f; color: #1c0a04; }
+.eb-full i { flex: none; width: 160px; height: 160px; border-radius: 50%; background: #1c0a04; color: #ffb066; display: grid; place-items: center; } .eb-full svg { width: 96px; height: 96px; }
+.eb-full b { display: block; font: 700 66px/1.05 SpaceGrotesk; letter-spacing: -2px; white-space: nowrap; } .eb-full em { display: block; margin-top: 10px; font: 700 46px/1.1 SpaceGrotesk; font-style: normal; white-space: nowrap; }
+
+/* the two faces the big dot words are cut from (naming them here brings them into the page) */
+.eb-face { font: 900 10px ArchivoWide; } .eb-face.n { font: 800 10px ArchivoNarrow; }
