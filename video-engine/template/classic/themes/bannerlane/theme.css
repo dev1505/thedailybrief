@@ -14,7 +14,7 @@ body { color: var(--ink); }
 .cap .cw { display: inline-block; }
 .fitting .cw { translate: none !important; scale: none !important; rotate: none !important; }
 .cw.em { color: #d62f17; padding-bottom: .02em; background: linear-gradient(transparent 80%, #ffb400 80%, #ffb400 93%, transparent 93%) no-repeat 0 0 / 0% 100%; }
-.cap.sd { top: 212px; height: 470px; justify-content: flex-start; text-align: left; }
+.cap.sd { top: 248px; height: 434px; justify-content: flex-start; text-align: left; }
 .cap.sd.sg { top: 412px; height: 275px; }
 
 .cap.sg { top: 412px; height: 275px; }

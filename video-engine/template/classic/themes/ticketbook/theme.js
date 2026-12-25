@@ -28,7 +28,7 @@
   const metaOf = (s) => (META[s] ||= (() => { const l = (B.images && B.images[s] && B.images[s].label) || "", g = (k) => { const m = new RegExp(`\\(${k}: ([^)]+)\\)`).exec(l); return m && m[1].trim(); }, at = g("at"), note = g("note"); return at ? at.split(";")[0].trim() : note || ""; })());
   const lenOf = (s) => (K.isClip(s) ? IMG[s].clip.n / IMG[s].clip.fps : 99);
   /** its own shape, whole, never larger than its own pixels (a small photo a third at most) */
-  const sizeOf = (s) => { const im = PIC[s], a = im.width / im.height, [mw, mh] = V ? (a > 1.05 ? [1040, 1200] : [1000, 1200]) : a > 1.05 ? [1000, 950] : [760, 950], k = Math.min(mw / im.width, mh / im.height, K.isClip(s) ? 1 : 1.34); return [Math.round(im.width * k), Math.round(im.height * k)]; };
+  const sizeOf = (s) => { const im = PIC[s], a = im.width / im.height, [mw, mh] = V ? (a > 1.05 ? [1040, 1200] : [1000, 1310]) : a > 1.05 ? [1000, 950] : [760, 950], k = Math.min(mw / im.width, mh / im.height, K.isClip(s) ? 1 : 1.34); return [Math.round(im.width * k), Math.round(im.height * k)]; };
 
   /* ================= the running order: pages, and on each page its pictures, tickets and words ================= */
   const HK = T("hook"), OU = T("outro"), [IT, WS, PR, BD, RC] = ["intro", "workspace", "prep", "board", "recap"].map((k) => (V ? null : T(k)));
@@ -59,7 +59,7 @@
       if (S) share(ss, t, b, l.id).forEach(([s, a]) => pic(p, a, s)); else pic(p, t, null);
       if (card) tick(p, t, cardOf(card, l), S ? "cardS" : "cardC"); else tick(p, t, p.title || null, S ? "headS" : "headC");
       const m = breakOf(l), br = m ?? (S && b - l.end > 1.6 ? l.end + 0.9 : null); if (br !== null && S && b > br) LIVE.push([br, b]);
-      caps.push({ l, p, S, card, quote, a: !p.i && !k ? 0 : Math.max(p.t + (k ? 0 : DP - 0.15), l.start - 0.12, !k && p.kind === "chap" ? t + D * 0.68 : was && !S ? t + D * 0.62 : 0), b: br !== null && (S || m !== null) ? Math.min(b, br + 0.3) : nl ? Math.max(l.end + 0.06, nl.start - (at[nl.id] && at[nl.id].icon === "quote" ? 0.28 : 0.12)) : end + 0.04 }); was = S;
+      caps.push({ l, p, S, card, quote, a: !p.i && !k ? 0 : Math.max(p.t + (k ? 0 : DP - 0.15), l.start - 0.12, !k && p.kind === "chap" ? t + D * 0.68 : was && !S ? t + D * 0.62 : 0), b: S && br !== null ? (nl ? nl.start - 0.14 : end + 0.04) : m !== null ? Math.min(b, br + 0.3) : nl ? Math.max(l.end + 0.06, nl.start - (at[nl.id] && at[nl.id].icon === "quote" ? 0.28 : 0.12)) : end + 0.04 }); was = S;
     });
   }
   const cards = new Map(), cardOf = (it, l) => { if (!cards.has(it)) { const sp = l.tokens.map((x) => norm(x.w)), ws = (it.body || "").split(/\s+/).filter(Boolean); cards.set(it, { key: "k" + cards.size, text: it.title, small: ws.filter((w) => !sp.includes(norm(w))).length > ws.length * 0.34 ? it.body : "", paper: 1 }); } return cards.get(it); };
@@ -96,9 +96,9 @@
   PG.forEach((p, i) => {
     p.t1 = PG[i + 1] ? PG[i + 1].t : total + 3; p.d = i ? DP : 0; const S = p.pics.filter((q) => q.slot);
     p.pw = Math.max(V ? 1000 : 733, ...S.map((q) => sizeOf(q.slot)[0]));
-    p.px = V ? 1322 : p.side > 0 ? W - 84 - p.pw - 40 : 84 + p.pw + 40; /* the row of holes */
+    p.px = V ? 1438 : p.side > 0 ? W - 84 - p.pw - 40 : 84 + p.pw + 40; /* the row of holes */
     p.col = V ? [90, 900] : p.side > 0 ? [84, p.px - 44 - 84] : [p.px + 44, W - 84 - p.px - 44];
-    p.pics.forEach((q, k) => { const n = p.pics[k + 1]; q.pv = p.pics[k - 1]; q.t1 = n ? n.t : p.t1; if (!q.slot) return; const [w, hh] = sizeOf(q.slot); q.w = w; q.h = hh; q.x = V ? W / 2 : p.side > 0 ? W - 84 - p.pw / 2 : 84 + p.pw / 2; q.y = V ? 700 : H / 2; q.top = V && !k && p.kind === "chap"; K.useClip(q.slot, Math.max(q.t, p.t, 0), Math.min(total + 1, q.t1 + (n ? D : DP) + 0.02), true); });
+    p.pics.forEach((q, k) => { const n = p.pics[k + 1]; q.pv = p.pics[k - 1]; q.t1 = n ? n.t : p.t1; if (!q.slot) return; const [w, hh] = sizeOf(q.slot); q.w = w; q.h = hh; q.x = V ? W / 2 : p.side > 0 ? W - 84 - p.pw / 2 : 84 + p.pw / 2; q.y = V ? (hh > 1200 ? 755 : 700) : H / 2; q.top = V && !k && p.kind === "chap"; K.useClip(q.slot, Math.max(q.t, p.t, 0), Math.min(total + 1, q.t1 + (n ? D : DP) + 0.02), true); });
     if (i) cue(p.t + 0.05, "whoosh", 0.1);
   });
   window.__clips = PG.flatMap((p) => p.pics.filter((q) => q.slot).map((q) => ({ slot: q.slot, t: +Math.max(0, q.t, p.t).toFixed(2), end: +q.t1.toFixed(2), have: +lenOf(q.slot).toFixed(2), page: p.i })));
@@ -205,7 +205,7 @@
   /** the free part of the page for the words: x, y, w, h */
   function zone(o) {
     const { p, S, card, quote, name } = o, hd = !!p.title && !o.bare; if (name) return [260, 812, 1400, 200];
-    if (V) return S ? (quote ? [70, 1336, 940, 330] : [90, 1340, 900, card ? 280 : 310]) : card ? [90, 900, 900, 420] : o.last ? [90, 460, 900, 460] : [90, hd ? 640 : 420, 900, hd ? 720 : 900];
+    if (V) return S ? (quote ? [70, 1336, 940, 330] : [90, 1452, 900, card ? 190 : 208]) : card ? [90, 900, 900, 420] : o.last ? [90, 460, 900, 460] : [90, hd ? 640 : 420, 900, hd ? 720 : 900];
     if (S) return [p.col[0], card ? 424 : hd ? 366 : 130, p.col[1], (o.last ? 560 : 866) - (card ? 424 : hd ? 366 : 130)];
     return card ? [230, 630, 1460, 250] : o.last ? [230, 200, 1460, 380] : [quote ? 270 : 210, hd ? 370 : 170, quote ? 1380 : 1500, 870 - (hd ? 370 : 170)];
   }
