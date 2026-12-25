@@ -88,6 +88,8 @@ export interface Brief {
   ending?: "open";
   /** the button a Short ends on, "big words | small words" (script.md: short_full: Watch full video | on our channel) */
   full?: string;
+  /** silent beats around scene changes of the long film, 0.35-1 of their usual length (script.md: scene_air) */
+  air?: number;
   /** engagement: the comment question, the "why it matters to you" line and the twist, reused by Shorts */
   engage?: { question: string; impact: string; twist: string };
   titleVariants?: string[]; // A/B test titles (first = default)

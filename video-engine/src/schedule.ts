@@ -165,8 +165,11 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
     const d = +(Math.ceil(cursor * fps) / fps).toFixed(3);
     return { fps, duration: d, blocks };
   }
-  const LD = classic ? CLASSIC.lead : LEAD;
-  const TL = classic ? { ...TAIL, ...CLASSIC.tail } : { ...TAIL, hook: 1.1 };
+  // script.md scene_air: 0.4 = the silent beats around a scene change take 40 % of their usual time (the end card keeps its own)
+  const air = Math.min(1, Math.max(0.35, b.air ?? 1));
+  const thin = <T extends Record<string, number>>(x: T): T => Object.fromEntries(Object.entries(x).map(([n, v]) => [n, n === "outro" && v > 3 ? v : v * air])) as T;
+  const LD = thin(classic ? CLASSIC.lead : LEAD);
+  const TL = thin(classic ? { ...TAIL, ...CLASSIC.tail } : { ...TAIL, hook: 1.1 });
   add("hook", 0.6, b.hook || [], TL.hook, { gap: 0.42 });
   const boot = classic ? CLASSIC.boot : BOOT;
   blocks.boot = { id: "boot", start: cursor, end: +(cursor + boot).toFixed(3), lines: [] };
@@ -183,7 +186,7 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   let t = wsStart + LD.workspace + (classic ? 0.15 : 0.35);
   const steps = [...b.prompt].map((ch) => 0.048 + rnd() * 0.05 + (ch === " " ? 0.05 : 0) + (/[:,&]/.test(ch) ? 0.18 : 0));
   // owner 2026-12-21: long silent typing at the start loses viewers, so the original templates type faster too
-  const k = Math.min(1, (classic ? MAX_TYPING_CLASSIC : MAX_TYPING) / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
+  const k = Math.min(1, (classic ? MAX_TYPING_CLASSIC : MAX_TYPING) * Math.sqrt(air) / Math.max(0.01, steps.reduce((a, x) => a + x, 0)));
   for (const st of steps) {
     typing.push(+t.toFixed(3));
     t += st * k;
@@ -192,7 +195,7 @@ export function buildTimeline(b: Brief, clips: Map<string, Clip>, fps = 30): Tim
   ws.end = +Math.max(ws.end, typing[typing.length - 1] + 0.45 + (classic ? CLASSIC.typedHold : 1.0)).toFixed(3);
   cursor = ws.end;
 
-  add("prep", LD.prep, b.prep, TL.prep, { min: classic ? MIN_PREP_CLASSIC : MIN_PREP });
+  add("prep", LD.prep, b.prep, TL.prep, { min: (classic ? MIN_PREP_CLASSIC : MIN_PREP) * air });
   add("board", LD.board, b.board, TL.board);
   // a beat of silence before the twist lands
   b.sections.forEach((s, i) => add(`sec-${i}`, LD.section, [s.title, ...s.lines], TL.section, { gapAfterFirst: s.kind === "twist" ? 1.0 : TITLE_GAP, beatFirst: s.kind === "twist" ? 1.0 : TITLE_GAP }));

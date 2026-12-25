@@ -89,6 +89,7 @@ class Brief(BaseModel):
     format: Literal["long", "short", "reel"] = "long"
     length: Optional[int] = Field(default=None, ge=15, le=90)
     ending: Optional[Literal["open"]] = None  # a Short that ends on an open question, no subscribe line
+    air: Optional[float] = Field(default=None, ge=0.35, le=1)  # long film: silent beats around scene changes, share of their usual length
     full: Optional[str] = None  # a Short's last button, "line one | line two": watch the full video
     intro: List[Line]
     workspace: List[Line]

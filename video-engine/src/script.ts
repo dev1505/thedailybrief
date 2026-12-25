@@ -403,6 +403,7 @@ export function applyScript(doc: ScriptDoc, draft: Brief, which: "long" | "short
   b.sections = P.sections.map((s, i) => buildSection(s, accent, slotOf, which === "short", i));
   b.outro = lines("outro", P.outro, slotOf, 0);
   if (which === "long") {
+    if (+m.scene_air) b.air = +m.scene_air;
     b.intro = P.intro.length ? lines("intro", P.intro, slotOf) : [{ id: "intro-1", text: `Welcome to ${b.channel || "The Daily Brief"}. I'm ${b.host || "Pip"}, and I skip everything you already know.` }];
     b.workspace = P.workspace.length ? lines("ws", P.workspace, slotOf) : [{ id: "ws-1", text: "Let me pull up what's new, and what most people missed." }];
     b.prep = P.prep.length ? lines("prep", P.prep, slotOf) : [{ id: "prep-1", text: "Only the new stuff, checked and sourced." }];
