@@ -53,6 +53,14 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
   `[sound b7 1.1 @word +0.4 ~3]` with `[pause 3]` then only marks the big moments.
 - `pages/passages.txt`: `slot source start length crowd crop=x:y:w:h` leaves out words written on a reel; the Short's 100+N slots may have a taller crop.
 - `pages/cover.txt`: a tag over a user name on a borrowed reel (seconds and pixels of the source). Look at a sheet of every clip afterwards: names jump about.
+- **Let people look.** One picture at a time, never two or three side by side. A clip stays 5-8 s, never under 4 (`gate` check `calm`), and a passage
+  itself has a new shot at most every 1.6 s (`shots`). The owner: "2 sec video clip, i tried to focus on it and again it got replaced".
+  Skip a stray flash between two shots with `then=start:length`; a good shot that is too short ends as a photograph with `hold=3` (shutter click, thin border,
+  the crowd's sound runs on). Stop it on a sharp frame, not in the blur before the next cut.
+- **Few words that push, then quiet.** One line of 3-9 words per clip ("Now get ready for a blast in Ahmedabad"), then `[pause N]` until the clip ends. Don't
+  describe what everybody can see. N = clip length minus the line's time from `studio times`; check with `studio sync` and preview again.
+- **Who is speaking?** Another person's words: "One fan in Kolkata said …", in double quotes only if the exact wording is confirmed. No line that could be the star's or Pip's.
+- **Thumbnails** show the star large and clearly in all of them, with 3-5 words that make people click. Pick a title font with character.
 - Two Shorts for one film: `studio short2 RUN` makes `RUN-s2` with its own `script.md`; the two share no clip.
 - Clip lengths: a line needs its spoken time + about 1 s; the LAST line of a chapter about + 2.5 s, of hook, workspace and prep about + 3.5 s. Put the longest clip last.
 - Always write `# WORKSPACE`, `# PREP` and `# BOARD`: the engine fills missing ones with stock lines.
@@ -80,6 +88,7 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 | clips on screen | 30 % of the time | 35 % |
 | real sounds, of which a clip's own | 4, 2 | 2, 1 |
 | length | up to 300 s | 45-60 s |
+| every clip on screen | 4 s | 4 s |
 
 Plus: every number has a file, licences written down, facts file, a theme no other video used, no clip that runs out, runs backwards or comes back
 later, own sounds cut from the clip on screen, voice gaps, music matches the length, stills made after the last change to script, clips or theme.

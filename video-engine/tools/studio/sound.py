@@ -1,9 +1,12 @@
-# sound.py RUN N FILE START LEN crowd|raw : a clip's own sound → sounds/bN.wav. crowd: lifts the crowd out of the music under it. Also images/N.env.json (loudness, 7 bands per frame)
+# sound.py RUN N FILE START LEN crowd|raw [b|u] [CLICK] (START may be start:len,start:len = joined passages; CLICK = second of a camera shutter) : a clip's own sound → sounds/bN.wav. crowd: lifts the crowd out of the music under it. Also images/N.env.json (loudness, 7 bands per frame)
 import sys,subprocess as S,json,wave,numpy as np
 from scipy.signal import stft,istft
 from scipy.ndimage import median_filter as mf
-run,n,src,a,l,mode=sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]),float(sys.argv[5]),sys.argv[6];B=sys.argv[7] if len(sys.argv)>7 else "b";R=44100
-x=np.frombuffer(S.check_output(['ffmpeg','-v','error','-ss',str(a),'-t',str(l),'-i',src,'-vn','-ac','1','-ar',str(R),'-f','s16le','-']),np.int16)/32768
+run,n,src,a,l,mode=sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4],float(sys.argv[5]),sys.argv[6];B=sys.argv[7] if len(sys.argv)>7 else "b";R=44100
+click=float(sys.argv[8]) if len(sys.argv)>8 else 0
+def take(a,l):
+    x=np.frombuffer(S.check_output(['ffmpeg','-v','error','-ss',str(a),'-t',str(l),'-i',src,'-vn','-ac','1','-ar',str(R),'-f','s16le','-']),np.int16)/32768;m=int(float(l)*R);x=np.pad(x[:m],(0,max(0,m-len(x))));f=min(400,m//4);x[:f]*=np.linspace(0,1,f);x[-f:]*=np.linspace(1,0,f);return x
+x=np.concatenate([take(*p.split(':')) for p in a.split(',')]) if ':' in a else take(a,l)
 def rms(v):return np.sqrt((v**2).mean()+1e-12)
 if len(x)<R*.3 or rms(x)<1e-4:sys.exit(f'b{n}: no usable sound in {src} at {a}')
 if mode=='crowd':
@@ -12,6 +15,10 @@ if mode=='crowd':
     y=istft(Z*mask*(hp*voice)[:,None],R,nperseg=4096,noverlap=3072)[1][:len(x)];y=np.pad(y,(0,len(x)-len(y)));y=y/rms(y);z=y*.85+x/rms(x)*.4
 else:y=x/rms(x);z=y.copy()
 z*=.17/rms(z);z=np.tanh(z*1.5)/1.5
+if click:   # a camera shutter made here: two short dry clicks
+    g=np.random.default_rng(7)
+    for dt,am,dec in ((0,.5,.006),(.055,.36,.011)):
+        n0=int((click+dt)*R);m=min(int(.09*R),len(z)-n0);tt=np.arange(m)/R;c=np.diff(g.standard_normal(m+1))*np.exp(-tt/dec)+.5*np.sin(2*np.pi*1900*tt)*np.exp(-tt/.004);z[n0:n0+m]+=am*c/np.abs(c).max()
 k=int(.06*R);z[:k]*=np.linspace(0,1,k);k=int(min(.35,l/4)*R);z[-k:]*=np.linspace(1,0,k)
 w=wave.open(f'{run}/sounds/{B}{n}.wav','wb');w.setparams((1,2,R,0,'NONE',''));w.writeframes((np.clip(z,-1,1)*32767).astype(np.int16).tobytes());w.close()
 E_=[200,400,700,1100,1700,2600,4000,7000];O=[]

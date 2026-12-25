@@ -1,0 +1,63 @@
+/* Ticketbook: plum, maroon and amber evening. Fraunces at its heaviest on the tickets, Outfit for the host's words (both OFL, bundled),
+   P052 Italic (installed with the system, Palatino's twin) for everything somebody else said; it falls back to Bookman, then Fraunces. */
+:root { --bg: #2c1029; --ink: #fff1dc; --hook-bg: #2c1029; --hi: #ffc24d; --gold: #ffc24d; }
+html, body, #stage { background: #2c1029; }
+body { color: var(--ink); }
+.tb-v, .tb-v #stage { width: 1080px; height: 1920px; }
+.tb-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.tb-txt { position: absolute; inset: 0; z-index: 10; }
+
+.tb-id { position: absolute; top: 46px; z-index: 30; white-space: nowrap; }
+.tb-id b { font: 900 36px/1 Fraunces; color: #ffd99a; text-shadow: 0 2px 10px rgba(24, 6, 16, .8); }
+.tb-id.l { left: 84px; } .tb-id.r { right: 84px; }
+.tb-v .tb-id { left: 0; right: 0; top: 40px; text-align: center; } .tb-v .tb-id b { font-size: 44px; }
+
+/* spoken words: floating, no box; the key word amber on a drawn line */
+.cap { position: absolute; display: flex; align-items: center; }
+.cap.cS { justify-content: flex-start; text-align: left; }
+.cap.cC { justify-content: center; text-align: center; }
+.cap-t { font: 800 100px/1.13 Outfit; letter-spacing: -.5px; color: #fff1dc; text-wrap: balance; max-width: 100%; text-shadow: 0 3px 18px rgba(24, 6, 16, .75), 0 1px 3px rgba(24, 6, 16, .6); }
+.cw { display: inline-block; position: relative; }
+.cw.em { color: #ffc24d; background: none; }
+.cw .ln { position: absolute; left: .02em; right: .06em; bottom: -.03em; height: .065em; border-radius: .04em; background: #e8702c; transform-origin: 0 50%; }
+
+/* somebody else's words */
+.ho { display: block; font-size: .74em; margin-bottom: .22em; }
+.qu + .ho { margin: .3em 0 0; }
+.qu, .qt { display: block; position: relative; font: italic 700 1em/1.14 P052, "URW Bookman", Palatino, Fraunces, serif; letter-spacing: 0; }
+.qu { color: #ffd9ae; padding-left: .84em; }
+.cC .qu { padding: 0 .5em; }
+.qm { font: 900 2.1em/.8 Fraunces; font-style: normal; color: #e8702c; }
+.qu .qm { position: absolute; left: -.08em; top: .02em; }
+.cC .qu .qm { left: -.34em; }
+.qu .qm.e, .qt .qm.e { position: relative; left: auto; top: auto; display: inline-block; height: .3em; line-height: .8; vertical-align: -.5em; margin-left: .06em; }
+.qu .qm.e, .cC .qu .qm.e { left: auto; }
+.qx { font-size: 84px; max-width: 100%; width: 100%; }
+.qx .ld { font-size: .6em; margin-bottom: .34em; }
+.qc { position: relative; display: block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: .52em .62em .56em 1.62em; text-align: left; }
+.qc > .qm { position: absolute; left: .1em; top: .16em; font-size: 2.6em; }
+.cC .qc { margin: 0 auto; }
+.qp { position: absolute; left: -40px; top: -40px; z-index: -1; }
+.qc { isolation: isolate; }
+.qt { color: #4a1024; text-wrap: balance; }
+.qt .cw.em { color: #b5341c; }
+.qn { font: 700 max(.54em, 38px)/1.15 Outfit; color: #7d2a1c; margin-top: .5em; display: flex; align-items: center; gap: .4em; }
+.qn i { width: 1.3em; height: 4px; background: #e8702c; border-radius: 2px; flex: none; }
+
+.loc { position: absolute; display: flex; align-items: center; gap: 12px; height: 80px; top: 914px; }
+.loc.l { left: 266px; } .loc.r { right: 266px; }
+.loc b { font: 600 36px/1.1 Outfit; color: #ffe3bd; text-shadow: 0 2px 10px rgba(24, 6, 16, .8); }
+.loc i { width: 16px; height: 16px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #ffc24d; flex: none; }
+.tb-v .loc { left: 236px; top: 1712px; max-width: 640px; } .tb-v .loc.t { left: 572px; max-width: 430px; }
+
+.tb-cta { position: absolute; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.tb-cta.cC { left: 310px; width: 1300px; top: 620px; height: 130px; }
+.tb-cta.cS { top: 600px; height: 240px; }
+.tb-cta .cta { position: relative; left: auto; top: auto; width: 100%; max-width: none; flex-direction: row; flex-wrap: nowrap; gap: 18px; }
+.tb-cta .cta-btn { height: 100px; flex: 1 1 0; min-width: 0; padding: 0 14px; gap: 12px; justify-content: center; font: 800 42px Outfit; border-radius: 14px; background: #fbe3b8; color: #5a1226; box-shadow: 0 12px 30px rgba(14, 2, 8, .45); }
+.tb-cta .cta-sub { flex: 1.5 1 0; white-space: nowrap; background: #d8501f; color: #fff6e8; }
+.tb-cta.cS .cta, .tb-v .tb-cta .cta { flex-wrap: wrap; } .tb-cta.cS .cta-sub, .tb-v .tb-cta .cta-sub { flex: 1 0 100%; }
+.tb-v .tb-cta { left: 90px; width: 900px; height: 300px; } .tb-v .tb-cta.cC { top: 980px; } .tb-v .tb-cta.cS { top: 1346px; }
+.tb-v .tb-cta .cta-btn { height: 118px; font-size: 50px; }
+
+.tb-host { z-index: 50; }

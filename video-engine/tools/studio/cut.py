@@ -1,5 +1,7 @@
 # cut.py RUN : pages/passages.txt → images/N.mp4 + poster. Natural speed, forward, own size: nothing slowed, reversed, sharpened or enlarged. Only passages that changed are cut again
-# passages.txt: slot source start length [crowd|raw] [crop=x:y:w:h]     (crop in the source's own pixels: leaves out words written on a reel)
+# passages.txt: slot source start length [crowd|raw] [crop=x:y:w:h] [then=start:length]… [hold=seconds[:#colour]]
+#   crop: in the source's own pixels, leaves out words written on a reel.  then: joins a second passage of the same source, to skip a stray flash of another shot
+#   hold: when the passage ends, its last picture stays as a photograph with a thin border and a shutter click, its own sound runs on. For shots too short to look at
 # cover.txt (optional): tags that replace a user name on a borrowed reel, in the source's own seconds and pixels, before the crop
 #   style background ink font.woff2      then      source|* from to x y w h words…    ("crown" alone draws a small crown; * = every source not named itself)
 import sys,subprocess as S,os,glob,json,threading
@@ -15,7 +17,7 @@ def src(s):
 J=[]
 for l in open(R+'/pages/passages.txt'):
     l=l.split()
-    if l and l[0][0]!='#':J.append((l[0],src(l[1]),float(l[2]),float(l[3]),next((x[5:] for x in l[4:] if x.startswith('crop=')),'')))
+    if l and l[0][0]!='#':J.append((l[0],src(l[1]),[(float(l[2]),float(l[3]))]+[tuple(map(float,x[5:].split(':'))) for x in l[4:] if x.startswith('then=')],next((x[5:] for x in l[4:] if x.startswith('crop=')),''),next((x[5:] for x in l[4:] if x.startswith('hold=')),'')))
 C=[];ST=['#c8102e','#ffffff','archivonarrow.woff2']
 if os.path.isfile(R+'/pages/cover.txt'):
     for l in open(R+'/pages/cover.txt'):
@@ -43,21 +45,36 @@ def tag(w,h,words):
         d.text((W/2-(b[0]+b[2])/2,H/2-(b[1]+b[3])/2),words,font=f,fill=ST[1])
     t=f'{o}.{threading.get_ident()}.png';m.resize((int(w),int(h)),Image.LANCZOS).save(t);os.replace(t,o);return o
 M=R+'/pages/cut.json';old=json.load(open(M)) if os.path.isfile(M) else {};new={}
+def border(w,h,c):
+    from PIL import Image,ImageDraw
+    o=f'{R}/pages/tags/border-{w}x{h}-{c[1:]}.png';os.makedirs(os.path.dirname(o),exist_ok=True)
+    if not os.path.isfile(o):m=Image.new('RGBA',(w,h),(0,0,0,0));ImageDraw.Draw(m).rectangle((0,0,w-1,h-1),outline=c,width=26);t=f'{o}.{threading.get_ident()}.png';m.save(t);os.replace(t,o)
+    return o
 def cut(j):
-    n,s,a,l,cr=j;b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];T=[c for c in mine if c[1]<a+l and c[2]>a]
-    if cr:X,Y,W,H=map(float,cr.split(':'));T=[c for c in T if c[3]<X+W and c[3]+c[5]>X and c[4]<Y+H and c[4]+c[6]>Y]
-    k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in T],ST] if cr or T else []);new[n]=k
+    n,s,G,cr,ho=j;b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];hs=float(ho.split(':')[0]) if ho else 0;T=[[c for c in mine if c[1]<a+l and c[2]>a] for a,l in G]
+    if cr:X,Y,W,H=map(float,cr.split(':'));T=[[c for c in t if c[3]<X+W and c[3]+c[5]>X and c[4]<Y+H and c[4]+c[6]>Y] for t in T]
+    A=[c for t in T for c in t];(a,l)=G[0];tot=sum(x[1] for x in G)
+    k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in A],ST] if cr or A else [])+([[list(x) for x in G],ho] if ho or len(G)>1 else []);new[n]=k
     if old.get(n)==k and os.path.isfile(o+'.mp4') and os.path.isfile(o+'.jpg'):return f'clip {n}: unchanged'
-    g='[0:v]fps=30[v0]';I=[]
-    for i,c in enumerate(T):I+=['-i',tag(c[5],c[6],c[7])];g+=f";[v{i}][{i+1}:v]overlay={c[3]:.0f}:{c[4]:.0f}:enable='between(t,{c[1]-a:.3f},{c[2]-a:.3f})'[v{i+1}]"
-    if cr:g+=f';[v{len(T)}]crop={W:.0f}:{H:.0f}:{X:.0f}:{Y:.0f}[z]'
-    S.check_call(['ffmpeg','-v','error','-y','-ss',str(a),'-t',str(l),'-i',s,*I,'-an','-filter_complex',g,'-map','[z]' if cr else f'[v{len(T)}]','-c:v','libx264','-crf','13','-preset','veryfast','-threads','2','-pix_fmt','yuv420p',o+'.mp4'])
-    S.check_call(['ffmpeg','-v','error','-y','-ss',str(min(.4,l/3)),'-i',o+'.mp4','-frames:v','1','-q:v','2',o+'.jpg'])
-    d=float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o+'.mp4']));return f'clip {n}: {d:.2f} s'+('' if d>l-.15 else f'  SOURCE ENDS EARLY, wanted {l}')
+    I=[];g=[];q=0
+    for m,((a,l),t) in enumerate(zip(G,T)):
+        I+=['-ss',str(a),'-t',str(l),'-i',s];v=q;q+=1;g.append(f'[{v}:v]fps=30[s{m}_0]')
+        for i,c in enumerate(t):I+=['-i',tag(c[5],c[6],c[7])];g.append(f"[s{m}_{i}][{q}:v]overlay={c[3]:.0f}:{c[4]:.0f}:enable='between(t,{c[1]-a:.3f},{c[2]-a:.3f})'[s{m}_{i+1}]");q+=1
+        g.append(f'[s{m}_{len(t)}]'+(f'crop={W:.0f}:{H:.0f}:{X:.0f}:{Y:.0f}' if cr else 'null')+f',setsar=1[p{m}]')
+    g.append(''.join(f'[p{m}]' for m in range(len(G)))+(f'concat=n={len(G)}:v=1:a=0[j]' if len(G)>1 else 'null[j]'))
+    if ho:
+        if cr:w,h=int(W),int(H)
+        else:w,h=map(int,S.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',s],text=True).strip().split(',')[:2])
+        I+=['-loop','1','-framerate','30','-t',str(tot+hs),'-i',border(w,h,(ho.split(':')+['#fff8ea'])[1])]
+        g+=[f'[j]tpad=stop_mode=clone:stop_duration={hs}[k]',f'[{q}:v]format=rgba,fade=t=in:st={tot}:d=0.2:alpha=1[f]','[k][f]overlay=0:0[z]']
+    else:g.append('[j]null[z]')
+    S.check_call(['ffmpeg','-v','error','-y',*I,'-an','-filter_complex',';'.join(g),'-map','[z]','-t',str(tot+hs),'-c:v','libx264','-crf','13','-preset','veryfast','-threads','2','-pix_fmt','yuv420p',o+'.mp4'])
+    S.check_call(['ffmpeg','-v','error','-y','-ss',str(min(.4,tot/3)),'-i',o+'.mp4','-frames:v','1','-q:v','2',o+'.jpg'])
+    d=float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o+'.mp4']));return f'clip {n}: {d:.2f} s'+('' if d>tot+hs-.15 else f'  SOURCE ENDS EARLY, wanted {tot+hs}')
 def snd(j):
-    n,s,a,l,_=j;o=f'{R}/sounds/u{n}.wav';t=MODE[n]
+    n,s,G,_,ho=j;o=f'{R}/sounds/u{n}.wav';t=MODE[n];hs=float(ho.split(':')[0]) if ho else 0;tot=sum(x[1] for x in G);G=G[:-1]+[(G[-1][0],G[-1][1]+hs)]
     if not PY or f'clip {n}: unchanged' in done and os.path.isfile(o):return ''
-    r=S.run([PY,HERE+'/sound.py',R,n,s,str(a),str(l),t,'u'],capture_output=True,text=True);return '' if r.returncode==0 else f'clip {n}: no sound of its own ({(r.stderr or r.stdout).strip()[-90:]})'
+    r=S.run([PY,HERE+'/sound.py',R,n,s,','.join(f'{a}:{l}' for a,l in G),str(tot+hs),t,'u',str(tot if ho else 0)],capture_output=True,text=True);return '' if r.returncode==0 else f'clip {n}: no sound of its own ({(r.stderr or r.stdout).strip()[-90:]})'
 MODE={l.split()[0]:next((x for x in l.split()[4:] if x in('crowd','raw')),'raw') for l in open(R+'/pages/passages.txt') if l.strip() and l[0]!='#'}
 PY=next((p for p in(os.path.expanduser('~/.local/share/daily-brief/voice-lab/venv/bin/python'),os.path.expanduser('~/.cache/tts-eval/venv/bin/python')) if os.path.isfile(p)),None)
 out=list(P(3).map(cut,J));json.dump(new,open(M,'w'));done=set(out);os.makedirs(R+'/sounds',exist_ok=True);print('\n'.join(out+[x for x in P(3).map(snd,J) if x]))

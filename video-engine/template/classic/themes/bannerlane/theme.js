@@ -13,7 +13,7 @@
   const V = !!K.VERTICAL, W = V ? 1080 : 1920, H = V ? 1920 : 1080, TAU = Math.PI * 2;
   const stage = K.$("#stage");
   document.body.classList.add(V ? "bl-v" : "bl-h");
-  const INK = "#3a0a0a", PAPER = "#fff7e6", GOLD = "#ffb400", RED = "#e23b22", TITLE = "Rozha", BODY = "Gabarito";
+  const INK = "#3a0a0a", PAPER = "#fff7e6", GOLD = "#ffb400", RED = "#e23b22", TITLE = "Shrikhand", BODY = "Gabarito";
   const smooth = (p) => p * p * (3 - 2 * p), sm = (t, a, b) => smooth(clamp((t - a) / (b - a), 0, 1));
   await Promise.all([`400 90px ${TITLE}`, `800 60px ${BODY}`, `600 40px ${BODY}`, `900 40px ${BODY}`].map((f) => document.fonts.load(f, "Aa8“").catch(() => null)));
   const off = (w, hh) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(hh); return [c, c.getContext("2d")]; };

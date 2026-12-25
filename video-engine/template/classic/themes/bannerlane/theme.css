@@ -1,16 +1,16 @@
-/* Bannerlane: a festival street in daylight. Marigold, vermilion, maroon ink on paper; Rozha One for painted words, Gabarito for small print (both OFL). */
+/* Bannerlane: a festival street in daylight. Marigold, vermilion, maroon ink on paper; Shrikhand for painted words, Gabarito for small print (both OFL). */
 :root { --bg: #cfeaf8; --ink: #3a0a0a; --hook-bg: #cfeaf8; --hi: #d62f17; }
 html, body, #stage { background: #cfeaf8; }
 body { color: var(--ink); }
 .bl-v, .bl-v #stage { width: 1080px; height: 1920px; }
 .bl-cv { position: absolute; left: 0; top: 0; z-index: 0; }
 .bl-txt { position: absolute; inset: 0; z-index: 10; }
-.bl-id { position: absolute; left: 262px; top: 1006px; width: 384px; z-index: 30; font: 400 38px/1.1 Rozha; color: #3a0a0a; text-shadow: 0 0 10px #fff7e6, 0 0 4px #fff7e6, 0 0 3px #fff7e6; }
+.bl-id { position: absolute; left: 262px; top: 1006px; width: 384px; z-index: 30; font: 400 38px/1.1 Shrikhand; color: #3a0a0a; text-shadow: 0 0 10px #fff7e6, 0 0 4px #fff7e6, 0 0 3px #fff7e6; }
 .bl-id b { font-weight: 400; }
 .bl-v .bl-id { left: 60px; top: 84px; width: 600px; font-size: 48px; text-shadow: 3px 0 0 #fff7e6, -3px 0 0 #fff7e6, 0 3px 0 #fff7e6, 0 -3px 0 #fff7e6, 2px 2px 0 #fff7e6, -2px 2px 0 #fff7e6, 2px -2px 0 #fff7e6, -2px -2px 0 #fff7e6, 0 4px 12px rgba(58, 10, 10, .5); }
 
 .cap { position: absolute; left: 180px; width: 1560px; top: 212px; height: 470px; display: flex; align-items: center; justify-content: center; text-align: center; }
-.cap-t { font: 400 100px/1.12 Rozha; text-wrap: balance; text-shadow: 0 0 26px #fff7e6, 0 0 16px rgba(255, 247, 230, .95), 0 0 7px rgba(255, 247, 230, .95), 0 0 3px #fff7e6; }
+.cap-t { font: 400 100px/1.12 Shrikhand; text-wrap: balance; text-shadow: 0 0 26px #fff7e6, 0 0 16px rgba(255, 247, 230, .95), 0 0 7px rgba(255, 247, 230, .95), 0 0 3px #fff7e6; }
 .cap .cw { display: inline-block; }
 .fitting .cw { translate: none !important; scale: none !important; rotate: none !important; }
 .cw.em { color: #d62f17; padding-bottom: .02em; background: linear-gradient(transparent 80%, #ffb400 80%, #ffb400 93%, transparent 93%) no-repeat 0 0 / 0% 100%; }
@@ -26,7 +26,7 @@ body { color: var(--ink); }
 .bl-v .cap.low { top: 1285px; height: 215px; }
 .bl-v .cap-t { font: 900 76px/1.12 Gabarito; text-shadow: 4px 0 0 #fff7e6, -4px 0 0 #fff7e6, 0 4px 0 #fff7e6, 0 -4px 0 #fff7e6, 3px 3px 0 #fff7e6, -3px 3px 0 #fff7e6, 3px -3px 0 #fff7e6, -3px -3px 0 #fff7e6, 6px 3px 0 #fff7e6, -6px 3px 0 #fff7e6, 0 7px 0 #fff7e6, 0 10px 26px rgba(58, 10, 10, .6); }
 .bl-v .cw.em { background: none; }
-.bl-v .cap.k-open, .bl-v .cap.k-end { top: 420px; height: 480px; } .bl-v .cap.k-open .cap-t, .bl-v .cap.k-end .cap-t { font: 400 104px/1.1 Rozha; }
+.bl-v .cap.k-open, .bl-v .cap.k-end { top: 420px; height: 480px; } .bl-v .cap.k-open .cap-t, .bl-v .cap.k-end .cap-t { font: 400 104px/1.1 Shrikhand; }
 
 .loc { position: absolute; top: 152px; text-shadow: 0 0 12px #fff7e6, 0 0 6px #fff7e6, 0 0 3px #fff7e6; }
 .loc b { display: flex; align-items: center; gap: 12px; font: 800 40px/1.1 Gabarito; }
