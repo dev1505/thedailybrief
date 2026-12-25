@@ -22,3 +22,4 @@ loudring king-roar-2026-12-25
 bannerlane king-streets-2026-12-25
 brushwall king-faces-2026-12-25
 ticketbook king-faces-2026-12-25
+citylights king-streets-v3-2026-12-25

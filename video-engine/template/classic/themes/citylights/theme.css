@@ -1,0 +1,44 @@
+/* Citylights: a city at night from above. Midnight blue, street-lamp gold; Baloo 2 (OFL) for every word. */
+:root { --bg: #0b1233; --ink: #fff6e0; --hook-bg: #0b1233; --hi: #ffc83d; }
+html, body, #stage { background: #0b1233; }
+body { color: var(--ink); }
+.ci-v, .ci-v #stage { width: 1080px; height: 1920px; }
+.ci-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.ci-txt { position: absolute; inset: 0; z-index: 10; }
+.cap { position: absolute; left: 110px; width: 830px; top: 236px; height: 480px; display: flex; align-items: center; justify-content: flex-start; text-align: left; }
+.cap-t { font: 800 100px/1.08 Baloo2; text-wrap: balance; text-shadow: 0 2px 0 rgba(6, 9, 32, .8), 0 0 22px rgba(6, 9, 32, .95), 0 0 8px rgba(6, 9, 32, .9); }
+.cap .cw { display: inline-block; }
+.cw.em { color: #ffc83d; }
+.cap.k-chap, .cap.k-open, .cap.k-end { left: 160px; width: 1600px; top: 210px; height: 440px; justify-content: center; text-align: center; }
+.cap.k-end { top: 110px; height: 330px; }
+.ci-name { position: absolute; left: 0; right: 0; top: 270px; text-align: center; font: 800 236px/1.1 Baloo2; color: #fff6e0; text-shadow: 0 0 60px rgba(255, 170, 60, .75), 0 0 18px rgba(255, 200, 90, .7), 0 6px 0 #a5502c; }
+.loc { position: absolute; left: 112px; top: 74px; text-shadow: 0 0 12px #080c28, 0 0 5px #080c28; }
+.loc b { display: flex; align-items: center; gap: 14px; font: 700 42px/1.5 Baloo2; color: #ffd98c; }
+.loc b i { width: 20px; height: 20px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #ff5d6c; }
+.loc span { display: block; margin-top: 4px; font: 600 28px/1.6 Baloo2; color: #cfd8ff; }
+.ci-id { position: absolute; left: 310px; top: 948px; z-index: 20; font: 700 34px/1.1 Baloo2; color: #fff6e0; text-shadow: 0 0 12px #080c28, 0 0 6px #080c28, 0 0 3px #080c28; }
+
+.ci-v .cap { left: 60px; width: 870px; top: 1402px; height: 160px; justify-content: center; text-align: center; } /* under the tags of the clips, above the buttons of the app */
+.ci-v .cap.low { top: 1262px; height: 270px; }
+.ci-v .cap-t { font: 800 78px/1.1 Baloo2; -webkit-text-stroke: 12px #0b1233; paint-order: stroke fill; text-shadow: 0 6px 22px rgba(6, 9, 32, .85); }
+.ci-v .cap.k-chap, .ci-v .cap.k-open { left: 80px; width: 920px; top: 560px; height: 540px; }
+.ci-v .cap.k-full, .ci-v .cap.k-end { left: 90px; width: 860px; top: 870px; height: 240px; }
+.ci-v .loc { left: 60px; top: 120px; } .ci-v .loc b { font-size: 46px; color: #fff6e0; } .ci-v .loc b, .ci-v .loc span { text-shadow: 0 0 10px #080c28, 0 0 6px #080c28, 0 0 3px #080c28, 0 0 2px #080c28; }
+.ci-v .loc span { font-size: 30px; margin-top: 0; }
+.ci-v .ci-id { left: 60px; top: 64px; font-size: 38px; }
+
+.ci-cta { position: absolute; left: 360px; width: 1200px; top: 470px; height: 130px; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.ci-cta .cta { position: relative; left: auto; top: auto; width: 1160px; max-width: none; flex-wrap: nowrap; gap: 24px; }
+.ci-cta .cta-btn { height: 108px; flex: 1 1 0; min-width: 0; padding: 0 16px; gap: 10px; justify-content: center; font: 800 39px Baloo2; border-radius: 54px; background: #fff6e0; color: #1a1442; box-shadow: 0 10px 30px rgba(4, 6, 24, .6); }
+.ci-cta .cta-sub { flex: 1.5 1 0; white-space: nowrap; background: #ff4d5e; color: #fff; }
+.ci-cta .cta-like i .ico { stroke: #1a1442; fill: rgba(255, 180, 0, calc(var(--lit))); } .ci-cta .cta-share i, .ci-cta .cta-comment i { color: #1a1442; }
+.ci-v .ci-cta { left: 90px; width: 860px; top: 1130px; height: 190px; }
+.ci-full { display: flex; align-items: center; gap: 30px; height: 160px; padding: 0 60px 0 44px; border-radius: 80px; background: #ff3b4e; color: #fff; box-shadow: 0 0 0 8px rgba(255, 255, 255, .95), 0 18px 50px rgba(4, 6, 24, .7); }
+.ci-full i { width: 92px; height: 92px; border-radius: 50%; background: #fff; position: relative; flex: none; }
+.ci-full i::after { content: ""; position: absolute; left: 35px; top: 24px; border-left: 36px solid #ff3b4e; border-top: 22px solid transparent; border-bottom: 22px solid transparent; }
+.ci-full b { font: 800 76px/1 Baloo2; white-space: nowrap; padding-top: 8px; }
+
+.ci-host { z-index: 50; }
+.ci-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffdf6, #ffd98c 78%) !important; box-shadow: 0 0 0 6px #fff6e0, 0 0 46px rgba(255, 190, 80, .75) !important; }
+.ci-host .m-ring { border-color: #ffc83d; }
+.ci-host .m-emote { background: #fffaf0 !important; }
