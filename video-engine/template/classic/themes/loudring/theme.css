@@ -1,0 +1,51 @@
+/* Loudring: near-black, red, ember and hot white. Archivo Narrow at its heaviest for the words, Unbounded for the name (both OFL). */
+:root { --bg: #0b0608; --ink: #fff3ee; --hook-bg: #0b0608; --hi: #ff5a3c; --gold: #ff6a3d; }
+html, body, #stage { background: #0b0608; }
+body { color: var(--ink); }
+.lr-v, .lr-v #stage { width: 1080px; height: 1920px; }
+.lr-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.lr-txt { position: absolute; inset: 0; z-index: 10; }
+
+.lr-id { position: absolute; top: 44px; z-index: 30; display: flex; align-items: center; gap: 14px; text-shadow: 0 2px 12px #0b0608; }
+.lr-id b { font: 600 25px/1 Unbounded; letter-spacing: .2px; }
+.lr-id i, .loc i { width: 20px; height: 20px; box-sizing: border-box; border: 3px solid #ff3b3f; border-radius: 50%; box-shadow: 0 0 0 5px rgba(11, 6, 8, .9), 0 0 0 7px rgba(255, 106, 61, .75); margin: 0 6px 0 8px; flex: none; }
+.lr-id.iL { left: 84px; } .lr-id.iR { right: 84px; }
+.lr-v .lr-id { left: 64px; top: 88px; } .lr-v .lr-id b { font-size: 34px; }
+
+/* spoken words */
+.cap { position: absolute; display: flex; align-items: center; }
+.cap-t { font: 900 150px/.94 ArchivoNarrow; letter-spacing: -1px; word-spacing: .04em; text-transform: uppercase; white-space: nowrap; flex: none; text-shadow: 0 4px 26px rgba(11, 6, 8, .95), 0 0 6px rgba(11, 6, 8, .85); }
+.cap .cw { display: inline-block; }
+.cw.em { color: #ff4a33; background: none; text-shadow: 0 0 34px rgba(255, 60, 40, .5), 0 3px 16px rgba(11, 6, 8, .95); }
+.cap.cL, .cap.cR { top: 170px; height: 700px; width: 850px; justify-content: flex-start; text-align: left; }
+.cap.cL { left: 84px; } .cap.cR { left: 986px; }
+.cap.cL.wd { width: 740px; } .cap.cR.wd { left: 1096px; width: 740px; }
+.cap.cB { left: 250px; width: 1420px; top: 842px; height: 190px; justify-content: center; text-align: center; }
+.cap.cC { left: 180px; width: 1560px; top: 200px; height: 660px; justify-content: center; text-align: center; }
+.cap.cL.kd, .cap.cR.kd { top: 480px; height: 410px; align-items: flex-start; }
+.cap.cL.lst, .cap.cR.lst { top: 130px; height: 460px; }
+.cap.cC.lst { top: 250px; height: 290px; }
+.lr-v .cap { left: 65px; width: 950px; justify-content: center; text-align: center; }
+.lr-v .cap.cB { top: 1230px; height: 340px; }
+.lr-v .cap.cC { top: 470px; height: 920px; }
+.lr-v .cap.cC.lst { top: 380px; height: 580px; }
+
+.loc { position: absolute; display: flex; align-items: center; gap: 12px; text-shadow: 0 2px 10px #0b0608, 0 0 4px #0b0608; }
+.loc b { font: 700 34px/1 ArchivoNarrow; letter-spacing: 1px; color: #ffc3ab; text-transform: uppercase; }
+.loc.sL { left: 84px; top: 118px; } .loc.sR { right: 84px; top: 118px; } .loc.sM { left: 84px; top: 118px; }
+.lr-v .loc { left: 64px; top: 1700px; } .lr-v .loc b { font-size: 42px; }
+
+.lr-cta { position: absolute; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.lr-cta.qC { left: 310px; width: 1300px; top: 620px; height: 120px; }
+.lr-cta.qL, .lr-cta.qR { top: 620px; width: 850px; height: 230px; } .lr-cta.qL { left: 84px; } .lr-cta.qR { left: 986px; }
+.lr-cta .cta { position: relative; left: auto; top: auto; width: 100%; max-width: none; flex-direction: row; flex-wrap: nowrap; gap: 18px; }
+.lr-cta .cta-btn { height: 98px; flex: 1 1 0; min-width: 0; padding: 0 14px; gap: 12px; justify-content: center; font: 800 42px ArchivoNarrow; text-transform: uppercase; letter-spacing: .6px; border-radius: 60px; background: #1c0d11; color: #fff3ee; box-shadow: inset 0 0 0 3px rgba(255, 106, 61, .7), 0 12px 34px rgba(0, 0, 0, .5); }
+.lr-cta .cta-sub { flex: 1.5 1 0; white-space: nowrap; background: #e01734; color: #fff; box-shadow: 0 0 46px rgba(255, 50, 40, .5); }
+.lr-cta.qL .cta, .lr-cta.qR .cta, .lr-v .lr-cta .cta { flex-wrap: wrap; } .lr-cta.qL .cta-sub, .lr-cta.qR .cta-sub, .lr-v .lr-cta .cta-sub { flex: 1 0 100%; }
+.lr-v .lr-cta { left: 80px; width: 920px; top: 1010px; height: 300px; } .lr-v .lr-cta .cta-btn { height: 118px; font-size: 52px; }
+.lr-end { position: absolute; left: 60px; width: 960px; top: 720px; text-align: center; font: 900 104px/1.04 Unbounded; text-transform: uppercase; text-shadow: 0 0 40px rgba(255, 60, 50, .5); }
+
+.lr-host { z-index: 50; }
+.lr-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff6ef, #ffc9ae 76%) !important; box-shadow: 0 0 0 6px #e01734, 0 0 40px rgba(255, 80, 50, .5) !important; }
+.lr-host .m-ring { border-color: #ff6a3d; }
+.lr-host .m-emote { background: #fff1ea !important; }
