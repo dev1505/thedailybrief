@@ -17,6 +17,7 @@ body { color: var(--ink); }
 .md-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f3dfb4 80%) !important; box-shadow: 0 0 54px rgba(240, 198, 116, .32) !important; }
 .md-host .m-ring { border-color: #f0c674; }
 .md-host .m-emote { background: #fff6e2 !important; }
+.md-cap, .md-mid { font-variant-numeric: lining-nums; }
 .md-full { position: absolute; left: 60px; top: 1330px; width: 900px; height: 226px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 32px; padding: 0 40px 0 34px; border-radius: 113px; background: #f0c674; color: #14100a; box-shadow: 0 0 90px rgba(240, 198, 116, .35); }
 .md-full i { flex: none; width: 156px; height: 156px; border-radius: 50%; background: #14100a; color: #f8dfa4; display: grid; place-items: center; } .md-full svg { width: 92px; height: 92px; margin-left: 10px; }
 .md-full b { display: block; font: 800 70px/1.04 Outfit; letter-spacing: -1px; }
