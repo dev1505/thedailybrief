@@ -1,6 +1,7 @@
 # cut.py RUN : pages/passages.txt → images/N.mp4 + poster. Natural speed, forward, own size: nothing slowed, reversed, sharpened or enlarged. Only passages that changed are cut again
 # passages.txt: slot source start length [crowd|raw] [crop=x:y:w:h] [then=start:length]… [hold=seconds[:#colour]]
 #   crop: in the source's own pixels, leaves out words written on a reel.  then: joins a second passage of the same source, to skip a stray flash of another shot
+#   soft: the joined passages melt into each other (0.3 s) instead of jumping. Leave 0.15 s of the same shot free on both sides of every join; the length stays the sum written here
 #   hold: when the passage ends, its last picture stays as a photograph with a thin border and a shutter click, its own sound runs on. For shots too short to look at
 # cover.txt (optional): tags that replace a user name on a borrowed reel, in the source's own seconds and pixels, before the crop
 #   style background ink font.woff2      then      source|* from to x y w h words…    ("crown" alone draws a small crown; * = every source not named itself)
@@ -14,10 +15,10 @@ def src(s):
         g=[x for x in glob.glob(glob.escape(p)+'.*') if x.lower().endswith(('.mp4','.mov','.webm','.mkv'))]
         if g:return g[0]
     sys.exit(f'no source called {s} in media/ or drive/')
-J=[]
+J=[];SOFT=set();E=.15
 for l in open(R+'/pages/passages.txt'):
     l=l.split()
-    if l and l[0][0]!='#':J.append((l[0],src(l[1]),[(float(l[2]),float(l[3]))]+[tuple(map(float,x[5:].split(':'))) for x in l[4:] if x.startswith('then=')],next((x[5:] for x in l[4:] if x.startswith('crop=')),''),next((x[5:] for x in l[4:] if x.startswith('hold=')),'')))
+    if l and l[0][0]!='#':J.append((l[0],src(l[1]),[(float(l[2]),float(l[3]))]+[tuple(map(float,x[5:].split(':'))) for x in l[4:] if x.startswith('then=')],next((x[5:] for x in l[4:] if x.startswith('crop=')),''),next((x[5:] for x in l[4:] if x.startswith('hold=')),'')));SOFT|={l[0]} if 'soft' in l[4:] and len(J[-1][2])>1 else set()
 C=[];ST=['#c8102e','#ffffff','archivonarrow.woff2']
 if os.path.isfile(R+'/pages/cover.txt'):
     for l in open(R+'/pages/cover.txt'):
@@ -51,10 +52,10 @@ def border(w,h,c):
     if not os.path.isfile(o):m=Image.new('RGBA',(w,h),(0,0,0,0));ImageDraw.Draw(m).rectangle((0,0,w-1,h-1),outline=c,width=26);t=f'{o}.{threading.get_ident()}.png';m.save(t);os.replace(t,o)
     return o
 def cut(j):
-    n,s,G,cr,ho=j;b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];hs=float(ho.split(':')[0]) if ho else 0;T=[[c for c in mine if c[1]<a+l and c[2]>a] for a,l in G]
+    n,s,G,cr,ho=j;so=n in SOFT;z=len(G)-1;G=[(a-(E if so and i else 0),l+(E if so and i else 0)+(E if so and i<z else 0)) for i,(a,l) in enumerate(G)];b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];hs=float(ho.split(':')[0]) if ho else 0;T=[[c for c in mine if c[1]<a+l and c[2]>a] for a,l in G]
     if cr:X,Y,W,H=map(float,cr.split(':'));T=[[c for c in t if c[3]<X+W and c[3]+c[5]>X and c[4]<Y+H and c[4]+c[6]>Y] for t in T]
-    A=[c for t in T for c in t];(a,l)=G[0];tot=sum(x[1] for x in G)
-    k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in A],ST] if cr or A else [])+([[list(x) for x in G],ho] if ho or len(G)>1 else []);new[n]=k
+    A=[c for t in T for c in t];(a,l)=G[0];tot=sum(x[1] for x in G)-(2*E*z if so else 0)
+    k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in A],ST] if cr or A else [])+([[list(x) for x in G],ho] if ho or len(G)>1 else [])+(['soft'] if so else []);new[n]=k
     if old.get(n)==k and os.path.isfile(o+'.mp4') and os.path.isfile(o+'.jpg'):return f'clip {n}: unchanged'
     # every piece is made on its own and only then joined: joining inside one filter keeps whole pieces unpacked in memory
     parts=[];ff=['ffmpeg','-v','error','-y','-filter_threads','2'];enc=['-an','-c:v','libx264','-threads','2','-pix_fmt','yuv420p','-video_track_timescale','15360']
@@ -64,7 +65,11 @@ def cut(j):
         g.append(f'[s{len(t)}]'+(f'crop={W:.0f}:{H:.0f}:{X:.0f}:{Y:.0f}' if cr else 'null')+',setsar=1[z]');f=f'{o}.part{m}.mp4';parts.append(f)
         S.check_call([*ff,*I,'-filter_complex',';'.join(g),'-map','[z]','-t',str(l),*enc,'-crf','13','-preset','veryfast',f])
     lst=o+'.parts.txt';open(lst,'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in parts));J=o+'.joined.mp4'
-    S.check_call(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-c','copy',J])
+    if so:
+        g=[];t=0
+        for i in range(1,len(parts)):t+=G[i-1][1]-2*E;g.append(f"[{'0:v' if i==1 else f'x{i-1}'}][{i}:v]xfade=transition=fade:duration={2*E}:offset={t:.3f}[x{i}]")
+        S.check_call([*ff,*sum((['-i',f] for f in parts),[]),'-filter_complex',';'.join(g),'-map',f'[x{z}]',*enc,'-crf','13','-preset','veryfast',J])
+    else:S.check_call(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-c','copy',J])
     if ho:
         w,h=map(int,S.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',J],text=True).strip().split(',')[:2])
         S.check_call([*ff,'-i',J,'-i',border(w,h,(ho.split(':')+['#fff8ea'])[1]),'-filter_complex',f'[0:v]tpad=stop_mode=clone:stop_duration={hs}[k];[1:v]format=rgba,loop=loop=-1:size=1:start=0,setpts=N/30/TB,fade=t=in:st={tot}:d=0.2:alpha=1[f];[k][f]overlay=0:0[z]','-map','[z]','-t',str(tot+hs),*enc,'-crf','13','-preset','veryfast',o+'.mp4']);os.remove(J)

@@ -8,7 +8,10 @@
 - A failed check: write `{"step": "<you>", "ok": false, "reason": "..."}` into `RUN/agents.json` (append to its `log` list) and stop.
   The orchestrator decides to retry or send it back, at most 2 times per step.
 - Pictures: only owned or openly licensed (CC0, CC BY, CC BY-SA, public domain, official press kits marked for press use).
-  Full credits go in the description; on screen only the small place and maker label the theme draws. Never move or rename files the owner put in `images/`.
+  Full credits go in the description only. On screen: no maker or photo credits at all, only a small place name.
+- On-screen words, titles, captions and thumbnails are in English, always, even when the voice is Hinglish. Times and amounts as numbers (5:30 AM, 102 crore).
+- One dark calm background and one glow colour. Few changes, each one slow and smooth; nothing re-enters when two lines share a clip.
+- Never move or rename files the owner put in `images/`.
 - Privacy: never put the owner's name, email or repo URL into searches, User-Agents or forms.
 - Never upload, post or publish anything yourself (only the owner runs `video-maker publish`, after approving the run). Never clone a real person's voice.
 - Browsing goes through BrowserOS neo (MCP server `browseros-neo`). If it is not reachable, say so in your output and

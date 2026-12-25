@@ -70,6 +70,10 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 - **The crowd is heard.** `clip_sound: 0.12` keeps the clip's own sound quiet under a voice; every main clip also gets 4-8 s with no voice at all, at full level.
 - **Whole, relatable sentences.** "Let me show you what they did", "You will be surprised, but fans fired crackers like it was a festival". Not fragments such as
   "Boards up, everybody" or "Mind the sparks": a viewer must know at once where to look.
+- **On screen:** English only (also with a Hinglish voice), times and amounts as numbers, no photo or maker credits (they go in the description), one calm
+  dark background with one glow colour, few and slow changes. Joined passages get `soft` in `passages.txt`, so shots melt instead of jump.
+- **A script for the owner to record:** long connected sentences, one paragraph per person or point, under 2,000 characters for the long and both Shorts.
+  The Shorts reuse takes of the long and add only their own opening and a spoken "full video" ending.
 - **The owner's own recording** instead of the engine's voice: cut it into one wav per line, list them in a `takes.json` (words with times), and set
   `own_voice: /path/takes.json`. The words in `script.md` must be the recorded ones. Pauses come from `[pause N]` (up to 26 s).
 - Read all lines of all films aloud in one go before the voice is made: nothing said twice, no question asked and then asked again.
