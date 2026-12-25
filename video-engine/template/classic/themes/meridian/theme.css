@@ -1,0 +1,24 @@
+/* Meridian: midnight blue-black, warm white, one champagne gold. Young Serif is everything read, Outfit the small labels, Departure Mono gives the pixel letters (all OFL). */
+:root { --bg: #070a14; --ink: #f7f1e3; --hook-bg: #070a14; --hi: #f0c674; }
+html, body, #stage { background: #070a14; }
+body { color: var(--ink); }
+.md-v, .md-v #stage { width: 1080px; height: 1920px; }
+.md-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.md-txt { position: absolute; inset: 0; z-index: 10; }
+.cw { display: inline-block; background: none; }
+.md-cap { position: absolute; font: 400 78px/1.16 YoungSerif; letter-spacing: -1px; text-wrap: balance; }
+.md-v .md-cap { font-size: 82px; line-height: 1.12; }
+.md-mid { position: absolute; left: 0; right: 0; margin: 0 auto; width: 1480px; text-align: center; font: 400 104px/1.14 YoungSerif; letter-spacing: -1.6px; text-wrap: balance; }
+.md-v .md-mid { width: 920px; }
+.md-at { position: absolute; font: 600 34px/1 Outfit; letter-spacing: .4px; color: #f0c674; white-space: nowrap; }
+.md-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.md-id { position: absolute; left: 0; width: 232px; top: 1030px; text-align: center; font: 600 25px/1 Outfit; color: #cdbf9f; white-space: nowrap; }
+.md-v .md-id { left: 188px; width: auto; top: 1190px; text-align: left; font-size: 38px; }
+.md-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #f3dfb4 80%) !important; box-shadow: 0 0 54px rgba(240, 198, 116, .32) !important; }
+.md-host .m-ring { border-color: #f0c674; }
+.md-host .m-emote { background: #fff6e2 !important; }
+.md-full { position: absolute; left: 60px; top: 1330px; width: 900px; height: 226px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 32px; padding: 0 40px 0 34px; border-radius: 113px; background: #f0c674; color: #14100a; box-shadow: 0 0 90px rgba(240, 198, 116, .35); }
+.md-full i { flex: none; width: 156px; height: 156px; border-radius: 50%; background: #14100a; color: #f8dfa4; display: grid; place-items: center; } .md-full svg { width: 92px; height: 92px; margin-left: 10px; }
+.md-full b { display: block; font: 800 70px/1.04 Outfit; letter-spacing: -1px; }
+.md-full em { display: block; margin-top: 8px; font: 600 38px/1.1 Outfit; font-style: normal; }
+.md-face { font: 400 10px Departure; } .md-face.b { font: 600 10px Outfit; } .md-face.c { font: 400 10px YoungSerif; }
