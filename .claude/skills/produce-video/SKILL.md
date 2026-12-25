@@ -55,8 +55,9 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 - `pages/cover.txt`: a tag over a user name on a borrowed reel (seconds and pixels of the source). Look at a sheet of every clip afterwards: names jump about.
 - **Let people look.** One picture at a time, never two or three side by side. A clip stays 5-8 s, never under 4 (`gate` check `calm`), and a passage
   itself has a new shot at most every 1.6 s (`shots`). The owner: "2 sec video clip, i tried to focus on it and again it got replaced".
-  Skip a stray flash between two shots with `then=start:length`; a good shot that is too short ends as a photograph with `hold=3` (shutter click, thin border,
-  the crowd's sound runs on). Stop it on a sharp frame, not in the blur before the next cut.
+  Skip a stray flash between two shots with `then=start:length`; a good shot that is too short is joined to
+  another shot of the same place, or becomes a real framed picture (`images/N.jpg`). **Never `hold=`, never a frozen clip**: the owner took it for a stuck
+  video ("feels if it is just image for 3-4 secs"). Run freezedetect on every cut clip and on the finished film.
 - **Few words that push, then quiet.** One line of 3-9 words per clip ("Now get ready for a blast in Ahmedabad"), then `[pause N]` until the clip ends. Don't
   describe what everybody can see. N = clip length minus the line's time from `studio times`; check with `studio sync` and preview again.
 - **Who is speaking?** Another person's words: "One fan in Kolkata said …", in double quotes only if the exact wording is confirmed. No line that could be the star's or Pip's.
@@ -64,7 +65,13 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 - Two Shorts for one film: `studio short2 RUN` makes `RUN-s2` with its own `script.md`; the two share no clip.
 - Clip lengths: a line needs its spoken time + about 1 s; the LAST line of a chapter about + 2.5 s, of hook, workspace and prep about + 3.5 s. Put the longest clip last.
 - Always write `# WORKSPACE`, `# PREP` and `# BOARD`: the engine fills missing ones with stock lines.
-- `ending: open` lets a Short end on a question without a subscribe line.
+- **Every Short ends with "watch the full video"**, spoken, and as a button for at least 2.5 s: `short_full: Watch the full video | on our channel` in the
+  front matter (gate check `full`). The owner's newest rule; only the Christmas and New Year films are excepted (`ending: open`).
+- **The crowd is heard.** `clip_sound: 0.12` keeps the clip's own sound quiet under a voice; every main clip also gets 4-8 s with no voice at all, at full level.
+- **Whole, relatable sentences.** "Let me show you what they did", "You will be surprised, but fans fired crackers like it was a festival". Not fragments such as
+  "Boards up, everybody" or "Mind the sparks": a viewer must know at once where to look.
+- **The owner's own recording** instead of the engine's voice: cut it into one wav per line, list them in a `takes.json` (words with times), and set
+  `own_voice: /path/takes.json`. The words in `script.md` must be the recorded ones. Pauses come from `[pause N]` (up to 26 s).
 - Read all lines of all films aloud in one go before the voice is made: nothing said twice, no question asked and then asked again.
 
 ## Sharing the work

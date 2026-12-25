@@ -56,19 +56,20 @@ def cut(j):
     A=[c for t in T for c in t];(a,l)=G[0];tot=sum(x[1] for x in G)
     k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in A],ST] if cr or A else [])+([[list(x) for x in G],ho] if ho or len(G)>1 else []);new[n]=k
     if old.get(n)==k and os.path.isfile(o+'.mp4') and os.path.isfile(o+'.jpg'):return f'clip {n}: unchanged'
-    I=[];g=[];q=0
+    # every piece is made on its own and only then joined: joining inside one filter keeps whole pieces unpacked in memory
+    parts=[];ff=['ffmpeg','-v','error','-y','-filter_threads','2'];enc=['-an','-c:v','libx264','-threads','2','-pix_fmt','yuv420p','-video_track_timescale','15360']
     for m,((a,l),t) in enumerate(zip(G,T)):
-        I+=['-ss',str(a),'-t',str(l),'-i',s];v=q;q+=1;g.append(f'[{v}:v]fps=30[s{m}_0]')
-        for i,c in enumerate(t):I+=['-i',tag(c[5],c[6],c[7])];g.append(f"[s{m}_{i}][{q}:v]overlay={c[3]:.0f}:{c[4]:.0f}:enable='between(t,{c[1]-a:.3f},{c[2]-a:.3f})'[s{m}_{i+1}]");q+=1
-        g.append(f'[s{m}_{len(t)}]'+(f'crop={W:.0f}:{H:.0f}:{X:.0f}:{Y:.0f}' if cr else 'null')+f',setsar=1[p{m}]')
-    g.append(''.join(f'[p{m}]' for m in range(len(G)))+(f'concat=n={len(G)}:v=1:a=0[j]' if len(G)>1 else 'null[j]'))
+        I=['-ss',str(a),'-t',str(l),'-i',s];g=['[0:v]fps=30[s0]']
+        for i,c in enumerate(t):I+=['-i',tag(c[5],c[6],c[7])];g.append(f"[s{i}][{i+1}:v]overlay={c[3]:.0f}:{c[4]:.0f}:enable='between(t,{c[1]-a:.3f},{c[2]-a:.3f})'[s{i+1}]")
+        g.append(f'[s{len(t)}]'+(f'crop={W:.0f}:{H:.0f}:{X:.0f}:{Y:.0f}' if cr else 'null')+',setsar=1[z]');f=f'{o}.part{m}.mp4';parts.append(f)
+        S.check_call([*ff,*I,'-filter_complex',';'.join(g),'-map','[z]','-t',str(l),*enc,'-crf','13','-preset','veryfast',f])
+    lst=o+'.parts.txt';open(lst,'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in parts));J=o+'.joined.mp4'
+    S.check_call(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-c','copy',J])
     if ho:
-        if cr:w,h=int(W),int(H)
-        else:w,h=map(int,S.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',s],text=True).strip().split(',')[:2])
-        I+=['-i',border(w,h,(ho.split(':')+['#fff8ea'])[1])]
-        g+=[f'[j]tpad=stop_mode=clone:stop_duration={hs}[k]',f'[{q}:v]format=rgba,loop=loop=-1:size=1:start=0,setpts=N/30/TB,fade=t=in:st={tot}:d=0.2:alpha=1[f]','[k][f]overlay=0:0[z]']
-    else:g.append('[j]null[z]')
-    S.check_call(['ffmpeg','-v','error','-y',*I,'-an','-filter_complex',';'.join(g),'-map','[z]','-t',str(tot+hs),'-c:v','libx264','-crf','13','-preset','veryfast','-threads','2','-pix_fmt','yuv420p',o+'.mp4'])
+        w,h=map(int,S.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',J],text=True).strip().split(',')[:2])
+        S.check_call([*ff,'-i',J,'-i',border(w,h,(ho.split(':')+['#fff8ea'])[1]),'-filter_complex',f'[0:v]tpad=stop_mode=clone:stop_duration={hs}[k];[1:v]format=rgba,loop=loop=-1:size=1:start=0,setpts=N/30/TB,fade=t=in:st={tot}:d=0.2:alpha=1[f];[k][f]overlay=0:0[z]','-map','[z]','-t',str(tot+hs),*enc,'-crf','13','-preset','veryfast',o+'.mp4']);os.remove(J)
+    else:os.replace(J,o+'.mp4')
+    for f in parts+[lst]:os.remove(f)
     S.check_call(['ffmpeg','-v','error','-y','-ss',str(min(.4,tot/3)),'-i',o+'.mp4','-frames:v','1','-q:v','2',o+'.jpg'])
     d=float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o+'.mp4']));return f'clip {n}: {d:.2f} s'+('' if d>tot+hs-.15 else f'  SOURCE ENDS EARLY, wanted {tot+hs}')
 def snd(j):

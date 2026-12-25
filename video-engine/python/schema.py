@@ -89,6 +89,7 @@ class Brief(BaseModel):
     format: Literal["long", "short", "reel"] = "long"
     length: Optional[int] = Field(default=None, ge=15, le=90)
     ending: Optional[Literal["open"]] = None  # a Short that ends on an open question, no subscribe line
+    full: Optional[str] = None  # a Short's last button, "line one | line two": watch the full video
     intro: List[Line]
     workspace: List[Line]
     prep: List[Line]
@@ -145,7 +146,7 @@ class Brief(BaseModel):
         dup = {i for i in ids if ids.count(i) > 1}
         if dup:
             raise ValueError(f"duplicate line ids: {sorted(dup)}")
-        if self.ending == "open" and self.format == "short":
+        if (self.ending == "open" or self.full) and self.format == "short":
             return self
         if not any("subscri" in l.text.lower() or "सब्सक्राइब" in l.text for l in self.outro):
             raise ValueError("the last outro line must mention subscribing (the button is clicked on that word)")

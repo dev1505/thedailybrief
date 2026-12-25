@@ -86,6 +86,8 @@ export interface Brief {
   scripted?: boolean;
   /** "open": a Short that ends on a question, with no like/subscribe buttons (script.md: short_ending: open) */
   ending?: "open";
+  /** the button a Short ends on, "big words | small words" (script.md: short_full: Watch full video | on our channel) */
+  full?: string;
   /** engagement: the comment question, the "why it matters to you" line and the twist, reused by Shorts */
   engage?: { question: string; impact: string; twist: string };
   titleVariants?: string[]; // A/B test titles (first = default)

@@ -34,6 +34,13 @@ const FONTS: Array<[string, string, string]> = [
   ["Rozha", "rozha.woff2", "400"],
   // the bannerlane theme: Shrikhand, after hand-painted Gujarati shop signs (OFL)
   ["Shrikhand", "shrikhand.woff2", "400"],
+  // bannerlane's sound lettering and station boards in the scripts of each city (Ek Type, OFL, template/fonts/OFL-modak-baloo.txt)
+  ["ModakDev", "modakdev.woff2", "400"],
+  ["BalooDev", "baloodev.woff2", "800"],
+  ["BalooBen", "balooben.woff2", "800"],
+  ["BalooGuj", "balooguj.woff2", "800"],
+  ["BalooKan", "balookan.woff2", "800"],
+  ["BalooTam", "balootam.woff2", "800"],
   ["Anek", "aneklatin.woff2", "100 800"],
   // the lifeline theme (OFL)
   ["Unbounded", "unbounded.woff2", "200 900"],

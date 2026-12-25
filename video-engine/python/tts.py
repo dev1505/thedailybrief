@@ -488,7 +488,29 @@ def perform(pcm, per, lines, mood, table=None):
     per = [[{**w, "start": remap(w["start"]), "end": remap(w["end"])} for w in ws] for ws in per]
     return out, per
 
-PROVIDERS = {"edge": edge_group, "veena": veena_group, "pocket": local_group, "kokoro": local_group}
+
+_takes = {}
+
+
+async def own_group(group, cfg, tmp_path):
+    """The owner's own recording (script.md own_voice): each line is looked up in takes.json by its words, never spoken by a machine."""
+    src = cfg["voice"].rsplit("@", 1)[0]
+    if src not in _takes:
+        _takes[src] = {norm(t["text"]): t for t in json.load(open(src))}
+    pcm_all, per, t = b"", [], 0.0
+    gap = int(SR * 0.08)  # the real pauses come from perform()
+    for l in group["lines"]:
+        k = _takes[src].get(norm(l["text"].replace("*", "")))
+        if not k:
+            raise RuntimeError(f"no recording for the line: {l['text']}")
+        pcm = fade(decode_pcm(os.path.join(os.path.dirname(src), k["file"])), 6)
+        per.append([{"text": w["text"], "start": round(t + w["start"], 3), "end": round(t + w["end"], 3)} for w in k["words"]])
+        pcm_all += pcm + b"\x00\x00" * gap
+        t += len(pcm) / 2 / SR + gap / SR
+    return pcm_all, per
+
+
+PROVIDERS = {"own": own_group, "edge": edge_group, "veena": veena_group, "pocket": local_group, "kokoro": local_group}
 
 
 def split(pcm, per, max_pause):
@@ -542,6 +564,8 @@ async def run_group(group, cfg, sem):
                     res.update(await run_group(sub, cfg, asyncio.Semaphore(1)))
                 return res
             except Exception as e:  # network hiccups / rate limiting: back off and retry
+                if cfg.get("provider") == "own":  # trying again won't record it
+                    raise
                 last_err = e
         await asyncio.sleep(1.5 * (attempt + 1) + random.random())
     else:

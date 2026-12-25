@@ -1,0 +1,3 @@
+Modak (modakdev.woff2) and Baloo 2, Baloo Da 2, Baloo Bhai 2, Baloo Tamma 2, Baloo Thambi 2 (baloodev, balooben, balooguj, balookan, balootam .woff2, ExtraBold)
+Copyright Ek Type (https://github.com/EkType). Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+Files: the Devanagari, Bengali, Gujarati, Kannada and Tamil subsets as served by Fontsource, unchanged.

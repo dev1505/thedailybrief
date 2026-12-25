@@ -7,7 +7,7 @@ import * as path from "path";
 import { research, Research } from "./research.js";
 import { Brief, writeBrief, allLines, TEMPLATES } from "./brief.js";
 import { toHindi } from "./translate.js";
-import { checkVoice, synthesize, voiceCredit } from "./voice.js";
+import { checkVoice, ownVoice, synthesize, voiceCredit } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline, Timeline } from "./schedule.js";
 import { themeFiles, writeProject, classicTemplate, classicThemeJs } from "./project.js";
@@ -375,7 +375,8 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     st.stage(`voice:${ed}`, "running");
     const voice = o.voices[lang];
     const lines = allLines(brief);
-    log("VOICE", `[${ed}] ${lines.length} lines with ${voice}`);
+    const own = ownVoice(root);
+    log("VOICE", `[${ed}] ${lines.length} lines with ${own ? `the owner's recording ${own}` : voice}`);
     // kids channel: its own slower, warmer preset (director.ts "<lang>-kids")
     const prof = (brief.kids && VOICE_PROFILES[`${lang}-kids`]) || VOICE_PROFILES[lang] || VOICE_PROFILES.en;
     const pct = (n: number) => `${n >= 0 ? "+" : ""}${n}%`;
@@ -390,7 +391,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
       voiceDir: path.join(dir, "voice"),
       edition: ed,
       lang,
-      synth: (gapFix) => synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause, gapFix }),
+      synth: (gapFix) => synthesize(brief, lines, path.join(dir, "voice"), { voice, rate: base, lang, maxPause: prof.maxPause, gapFix, own }),
       build: (cl) => {
         let t = buildTimeline(brief, cl, o.fps);
         if (vertical && !brief.scripted) while (t.duration > limit && trimShort(brief)) t = buildTimeline(brief, cl, o.fps);
@@ -399,7 +400,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     });
     const clips = placed.clips;
     // listen back: every line transcribed and compared with the script (report only)
-    const heard = checkVoice(lines, clips, path.join(dir, "voice"));
+    const heard = own ? null : checkVoice(lines, clips, path.join(dir, "voice"));
     if (heard) {
       if (heard.ok) log("VOICE", `[${ed}] check: every line heard as written, ${heard.wpm} words/min`);
       else for (const f of heard.flagged) log("WARN", `[${ed}] voice check: ${f.id} ${Math.round(f.wer * 100)}% off${f.missing.length ? `, not heard: "${f.missing.join(" ")}"` : ""}${f.repeated.length ? `, said twice: "${f.repeated.join(" ")}"` : ""} (see ${ed}/voice/report.json; delete that line's entry in voice/cache.json to re-voice it)`);

@@ -146,6 +146,7 @@ export interface VoiceOpts {
   provider?: string; // "pocket" | "kokoro" | "edge" | "veena"; see python/tts.py PROVIDERS
   maxPause?: number;
   pauseScale?: number; // no longer used: the pause lengths come from config/design-gates.json gaps (same for Shorts)
+  own?: string; // takes.json of the owner's own recording (script.md "own_voice:"): no voice engine speaks at all
   gapFix?: Record<string, Record<string, number>>; // line id → {"s<k>": ms added to sentence end k's built pause}
 }
 
@@ -223,13 +224,23 @@ function providerFor(lang: string): string {
 
 const ENGINE_VERSION = 8; // 8: pauses built to the config lengths with room tone (gap gate); bump when synthesis changes so cached clips are redone (3: phrase-by-phrase + breaths, 4: tighter trims, 5: dead air over a pause's target taken out, 6: pauses measured from the real silence, 7: "No." ends a sentence, pause = longest silence near the gap)
 
+/** script.md "own_voice: path/to/takes.json" (from the run folder): the owner recorded the lines. takes.json is a list of
+ *  { text, file, words: [{ text, start, end }] }, one per line of the script, texts equal but for punctuation and marks. */
+export function ownVoice(root: string): string | undefined {
+  const md = path.join(root, "script.md"), m = fs.existsSync(md) ? /^own_voice:\s*(\S+)/m.exec(fs.readFileSync(md, "utf-8")) : null;
+  if (!m) return undefined;
+  const f = path.resolve(root, m[1]);
+  if (!fs.existsSync(f)) throw new Error(`own_voice: no file ${f}`);
+  return f;
+}
+
 /**
  * Speak the edition. Lines are grouped and prosody-directed by director.ts, spoken per group, and cut back into
  * one clip per line. Unchanged groups are reused from voice/cache.json.
  */
 export function synthesize(brief: Brief, lines: Line[], outDir: string, o: VoiceOpts): Map<string, Clip> {
   fs.mkdirSync(outDir, { recursive: true });
-  const picked = o.provider ? { provider: o.provider, voice: o.voice } : resolveVoice(o.lang, o.voice);
+  const picked = o.own ? { provider: "own", voice: `${o.own}@${fs.statSync(o.own).mtimeMs}` } : o.provider ? { provider: o.provider, voice: o.voice } : resolveVoice(o.lang, o.voice);
   const provider = picked.provider;
   o = { ...o, voice: picked.voice };
   const toks = new Map(lines.map((l) => [l.id, tokenize(l.text)]));
@@ -240,6 +251,7 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
   // what the pause builder (tts.py perform) needs per line: [pause N], `~` pickups, and a redo's corrections
   const groups = directVoice(brief, lines, o.lang, local ? process.env.BRIEF_TTS_RATE || "-3%" : o.rate).map((g) => ({
     ...g,
+    ...(o.own ? { mood: "body" as typeof g.mood, rate: "+0%" } : {}), // a real recording is never sped up
     lines: g.lines.map((gl) => {
       const l = byId.get(gl.id) || {};
       const fx = Object.fromEntries(Object.entries(o.gapFix?.[gl.id] || {}).filter(([k, v]) => /^s\d+$/.test(k) && v).map(([k, v]) => [k.slice(1), Math.round(v)]));
@@ -271,7 +283,7 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
         log("WARN", `edge voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with local jean instead`);
         return synthesize(brief, lines, outDir, { ...o, provider: "pocket", voice: "jean" });
       }
-      if (provider !== "pocket" && provider !== "kokoro") throw e;
+      if (provider !== "pocket" && provider !== "kokoro") throw e; // "own" too: never another voice instead of the owner's
       log("WARN", `${provider} voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with edge Andrew instead`);
       return synthesize(brief, lines, outDir, { ...o, provider: "edge", voice: EN_VOICES.andrew.voice });
     }
