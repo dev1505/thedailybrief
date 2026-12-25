@@ -5,7 +5,7 @@
 #   short2 RUN                        RUN-s2, a folder for one more Short of the same video: own script.md and pages/, the rest is shared
 #   status RUN                        which layers are done, what is missing
 #   shots FILE [OUT.jpg]              every shot of a video with its time and length, to choose passages from
-#   cut RUN                           pages/passages.txt ("slot source start length [crowd|raw]") → images/N.mp4 at natural speed
+#   cut RUN                           pages/passages.txt ("slot source start length [crowd|raw|mute]") → images/N.mp4 at natural speed
 #   preview RUN long|short            voice, timing and page, no frames
 #   times RUN long|short              when each line is spoken
 #   stills RUN long|short COLSxROWS t…  pictures of the page at those seconds → one sheet to look at

@@ -1,5 +1,5 @@
 # cut.py RUN : pages/passages.txt → images/N.mp4 + poster. Natural speed, forward, own size: nothing slowed, reversed, sharpened or enlarged. Only passages that changed are cut again
-# passages.txt: slot source start length [crowd|raw] [crop=x:y:w:h] [then=start:length]… [hold=seconds[:#colour]]
+# passages.txt: slot source start length [crowd|raw|mute] [crop=x:y:w:h] [then=start:length]… [hold=seconds[:#colour]]
 #   crop: in the source's own pixels, leaves out words written on a reel.  then: joins a second passage of the same source, to skip a stray flash of another shot
 #   soft: the joined passages melt into each other (0.3 s) instead of jumping. Leave 0.15 s of the same shot free on both sides of every join; the length stays the sum written here
 #   hold: when the passage ends, its last picture stays as a photograph with a thin border and a shutter click, its own sound runs on. For shots too short to look at
@@ -85,8 +85,11 @@ def cut(j):
     d=float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o+'.mp4']));gr=grey(o+'.mp4');return f'clip {n}: {d:.2f} s'+(f'  DAMAGED PICTURE (grey haze) at {gr[0]:.1f}-{gr[-1]:.1f} s: choose another passage' if gr else '')+('' if d>tot+hs-.15 else f'  SOURCE ENDS EARLY, wanted {tot+hs}')
 def snd(j):
     n,s,G,_,ho=j;o=f'{R}/sounds/u{n}.wav';t=MODE[n];hs=float(ho.split(':')[0]) if ho else 0;tot=sum(x[1] for x in G);G=G[:-1]+[(G[-1][0],G[-1][1]+hs)]
+    if t=='mute':
+        if os.path.isfile(o):os.remove(o)
+        return ''
     if not PY or f'clip {n}: unchanged' in done and os.path.isfile(o):return ''
     r=S.run([PY,HERE+'/sound.py',R,n,s,','.join(f'{a}:{l}' for a,l in G),str(tot+hs),t,'u',str(tot if ho else 0)],capture_output=True,text=True);return '' if r.returncode==0 else f'clip {n}: no sound of its own ({(r.stderr or r.stdout).strip()[-90:]})'
-MODE={l.split()[0]:next((x for x in l.split()[4:] if x in('crowd','raw')),'raw') for l in open(R+'/pages/passages.txt') if l.strip() and l[0]!='#'}
+MODE={l.split()[0]:next((x for x in l.split()[4:] if x in('crowd','raw','mute')),'raw') for l in open(R+'/pages/passages.txt') if l.strip() and l[0]!='#'}
 PY=next((p for p in(os.path.expanduser('~/.local/share/daily-brief/voice-lab/venv/bin/python'),os.path.expanduser('~/.cache/tts-eval/venv/bin/python')) if os.path.isfile(p)),None)
 out=list(P(3).map(cut,J));json.dump(new,open(M,'w'));done=set(out);os.makedirs(R+'/sounds',exist_ok=True);print('\n'.join(out+[x for x in P(3).map(snd,J) if x]))

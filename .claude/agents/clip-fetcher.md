@@ -13,7 +13,7 @@ Output: `RUN/media/<source files>`, `RUN/pages/passages.txt`, `RUN/images/N.mp4`
 2. **Look before choosing:** `bin/studio shots FILE OUT.jpg` shows every shot with its start and length. Open the sheet. Read the title of
    the clip's page. Look at hands (rude signs), number plates, brands, burnt-in text. Prefer long steady shots with one clear subject.
 3. **Passages:** one line per clip in `pages/passages.txt`: `N source start length crowd|raw` (`crowd` = there is music under the real
-   sound, `raw` = clean sound). Length = its time on screen + 1 s, normally 5-10 s. Different parts for different numbers; no second of
+   sound, `raw` = clean sound, `mute` = the source has music or a voice we may not or do not want to use: the clip stays silent). Length = its time on screen + 1 s, normally 5-10 s. Different parts for different numbers; no second of
    footage used twice. The clip must show what the line says; a stand-in gets `(note: For reference)` in `# IMAGES`.
 4. `bin/studio cut RUN`. Never slow down, reverse, sharpen or enlarge. Upright footage stays upright. At least 1080 px on the short side
    where it exists; say so when it does not.
