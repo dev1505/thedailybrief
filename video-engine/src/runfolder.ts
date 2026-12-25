@@ -73,6 +73,8 @@ function copyFile(src: string, dst: string) {
   fs.renameSync(tmp, dst);
 }
 
+const LINKED = new Set(["images", "sounds"]);
+
 /** copy src → dst where dst is missing or more than 1 s older; returns the files copied */
 function syncTree(src: string, dst: string, skipTop: (name: string) => boolean = () => false): number {
   let n = 0;
@@ -82,8 +84,10 @@ function syncTree(src: string, dst: string, skipTop: (name: string) => boolean =
       if (!rel && skipTop(e.name)) continue;
       if (e.name.includes(".tmp-")) continue;
       const r = path.join(rel, e.name);
-      if (e.isDirectory()) walk(r);
-      else if (e.isFile()) {
+      // a second Short's folder links to its film's pictures, sounds and notes; big footage folders behind a link stay where they are
+      const k = e.isSymbolicLink() ? fs.statSync(path.join(src, r), { throwIfNoEntry: false }) : e;
+      if (k?.isDirectory() && (k === e || LINKED.has(r))) walk(r);
+      else if (k?.isFile()) {
         const d = path.join(dst, r);
         const ss = fs.statSync(path.join(src, r));
         const ds = fs.existsSync(d) ? fs.statSync(d) : null;

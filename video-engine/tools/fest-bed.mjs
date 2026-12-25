@@ -3,9 +3,10 @@
  * A festive street score for celebration stories: a dhol-style beat (low "dha", high "tin"), claps, a plucked one-string tune and
  * a warm drone. How busy it is follows the chapters. Synthesised here, so there is no licence to clear.
  *
- *   node tools/fest-bed.mjs TIMELINE.json OUT.wav [--levels 0.5,0.7,0.8,…] [--rest LINE_ID,LINE_ID]
+ *   node tools/fest-bed.mjs TIMELINE.json OUT.wav [--levels 0.5,0.7,0.8,…] [--rest LINE_ID,LINE_ID] [--open 12.0-15.5,…]
  *
- * --levels: one number (0 drone only … 1 full street) per chapter; --rest: the drums stop while these lines are spoken.
+ * --levels: one number (0 drone only … 1 full street) per chapter; --rest: the drums stop while these lines are spoken;
+ * --open: stretches (seconds) where the whole score steps back so a clip's own sound is heard.
  */
 import fs from "node:fs";
 const [tlFile, out, ...rest] = process.argv.slice(2), opt = (k, d) => { const i = rest.indexOf("--" + k); return i >= 0 ? rest[i + 1] : d; };
@@ -32,6 +33,8 @@ for (let k = 0; k <= last; k++) for (let j = 0; j < 8; j++) {
 }
 { const t = 0.05 + (last + 1) * BAR; if (t < dur - 0.6) { dha(t, 0.45); clap(t, 0.2); pluck(t, 74, 0.12); pluck(t, 62, 0.1); } }
 for (const [X, d] of [[L, 0.071], [R, 0.089]]) { const a = Math.floor(d * SR); let lp = 0; for (let i = a; i < N; i++) { lp += 0.3 * (0.16 * X[i - a] - lp); X[i] += lp; } }
+for (const [a, b] of opt("open", "").split(",").filter(Boolean).map((x) => x.split("-").map(Number))) for (let i = Math.max(0, Math.floor((a - 0.2) * SR)); i < Math.min(N, (b + 0.3) * SR); i++) {
+  const t = i / SR, g = 1 - 0.7 * Math.min(1, Math.max(0, (t - a + 0.2) / 0.35)) * Math.min(1, Math.max(0, (b + 0.3 - t) / 0.45)); L[i] *= g; R[i] *= g; }
 let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
 const o = Buffer.alloc(44 + N * 4); o.write("RIFF", 0); o.writeUInt32LE(36 + N * 4, 4); o.write("WAVEfmt ", 8); o.writeUInt32LE(16, 16); o.writeUInt16LE(1, 20); o.writeUInt16LE(2, 22); o.writeUInt32LE(SR, 24); o.writeUInt32LE(SR * 4, 28); o.writeUInt16LE(4, 32); o.writeUInt16LE(16, 34); o.write("data", 36); o.writeUInt32LE(N * 4, 40);
 for (let i = 0; i < N; i++) { const t = i / SR, f = Math.min(1, t / 0.3) * Math.min(1, Math.max(0, (dur - t) / 1.6)), c = (x) => Math.max(-32767, Math.min(32767, Math.round((x / pk) * 0.8 * f * 32767))); o.writeInt16LE(c(L[i]), 44 + i * 4); o.writeInt16LE(c(R[i]), 46 + i * 4); }
