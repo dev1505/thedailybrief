@@ -47,6 +47,18 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 5. `studio score RUN long BED levels` / `short`: music that steps back while the clip is heard. Last, because it follows the timing.
 6. `studio gate RUN long` / `short`. A changed script means: preview, sync, stills and score again.
 
+## Clip films (fan reactions, crowds, events)
+
+- `clip_sound: 0.5` in the front matter: every clip is heard with its own sound for as long as it is on screen, low under Pip, full when Pip is silent.
+  `[sound b7 1.1 @word +0.4 ~3]` with `[pause 3]` then only marks the big moments.
+- `pages/passages.txt`: `slot source start length crowd crop=x:y:w:h` leaves out words written on a reel; the Short's 100+N slots may have a taller crop.
+- `pages/cover.txt`: a tag over a user name on a borrowed reel (seconds and pixels of the source). Look at a sheet of every clip afterwards: names jump about.
+- Two Shorts for one film: `studio short2 RUN` makes `RUN-s2` with its own `script.md`; the two share no clip.
+- Clip lengths: a line needs its spoken time + about 1 s; the LAST line of a chapter about + 2.5 s, of hook, workspace and prep about + 3.5 s. Put the longest clip last.
+- Always write `# WORKSPACE`, `# PREP` and `# BOARD`: the engine fills missing ones with stock lines.
+- `ending: open` lets a Short end on a question without a subscribe line.
+- Read all lines of all films aloud in one go before the voice is made: nothing said twice, no question asked and then asked again.
+
 ## Sharing the work
 
 - **Models.** Each agent file names its model; keep it. haiku: clear, repeatable jobs (running, watching, collecting sounds). sonnet: web research,
