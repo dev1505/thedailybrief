@@ -51,6 +51,12 @@ def border(w,h,c):
     o=f'{R}/pages/tags/border-{w}x{h}-{c[1:]}.png';os.makedirs(os.path.dirname(o),exist_ok=True)
     if not os.path.isfile(o):m=Image.new('RGBA',(w,h),(0,0,0,0));ImageDraw.Draw(m).rectangle((0,0,w-1,h-1),outline=c,width=26);t=f'{o}.{threading.get_ident()}.png';m.save(t);os.replace(t,o)
     return o
+def grey(f):   # a broken stretch of a downloaded reel decodes to a grey haze: even the darkest part of the picture is mid grey
+    r=S.run(['ffmpeg','-v','error','-i',f,'-vf','fps=6,scale=36:64,format=gray','-f','rawvideo','-'],capture_output=True).stdout;o=[]
+    for i in range(len(r)//2304):
+        q=sorted(r[i*2304:(i+1)*2304])
+        if q[184]>70 and q[921]-q[184]<25:o.append(i/6)
+    return o
 def cut(j):
     n,s,G,cr,ho=j;so=n in SOFT;z=len(G)-1;G=[(a-(E if so and i else 0),l+(E if so and i else 0)+(E if so and i<z else 0)) for i,(a,l) in enumerate(G)];b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];hs=float(ho.split(':')[0]) if ho else 0;T=[[c for c in mine if c[1]<a+l and c[2]>a] for a,l in G]
     if cr:X,Y,W,H=map(float,cr.split(':'));T=[[c for c in t if c[3]<X+W and c[3]+c[5]>X and c[4]<Y+H and c[4]+c[6]>Y] for t in T]
@@ -76,7 +82,7 @@ def cut(j):
     else:os.replace(J,o+'.mp4')
     for f in parts+[lst]:os.remove(f)
     S.check_call(['ffmpeg','-v','error','-y','-ss',str(min(.4,tot/3)),'-i',o+'.mp4','-frames:v','1','-q:v','2',o+'.jpg'])
-    d=float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o+'.mp4']));return f'clip {n}: {d:.2f} s'+('' if d>tot+hs-.15 else f'  SOURCE ENDS EARLY, wanted {tot+hs}')
+    d=float(S.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',o+'.mp4']));gr=grey(o+'.mp4');return f'clip {n}: {d:.2f} s'+(f'  DAMAGED PICTURE (grey haze) at {gr[0]:.1f}-{gr[-1]:.1f} s: choose another passage' if gr else '')+('' if d>tot+hs-.15 else f'  SOURCE ENDS EARLY, wanted {tot+hs}')
 def snd(j):
     n,s,G,_,ho=j;o=f'{R}/sounds/u{n}.wav';t=MODE[n];hs=float(ho.split(':')[0]) if ho else 0;tot=sum(x[1] for x in G);G=G[:-1]+[(G[-1][0],G[-1][1]+hs)]
     if not PY or f'clip {n}: unchanged' in done and os.path.isfile(o):return ''

@@ -376,6 +376,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const voice = o.voices[lang];
     const lines = allLines(brief);
     const own = ownVoice(root);
+    if (own) for (const l of lines) delete (l as any).say; // a real recording: looked up by the caption's own words, no "rupees" / "percent" spelling
     log("VOICE", `[${ed}] ${lines.length} lines with ${own ? `the owner's recording ${own}` : voice}`);
     // kids channel: its own slower, warmer preset (director.ts "<lang>-kids")
     const prof = (brief.kids && VOICE_PROFILES[`${lang}-kids`]) || VOICE_PROFILES[lang] || VOICE_PROFILES.en;

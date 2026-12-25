@@ -1,0 +1,59 @@
+/* Royalmint: oxblood black, molten gold, ivory. Fraunces for names and the letters struck in coins; Figtree for everything read and for every amount: its 3, 5 and ₹ cannot be mistaken (both OFL, both have ₹). */
+:root { --bg: #0e0406; --ink: #fff4e4; --hook-bg: #0e0406; --hi: #f0a63c; }
+html, body, #stage { background: #0e0406; }
+body { color: var(--ink); }
+.rm-v, .rm-v #stage { width: 1080px; height: 1920px; }
+.rm-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.rm-txt { position: absolute; inset: 0; z-index: 10; }
+.rm-txt > div { position: absolute; }
+.cw { display: inline-block; }
+.cw.em { color: #f6b04a; background: none; }
+.rm-d { position: relative; font: inherit; }
+.rm-d u { text-decoration: none; }
+.rm-d i { position: absolute; left: 50%; top: 50%; width: .15em; height: .15em; margin: -.03em 0 0 -.075em; border-radius: 50%; background: currentColor; }
+
+.rm-cap { font: 700 84px/1.14 Figtree; letter-spacing: -.8px; color: #fff4e4; text-wrap: balance; }
+.rm-lead { font: 600 56px/1.16 Figtree; letter-spacing: -.3px; color: #f6e6d2; text-wrap: balance; }
+.rm-lead.q { font-weight: 500; font-size: 44px; color: #cfae8e; }
+.rm-v .rm-lead.q { font-size: 46px; }
+.rm-lead.lg { font-weight: 500; font-size: 40px; color: #cfae8e; }
+.rm-lead.lg i { display: inline-block; width: 30px; height: 30px; margin-right: 16px; border-radius: 50%; vertical-align: -4px; background: radial-gradient(circle at 38% 34%, #ffe09e, #f0a63c 55%, #ba5c22); }
+.rm-nm { font: 800 124px/1.0 Fraunces; letter-spacing: -1.5px; color: #fff4e4; text-wrap: balance; }
+.rm-nm .cw.em { color: #fff4e4; }
+.rm-nm.c { font-weight: 700; letter-spacing: -.4px; white-space: nowrap; }
+.rm-fig { font: 900 142px/1.12 Figtree; letter-spacing: -3px; color: #f0a63c; white-space: nowrap; }
+.rm-fig .cw.em, .rm-fig .cw { color: #f0a63c; }
+.rm-fig.soft { opacity: .8; }
+.rm-sum { font: 900 56px/1.1 Figtree; letter-spacing: -.6px; color: #f6b04a; text-align: center; white-space: nowrap; }
+.rm-sum.b { color: #dc8f40; }
+.rm-tl { font: 700 68px/1.16 Figtree; letter-spacing: -.6px; text-align: center; text-wrap: balance; }
+.rm-series { font: 700 64px/1.1 Fraunces; letter-spacing: 0; color: #f0a63c; text-align: center; }
+.rm-v .rm-series { font-size: 72px; }
+.rm-q { font: 900 260px/1 Fraunces; color: #f0a63c; text-align: center; }
+.c { text-align: center; }
+
+.rm-rn { font: 700 40px/1.1 Figtree; letter-spacing: -.3px; text-align: right; white-space: nowrap; color: #fff4e4; }
+.rm-rv { font: 800 36px/1.1 Figtree; letter-spacing: -.5px; color: #f0a63c; white-space: nowrap; }
+.rm-rn.k { font: 900 44px/1.1 Fraunces; color: #ffd98a; }
+.rm-rv.k { font: 800 44px/1.1 Fraunces; color: #ffd98a; }
+.rm-v .rm-rn { font-size: 46px; } .rm-v .rm-rv { font-size: 42px; }
+
+.rm-btn { display: grid; place-items: center; }
+.rm-btn .ico { width: 54%; height: 54%; fill: none; stroke: #c9a88a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rm-btn.on .ico { stroke: #3a1408; stroke-width: 2; }
+.rm-bl { font: 700 46px/1.1 Figtree; text-align: center; color: #c9a88a; white-space: nowrap; }
+
+/* a sturdier cut of Fraunces: its hairlines (the bars of ₹) must hold on a phone */
+.rm-nm, .rm-series, .rm-q { font-variation-settings: "opsz" 60; }
+.rm-rn.k, .rm-rv.k, .rm-full b { font-variation-settings: "opsz" 24; }
+
+.rm-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.rm-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff3dc, #f8d59c 78%) !important; box-shadow: 0 0 46px rgba(240, 166, 60, .28) !important; }
+.rm-host .m-ring { border-color: #f0a63c; }
+.rm-host .m-emote { background: #fff4e4 !important; }
+
+.rm-full { position: absolute; left: 66px; top: 1262px; width: 948px; height: 236px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 34px; padding: 0 40px 0 34px; border-radius: 118px; background: linear-gradient(180deg, #ffd27e, #f0a63c 48%, #d07d2c); color: #2a0d08; }
+.rm-full i { flex: none; width: 168px; height: 168px; border-radius: 50%; background: #2a0d08; color: #ffd27e; display: grid; place-items: center; }
+.rm-full svg { width: 100px; height: 100px; }
+.rm-full b { display: block; font: 900 66px/1.05 Fraunces; letter-spacing: -1px; white-space: nowrap; }
+.rm-full em { display: block; margin-top: 8px; font: 700 46px/1.1 Figtree; font-style: normal; white-space: nowrap; }
