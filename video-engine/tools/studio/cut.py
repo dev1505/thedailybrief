@@ -65,8 +65,8 @@ def cut(j):
     if ho:
         if cr:w,h=int(W),int(H)
         else:w,h=map(int,S.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','csv=p=0',s],text=True).strip().split(',')[:2])
-        I+=['-loop','1','-framerate','30','-t',str(tot+hs),'-i',border(w,h,(ho.split(':')+['#fff8ea'])[1])]
-        g+=[f'[j]tpad=stop_mode=clone:stop_duration={hs}[k]',f'[{q}:v]format=rgba,fade=t=in:st={tot}:d=0.2:alpha=1[f]','[k][f]overlay=0:0[z]']
+        I+=['-i',border(w,h,(ho.split(':')+['#fff8ea'])[1])]
+        g+=[f'[j]tpad=stop_mode=clone:stop_duration={hs}[k]',f'[{q}:v]format=rgba,loop=loop=-1:size=1:start=0,setpts=N/30/TB,fade=t=in:st={tot}:d=0.2:alpha=1[f]','[k][f]overlay=0:0[z]']
     else:g.append('[j]null[z]')
     S.check_call(['ffmpeg','-v','error','-y',*I,'-an','-filter_complex',';'.join(g),'-map','[z]','-t',str(tot+hs),'-c:v','libx264','-crf','13','-preset','veryfast','-threads','2','-pix_fmt','yuv420p',o+'.mp4'])
     S.check_call(['ffmpeg','-v','error','-y','-ss',str(min(.4,tot/3)),'-i',o+'.mp4','-frames:v','1','-q:v','2',o+'.jpg'])
