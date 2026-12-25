@@ -1,0 +1,55 @@
+/* Brushwall: the hand-painted cinema wall. Cream plaster, teal, brick and mustard; Rozha One for everything lettered, Gabarito for the small print (both OFL). */
+:root { --bg: #fff3d6; --ink: #1c1a17; --hook-bg: #fff3d6; --hi: #a8280f; --gold: #e9a520; }
+html, body, #stage { background: #f6e6c2; }
+body { color: var(--ink); }
+.bw-v, .bw-v #stage { width: 1080px; height: 1920px; }
+.bw-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.bw-txt, .bw-tags { position: absolute; inset: 0; z-index: 10; }
+
+/* the channel, always there, on the side of the words */
+.bw-id { position: absolute; left: 104px; top: 42px; z-index: 30; font: 400 36px/1 Rozha; color: #0d5c63; text-shadow: 0 0 6px #fff3d6, 0 0 12px #fff3d6; white-space: nowrap; }
+.bw-id b { font-weight: 400; }
+.bw-id.r { left: auto; right: 104px; }
+.bw-id.m { top: 18px; }
+.bw-v .bw-id { left: 60px; right: auto; top: 118px; font-size: 48px; color: #1c1a17; text-shadow: 0 3px 0 #fff3d6, 0 -3px 0 #fff3d6, 3px 0 0 #fff3d6, -3px 0 0 #fff3d6, 2px 2px 0 #fff3d6, -2px 2px 0 #fff3d6, 2px -2px 0 #fff3d6, -2px -2px 0 #fff3d6, 0 0 14px #fff3d6; }
+
+/* spoken words: painted-sign lettering, the key word brick on a stroke of mustard */
+.cap { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; }
+.cap-t { font: 400 90px/1.17 Rozha; letter-spacing: .2px; text-wrap: balance; text-shadow: 0 0 5px #fff3d6, 0 0 10px #fff3d6, 0 0 18px #fff3d6; }
+.cap .cw { display: inline-block; position: relative; isolation: isolate; }
+.cw.em { color: #a3260d; background: none; font-weight: 400; margin: 0 .1em; text-shadow: none; }
+.cw .st { position: absolute; left: -.2em; right: -.2em; top: .04em; bottom: -.02em; z-index: -1; background-size: 100% 100%; background-repeat: no-repeat; }
+.cap.zL, .cap.zR { top: 180px; height: 650px; width: 860px; justify-content: flex-start; text-align: left; }
+.cap.zL { left: 104px; } .cap.zR { left: 946px; }
+.cap.crd { top: 612px; height: 250px; align-items: flex-start; }
+.cap.zS { left: 130px; width: 1530px; top: 846px; height: 168px; }
+.cap.zS .cap-t { color: #fff3d6; text-shadow: none; }
+.cap.zC { left: 210px; width: 1500px; top: 330px; height: 420px; }
+.cap.zN { left: 460px; width: 1240px; top: 846px; height: 150px; justify-content: flex-start; text-align: left; }
+.cap.zE { left: 260px; width: 1400px; top: 640px; height: 170px; }
+.cap.zV { left: 50px; width: 980px; top: 1404px; height: 306px; align-items: flex-start; }
+.cap.zV .cap-t { line-height: 1.13; text-shadow: 0 5px 0 #fff3d6, 0 -5px 0 #fff3d6, 5px 0 0 #fff3d6, -5px 0 0 #fff3d6, 4px 4px 0 #fff3d6, -4px 4px 0 #fff3d6, 4px -4px 0 #fff3d6, -4px -4px 0 #fff3d6, 2px 5px 0 #fff3d6, -2px 5px 0 #fff3d6, 2px -5px 0 #fff3d6, -2px -5px 0 #fff3d6, 0 0 16px #fff3d6, 0 0 26px rgba(255, 243, 214, .8); }
+.cap.zV.on .cap-t { color: #fff8e6; line-height: 1.12; text-shadow: 0 5px 0 #14110d, 0 -5px 0 #14110d, 5px 0 0 #14110d, -5px 0 0 #14110d, 4px 4px 0 #14110d, -4px 4px 0 #14110d, 4px -4px 0 #14110d, -4px -4px 0 #14110d, 2px 5px 0 #14110d, -2px 5px 0 #14110d, 2px -5px 0 #14110d, -2px -5px 0 #14110d, 0 10px 22px rgba(20, 17, 13, .75), 0 0 34px rgba(20, 17, 13, .5); }
+.cap.zV .cw.em, .cap.zV.on .cw.em { text-shadow: none; }
+.bw-v .cap.zE { left: 70px; width: 940px; top: 1010px; height: 260px; }
+.bw-open .cap.zE { top: 1200px; height: 340px; }
+.bw-v .cap.zC { left: 70px; width: 940px; top: 700px; height: 420px; }
+
+/* where it was filmed */
+.loc { position: absolute; top: 96px; left: 104px; display: flex; align-items: center; gap: 12px; font: 600 32px/1.2 Gabarito; color: #1c1a17; white-space: nowrap; text-shadow: 0 0 6px #fff3d6, 0 0 12px #fff3d6; }
+.loc::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #d6452b; flex: none; }
+.loc.zR { left: auto; right: 104px; }
+.loc.zS { top: 18px; left: auto; right: 90px; }
+.loc.nt { font-weight: 500; font-size: 30px; }
+.bw-v .loc { left: 60px; right: auto; top: 184px; font-size: 42px; text-shadow: 0 3px 0 #fff3d6, 0 -3px 0 #fff3d6, 3px 0 0 #fff3d6, -3px 0 0 #fff3d6, 2px 2px 0 #fff3d6, -2px 2px 0 #fff3d6, 2px -2px 0 #fff3d6, -2px -2px 0 #fff3d6, 0 0 10px #fff3d6, 0 0 18px #fff3d6; }
+
+.bw-cta { position: absolute; left: 310px; width: 1300px; top: 850px; height: 120px; z-index: 20; display: flex; align-items: center; justify-content: center; }
+.bw-cta .cta { position: relative; left: auto; top: auto; width: 1180px; max-width: none; flex-direction: row; flex-wrap: nowrap; gap: 24px; }
+.bw-cta .cta-btn { height: 100px; flex: 1 1 0; min-width: 0; padding: 0 14px; gap: 14px; justify-content: center; font: 400 42px Rozha; border-radius: 10px 16px 9px 18px; background: #0d5c63; color: #fff3d6; box-shadow: 7px 7px 0 #e9a520; }
+.bw-cta .cta-sub { flex: 1.5 1 0; white-space: nowrap; background: #c23a20; color: #fff3d6; }
+.bw-v .bw-cta { left: 0; width: 1080px; top: 1290px; height: 300px; } .bw-v .bw-cta .cta { width: 960px; gap: 18px; } .bw-v .bw-cta .cta-btn { height: 108px; font-size: 37px; padding: 0 8px; gap: 10px; } .bw-v .bw-cta .cta-sub { flex: 1.45 1 0; }
+
+.bw-host { z-index: 50; }
+.bw-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #ffe2a3 78%) !important; box-shadow: 0 0 0 8px #0d5c63, 0 10px 24px rgba(60, 35, 10, .35) !important; }
+.bw-host .m-ring { border-color: #d6452b; }
+.bw-host .m-emote { background: #fffaf0 !important; }
