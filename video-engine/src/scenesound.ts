@@ -17,7 +17,7 @@ import type { Cue } from "./sounddesign.js";
 export interface LineSound { name: string; gain: number; at: number; word?: string; len?: number }
 
 /** themes that choose their own soft sounds: no bass hits, cash tills or pops from the news reaction layer */
-export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline", "canopy", "porchlight", "gifttag", "windowseat", "sunbeam", "shoreline", "marigold", "kingsize", "fanlight"];
+export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline", "canopy", "porchlight", "gifttag", "windowseat", "sunbeam", "shoreline", "marigold", "kingsize", "fanlight", "loudring", "bannerlane", "brushwall"];
 
 export function parseSound(s: string): LineSound {
   const [name, ...rest] = s.trim().split(/\s+/);
@@ -32,6 +32,20 @@ export function parseSound(s: string): LineSound {
   return o;
 }
 
+/** script.md "clip_sound: 0.5": every clip is heard for as long as it is on screen (sounds/uN.wav, made with the clip by bin/studio cut),
+ *  at this volume while someone speaks and at full volume when nobody does. [sound bN …] then only marks the big moments. */
+export function clipSounds(pageCues: Cue[], root: string): { cues: Cue[]; level: number } {
+  const md = path.join(root, "script.md"), level = fs.existsSync(md) ? parseFloat(/^clip_sound:\s*([\d.]+)/m.exec(fs.readFileSync(md, "utf-8"))?.[1] || "0") : 0;
+  const cues = pageCues.filter((c) => !c.type.startsWith("clip:"));
+  if (!level) return { cues, level };
+  for (const c of pageCues) {
+    if (!c.type.startsWith("clip:")) continue;
+    const f = path.join(root, "sounds", `u${c.type.slice(5)}.wav`);
+    if (fs.existsSync(f)) cues.push({ ...c, type: `file:${f}`, low: level }); else log("WARN", `clip ${c.type.slice(5)} has no sounds/u${c.type.slice(5)}.wav: bin/studio cut makes it`);
+  }
+  return { cues, level };
+}
+
 const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 export function sceneSounds(b: Brief, tl: Timeline, root: string): Cue[] {
@@ -43,7 +57,7 @@ export function sceneSounds(b: Brief, tl: Timeline, root: string): Cue[] {
       const t = timed.get(l.id);
       if (!t) continue;
       const file = path.join(root, "sounds", `${s.name}.wav`);
-      if (!fs.existsSync(file)) throw new Error(`line ${l.id} asks for the sound "${s.name}", but sounds/${s.name}.wav is missing`);
+      if (!fs.existsSync(file) && !/^b\d+$/.test(s.name)) throw new Error(`line ${l.id} asks for the sound "${s.name}", but sounds/${s.name}.wav is missing`);
       const tk = s.word ? t.tokens.find((x) => norm(x.w).startsWith(norm(s.word!))) : undefined;
       if (s.word && !tk) log("WARN", `sound ${s.name}: "${s.word}" is not in line ${l.id}; it starts with the line`);
       const at = Math.max(0, +((tk ? tk.s : t.start) + s.at).toFixed(3));

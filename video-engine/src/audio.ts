@@ -191,7 +191,7 @@ export function roomBed(voice: Float32Array, tl: Timeline, amp = 8 / 32768) {
   }
 }
 
-export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number; len?: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean }) {
+export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number; len?: number; low?: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean }) {
   const n = Math.ceil(tl.duration * RATE) + RATE;
   const voice = new Float32Array(n);
   for (const b of Object.values(tl.blocks)) for (const l of b.lines) addAt(voice, decode(l.file), l.clipStart, 1);
@@ -200,6 +200,17 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
   voice.set(voiced);
 
   const fx = new Float32Array(n);
+  // clip_sound: a clip's own sound sits low while a line is spoken and comes up when nobody speaks for 0.7 s or more
+  let talk: Float32Array | null = null;
+  const speaking = () => {
+    if (talk) return talk;
+    talk = new Float32Array(n);
+    const w = Object.values(tl.blocks).flatMap((b) => b.lines).map((l) => [l.start - 0.12, l.end + 0.1]).sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < w.length; i++) talk.fill(1, Math.max(0, Math.floor(w[i][0] * RATE)), Math.floor((w[i + 1] && w[i + 1][0] - w[i][1] < 0.7 ? w[i + 1][0] : w[i][1]) * RATE));
+    const k = 1 - Math.exp(-1 / (0.09 * RATE)); let y = talk[0];
+    for (let i = 0; i < n; i++) talk[i] = y += (talk[i] - y) * k;
+    return talk;
+  };
   if (opts.sfx) {
     const bank = synthSfx(path.join(workDir, "sfx"));
     const files = new Map<string, Float32Array>();
@@ -209,6 +220,11 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
         const f = c.type.slice(5);
         if (!files.has(f) && fs.existsSync(f)) files.set(f, decode(f));
         const s = files.get(f);
+        if (s && c.low) {
+          const q = speaking(), x = c.len && c.len * RATE < s.length ? faded(s, c.len) : s, a = Math.floor(c.t * RATE);
+          for (let i = 0; i < x.length && a + i < n; i++) fx[a + i] += x[i] * (c.gain ?? 1) * (1 + (c.low - 1) * q[a + i]);
+          continue;
+        }
         if (s) addAt(fx, c.len && c.len * RATE < s.length ? faded(s, c.len) : s, c.t, c.gain ?? 1);
         continue;
       }

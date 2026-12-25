@@ -25,7 +25,7 @@ import { enterRun } from "./runfolder.js";
 import { TEMPLATE_DIR } from "./util.js";
 import { mixAudio } from "./audio.js";
 import { soundDesign } from "./sounddesign.js";
-import { sceneSounds, QUIET_THEMES } from "./scenesound.js";
+import { clipSounds, sceneSounds, QUIET_THEMES } from "./scenesound.js";
 import { inspect, renderFrames } from "./capture.js";
 import { youtubeMeta } from "./youtube.js";
 import { RunState } from "./state.js";
@@ -495,7 +495,8 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     log("CHECK", `[${ed}] layout check: ${nIssues} issue(s)${checkDone ? " (unchanged, reused)" : ""}`);
 
     const audio = path.join(dir, "audio.m4a");
-    const audioKey = hashOf([pageKey, JSON.stringify(cues), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice")), ...(o.sfx ? sceneSounds(brief, tl, root).map((c) => `${c.t}|${c.type}|${c.gain}|${c.len}|${fs.statSync(c.type.slice(5)).mtimeMs}`) : [])]);
+    const cs = clipSounds(cues, root), sceneHeard = (o.sfx ? sceneSounds(brief, tl, root) : []).filter((c) => !cs.level || !/\/b\d+\.wav$/.test(c.type));
+    const audioKey = hashOf([pageKey, JSON.stringify(cs), ...cs.cues.filter((c) => c.low).map((c) => String(fs.statSync(c.type.slice(5)).mtimeMs)), String(o.sfx), String(o.music || ""), String(o.bed !== false), voiceSig(path.join(dir, "voice")), ...sceneHeard.map((c) => `${c.t}|${c.type}|${c.gain}|${c.len}|${fs.existsSync(c.type.slice(5)) ? fs.statSync(c.type.slice(5)).mtimeMs : 0}`)]);
     const audioDone = fs.existsSync(audio) && saved("audio.json")?.key === audioKey;
     st.stage(`audio:${ed}`, audioDone ? "skipped" : "running");
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
@@ -508,7 +509,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     if (scene.length) log("AUDIO", `[${ed}] ${scene.length} scene sound(s): ${[...new Set(scene.map((c) => path.basename(c.type, ".wav")))].join(", ")}`);
     fs.writeFileSync(path.join(dir, "sound.json"), JSON.stringify({ page: cues.length, reactions, scene }, null, 1));
     if (!audioDone) {
-      mixAudio(tl, [...cues, ...reactions, ...scene], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt: brief.kids ? undefined : twistAt, bright: !!brief.kids });
+      mixAudio(tl, [...cs.cues, ...reactions, ...sceneHeard], work, audio, { sfx: o.sfx, music: o.music, bed: o.bed !== false, twistAt: brief.kids ? undefined : twistAt, bright: !!brief.kids });
       save("audio.json", { key: audioKey });
       st.stage(`audio:${ed}`, "done");
     } else log("AUDIO", `[${ed}] mix unchanged, reused`);

@@ -25,6 +25,7 @@ export interface Cue {
   type: string;
   gain: number;
   len?: number; // seconds until it has faded out (recordings only)
+  low?: number; // volume while someone speaks (clip_sound)
 }
 
 const MIN_GAP = 2.2;

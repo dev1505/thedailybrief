@@ -2242,7 +2242,9 @@
   const FR = new Map();
   const isClip = (slot) => !!(IMG[slot] && IMG[slot].clip);
   function useClip(slot, t0, t1, hold = true) { // past its end a clip stays on its last frame; it never runs backwards (hold = false: back and forth, not for footage)
-    if (isClip(slot)) CLIPS.push({ slot, t0, t1, hold, c: IMG[slot].clip });
+    if (!isClip(slot)) return;
+    CLIPS.push({ slot, t0, t1, hold, c: IMG[slot].clip });
+    E.cues.push({ t: Math.max(0, +t0.toFixed(3)), type: `clip:${slot}`, gain: 1, len: +(t1 - t0).toFixed(3) }); // heard only when script.md says clip_sound
   }
   // plays at natural speed
   const clipIdx = (u, t) => { const n = u.c.n, k = Math.max(0, Math.floor((t - u.t0) * u.c.fps + 1e-3)); if (u.hold) return Math.min(k, n - 1); const m = k % Math.max(1, 2 * n - 2); return m < n ? m : 2 * n - 2 - m; };
