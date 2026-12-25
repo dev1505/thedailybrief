@@ -119,6 +119,10 @@ export function openRun(run: string): { work: string; owner: string; copied: num
       const still = /^\d+\.mp4$/.test(f) && path.join(oi, f.replace(/mp4$/, "jpg"));
       if (still && fs.existsSync(still) && !fs.existsSync(path.join(oi, f))) fs.rmSync(path.join(wi, f), { force: true });
     }
+  // a clip's own sound the owner removed (music that isn't ours): the working copy would still be heard, so it goes too
+  const ws = path.join(work, "sounds"), os = path.join(owner, "sounds");
+  if (fs.existsSync(ws) && fs.existsSync(os))
+    for (const f of fs.readdirSync(ws)) if (/^[ub]\d+\.wav$/.test(f) && !fs.existsSync(path.join(os, f))) fs.rmSync(path.join(ws, f), { force: true });
   return { work, owner, copied };
 }
 
