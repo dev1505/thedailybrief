@@ -41,7 +41,8 @@ else if (cmd === "stills") {
   say("pictures", !miss.length, miss.length ? `no file for ${miss.join(", ")}` : `${I.length} pictures, all there`);
   say("clips", V.length >= (v ? 3 : 6), `${V.length} different video clips (at least ${v ? 3 : 6})`); say("stills", I.length >= (v ? 1 : 3), `${I.length} pictures mixed in (at least ${v ? 1 : 3})`);
   const T = front.template, U0 = usedBy(T); say("look", T && !U0.length, U0.length ? `theme "${T}" was used by ${U0.join(", ")}: every video gets its own` : `theme "${T}" is new`); say("line", !/sounds fake/i.test(md), "no worn-out series name");
-  say("preview", ready && at(tlp) > at(`${RUN}/script.md`), "a preview newer than the script");
+  const late = S.filter((n) => ["mp4", "jpg", "png"].some((x) => at(`${RUN}/images/${n}.${x}`) > at(tlp))); // the engine renders its own copy, made by the preview
+  say("preview", ready && at(tlp) > at(`${RUN}/script.md`) && !late.length, late.length ? `${late.join(", ")} changed after the last preview, the old picture would be rendered: preview again` : "a preview newer than the script, clips and pictures");
   if (ready) {
     const tl = json(tlp), dur = tl.duration, U = await clips(F), short = U.filter((u) => Math.min(u.t1, dur) - u.t0 - u.len > PAD), again = [...new Set(U.filter((u, i) => U.slice(0, i).some((w) => w.slot === u.slot && u.t0 - w.t1 > 1.5)).map((u) => u.slot))], sc = scene(F), o = sc.filter(own), pc = (100 * covered(U, dur)) / dur;
     say("screen", pc >= (v ? 35 : 30), `clips are on screen ${pc.toFixed(0)} % of the time (at least ${v ? 35 : 30})`); say("length", !short.length, short.length ? `clip ${short.map((u) => u.slot).join(", ")} runs out on screen: longer passage or fewer lines` : "every clip lasts as long as it is shown"); say("forward", U.every((u) => u.hold), "no clip runs backwards"); say("repeat", !again.length, again.length ? `clip ${again.join(", ")} comes back later` : "no clip is shown twice");
