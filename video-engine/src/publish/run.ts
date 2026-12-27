@@ -1,12 +1,15 @@
 import * as path from "path";
-import { appendRunLog, markStage, releaseRenderLock, renderLockHolder, tryRenderLock } from "../runstate.js";
-import { DESTINATION_ORDER, loadConfig, redact } from "./config.js";
+import * as RS from "../runstate.js";
+import { releaseRenderLock, renderLockHolder, tryRenderLock } from "../runstate.js";
+import { loadConfig, orderDestinations, redact } from "./config.js";
 import { Deps, AbortRun, AuthError, NotSetUp, QuotaError } from "./http.js";
 import { destinationsOf, loadPublish } from "./build.js";
 import { loadApproval, writeReviewMarkdown } from "./approve.js";
 import { preflight, preflightMarkdown } from "./preflight.js";
 import { appendReceipt, latest, loadReceipt, receiptMarkdown } from "./receipt.js";
 import { publishDrive } from "./drive.js";
+import { lendCover, publishGoogleDrive } from "./gdrive.js";
+import { postComments } from "./comment.js";
 import { publishYouTube, YouTubeClient } from "./youtube.js";
 import { publishInstagram, InstagramClient } from "./instagram.js";
 
@@ -37,6 +40,10 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
   const deps = opts.deps;
   const log = deps.log;
   const pj = loadPublish(root);
+  // a finished folder holds only what the owner uses: no run-state.json or run-log.md in it
+  const folder = pj?.kind === "folder";
+  const markStage: typeof RS.markStage = (...a) => (folder ? (undefined as any) : RS.markStage(...a));
+  const appendRunLog: typeof RS.appendRunLog = (...a) => (folder ? undefined : RS.appendRunLog(...a));
   const rfile = path.join(root, "publish", "receipt.json");
   if (!pj) return { ok: false, file: rfile, summary: `no publish/publish.json: run node bin/video-maker review-publish ${root} first` };
   const all = filterOnly(destinationsOf(pj), opts.only);
@@ -85,7 +92,7 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
     let yt: YouTubeClient | null = null;
     let ig: InstagramClient | null = null;
     const results: Record<string, string> = {};
-    for (const d of DESTINATION_ORDER.filter((x) => todo.includes(x))) {
+    for (const d of orderDestinations(todo)) {
       const plat = d.split(":")[0];
       const key = d.split(":")[1];
       if (stopped.has(plat)) {
@@ -93,13 +100,22 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
         results[d] = "skipped";
         continue;
       }
+      // a Short that links to its full video waits for that video instead of going out without the link
+      const waits = plat === "youtube" ? [...(pj.outputs[key]?.youtube.description || "").matchAll(/\{\{\s*([\w-]+)\.youtube\.url\s*\}\}/g)].map((m) => `youtube:${m[1]}`).find((x) => todo.includes(x) && latest(loadReceipt(root), x)?.status !== "done") : undefined;
+      if (waits) {
+        appendReceipt(root, { destination: d, status: "skipped", started: deps.now().toISOString(), ended: deps.now().toISOString(), error: `not tried: waits for ${waits}, whose link belongs in this description` });
+        results[d] = "skipped";
+        log(`${d}: waits for ${waits}`);
+        continue;
+      }
       log(`${d}:`);
       const t0 = deps.now().toISOString();
       try {
         let r;
-        if (plat === "drive") r = await publishDrive(root, pj, config, deps, { approvedAt: approval.approvedAt });
-        else if (plat === "youtube") r = await publishYouTube(root, key, pj, (yt ||= new YouTubeClient(config, deps)), deps, { approvedAt: approval.approvedAt, processingWaitMin: config.youtube?.processingWaitMin });
-        else r = await publishInstagram(root, key, pj, (ig ||= new InstagramClient(config, deps)), deps, { approvedAt: approval.approvedAt });
+        if (plat === "drive" && folder) r = await publishGoogleDrive(root, pj, config, deps, { approvedAt: approval.approvedAt });
+        else if (plat === "drive") r = await publishDrive(root, pj, config, deps, { approvedAt: approval.approvedAt });
+        else if (plat === "youtube") r = await publishYouTube(root, key, pj, (yt ||= new YouTubeClient(config, deps)), deps, { approvedAt: approval.approvedAt, processingWaitMin: config.youtube?.processingWaitMin ?? (folder ? 120 : undefined) });
+        else r = await publishInstagram(root, key, pj, (ig ||= new InstagramClient(config, deps)), deps, { approvedAt: approval.approvedAt, cover: folder && pj.outputs[key]?.instagram.coverFile ? () => lendCover(root, pj, pj.outputs[key]!.instagram.coverFile!, config, deps) : undefined });
         results[d] = r.status;
       } catch (e) {
         if (e instanceof AbortRun) {
@@ -133,6 +149,7 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
         log(`  ${d}: FAILED ${msg}`);
       }
     }
+    if (folder && todo.some((d) => d.startsWith("youtube:"))) await postComments(root, pj, (yt ||= new YouTubeClient(config, deps)), deps);
     const vals = Object.values(results);
     const status = vals.every((v) => v === "done") ? "completed" : vals.some((v) => v === "done" || v === "warning") ? "warning" : "failed";
     try {

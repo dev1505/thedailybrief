@@ -1,105 +1,152 @@
-# Publishing setup (one time)
+# Publishing: setup once, then one click per video
 
-`video-maker publish` uploads a finished, approved run to Google Drive (backup), YouTube (long video + Short) and Instagram (Reel). Everything here is free. You do these steps once. The agents never do them and never upload.
-
-Your settings and secrets live **only** in `~/.video-maker/`. They are never put in the repo, the run folder, the logs or the Drive copy.
-
-```
-~/.video-maker/
-  publish.config.json        settings (no secrets)
-  secrets/                   chmod 700
-    youtube-client.json      Google OAuth "Desktop app" client      chmod 600
-    youtube-token.json       refresh token (written by publish-auth) chmod 600
-    instagram-token.json     long-lived token (written by publish-auth) chmod 600
-    instagram-app.json       optional: {"app_id": "...", "app_secret": "..."} chmod 600
+```bash
+bin/publish            # opens the page: review, choose platforms, "Approve and upload"
 ```
 
-A secrets file that other users can read is refused (`chmod 600 <file>` fixes it).
+Nothing is uploaded before you press **Approve and upload** and confirm the list. That approval belongs to exactly the
+files and texts on the page; if one byte changes, it no longer counts and you approve again.
 
-## 1. Settings file
+Sign-ins are kept only in `~/.video-maker/` (secrets in `secrets/`, readable by you alone), never in this repo, the video folders or Drive.
 
-Create `~/.video-maker/publish.config.json`:
+## Setup
+
+Do steps 1-3 for Google (one app serves YouTube and Drive), step 4 for Instagram. You can stop after any step: a platform
+that is not signed in is simply left out.
+
+### 1. Google Cloud project (free, no card)
+
+1. https://console.cloud.google.com/ → new project, e.g. `daily-brief-publisher`.
+2. APIs & Services → Library → enable **YouTube Data API v3**, **YouTube Analytics API** and **Google Drive API**.
+3. APIs & Services → OAuth consent screen: type **External**, app name, your email.
+4. Publishing status → **Publish app** (In production). While it says "Testing", Google ends your sign-in every 7 days.
+   You don't need Google's app verification for your own account: you click through one "unverified app" warning.
+5. Credentials → Create credentials → OAuth client ID → **Desktop app** → Download JSON. Then:
+
+   ```bash
+   mkdir -p ~/.video-maker/secrets && chmod 700 ~/.video-maker/secrets
+   mv /mnt/c/Users/<you>/Downloads/client_secret_*.json ~/.video-maker/secrets/youtube-client.json
+   chmod 600 ~/.video-maker/secrets/youtube-client.json
+   ```
+
+### 2. Sign in to YouTube
+
+```bash
+bin/publish login youtube
+```
+
+Open the link, choose the channel, tick **every** box. The channel is remembered: uploads to any other channel are refused.
+Custom thumbnails need a phone-verified channel (https://www.youtube.com/verify).
+
+### 3. Sign in to Google Drive
+
+```bash
+bin/publish login drive
+```
+
+It may be another Google account than the channel's. The tool can only see files it made itself.
+
+### 4. Instagram
+
+1. Instagram app → Settings → Account type → **Professional** (Creator or Business). Link it to a **Facebook Page** you manage.
+2. https://developers.facebook.com/ → create an app of type **Business** → add **Instagram** (API setup with **Facebook Login**).
+3. App settings → Basic: copy the App ID and App secret into a file (needed for a sign-in that does not expire):
+
+   ```bash
+   nano ~/.video-maker/secrets/instagram-app.json      # {"app_id": "…", "app_secret": "…"}
+   chmod 600 ~/.video-maker/secrets/instagram-app.json
+   ```
+4. Graph API Explorer → your app → User Token with `instagram_basic`, `instagram_content_publish`, `pages_show_list`,
+   `pages_read_engagement`, `business_management` → Generate.
+5. Paste that token right away (it lives about an hour):
+
+   ```bash
+   bin/publish login instagram
+   ```
+
+   The account is found by itself, and the Page token that is kept does not expire.
+
+### 5. Test, and Google's audit
+
+```bash
+bin/publish test
+```
+
+It uploads a 5-second film, tries to make it unlisted, reads the result back and deletes it; puts a small file on Drive and
+removes it; and checks the Instagram sign-in.
+
+**If it says Google keeps uploads private:** Google locks every upload from an API project it has not audited, and such a
+video cannot be made public later, not even by hand. Ask for the free audit at
+https://support.google.com/youtube/contact/yt_api_form (say: one channel, your own videos, you approve each upload).
+Until it is granted, upload the YouTube videos by hand: the page has a Copy button on every text. Then paste the link into
+"Already uploaded by hand?", so that the Shorts link to it. Drive and Instagram are not affected. After the audit run the test again.
+
+### Optional: your own words
+
+`~/.video-maker/publish.config.json`, next to what the sign-ins wrote there:
 
 ```json
 {
-  "approvedBy": "your name",
-  "youtube": { "channelId": "UCxxxxxxxxxxxxxxxxxxxxxx", "maxUploadsPerDay": 6, "processingWaitMin": 30 },
-  "instagram": { "userId": "17841400000000000", "graphVersion": "v23.0" },
-  "drive": { "remote": "gdrive", "folder": "AiVideos" }
+  "channel": { "name": "The Daily Brief", "instagramHandle": "@yourhandle", "cta": "…", "ctaHinglish": "…", "ctaInstagram": "…" },
+  "drive": { "folder": "AiVideos" }
 }
 ```
 
-- `youtube.channelId`: YouTube Studio → Settings → Channel → Advanced settings → Channel ID. Publishing stops if you are signed in to any other channel.
-- `instagram.userId`: you get it in step 4.
-- `drive.folder`: each run goes to `gdrive:AiVideos/<date>-<slug>`.
+"Use these choices for every new video" on the page stores the platforms, visibility, category and playlists you start with.
 
-## 2. Google Drive (rclone)
+## What goes where
 
-1. Install rclone: `sudo apt install rclone`, or the newer build from rclone.org (`curl https://rclone.org/install.sh | sudo bash`).
-2. Run `rclone config`, then: `n` (new remote), name `gdrive`, storage `drive`, leave client id and secret empty, scope `1` (full access) or `3` (only files rclone creates), then accept the defaults. On WSL answer **n** to "auto config", run the command it prints on Windows (where rclone is also installed), and paste the result back.
-3. Check: `rclone lsd gdrive:` lists your Drive folders.
+| | Sent by the tool | Left for you (no API) |
+| --- | --- | --- |
+| Google Drive | `AiVideos/<folder name>/`: videos, `description.txt`, `image-rights.txt`, `thumbnails/`; checksums compared | |
+| YouTube | title, summary, like/share/follow/subscribe, chapters, credits, hashtags, tags, thumbnail, category, visibility or schedule, comment | pin the comment, end screen, A/B test |
+| Shorts | the same with a teaser and the link to the full video, own 9:16 thumbnail | pin the comment, set Related video |
+| Instagram | the Short as a Reel: title line, caption, up to 5 hashtags, cover | schedule, music |
 
-The copy leaves out frames, chunks, temp files, `publish/.sessions.json` and anything that looks like a secret (`**/secrets/**`, `*token*.json`, `client_secret*`, `.env`, `*.pem`, `*.key`). Then `rclone check --one-way` must report 0 differences. Sharing is not changed: the folder stays private.
+- The Reel's cover: Instagram only takes a cover from a public address, so the picture's Drive copy is shared by link for the
+  minutes Instagram needs and made private again. Without the Drive sign-in, a frame of the video is the cover.
+- A Short waits if its full video fails. A video whose title is already on the channel is refused.
+- Interrupted? Press the button again: the same upload goes on, nothing goes up twice (`publish/receipt.json` in the folder; don't delete it).
+- Limits: 100 YouTube uploads a day per project, 100 Instagram posts a day.
 
-## 3. YouTube (Google Cloud OAuth, free)
+## A folder it understands
 
-1. Go to https://console.cloud.google.com/ and create a project (for example "daily-brief-publisher"). No billing account is needed.
-2. APIs & Services → Library → **YouTube Data API v3** → Enable.
-3. APIs & Services → OAuth consent screen: user type **External**; fill in the app name and your email; add the scopes `.../auth/youtube.upload` and `.../auth/youtube.force-ssl`; add your own Google account as a test user.
-4. **Publish the app** (Publishing status → In production). While it is still "Testing", Google expires the refresh token after 7 days and you would have to sign in again every week. An unverified app in production still works for your own account; Google shows an "unverified app" warning that you click through once.
-5. Credentials → Create credentials → OAuth client ID → Application type **Desktop app** → Download JSON. Save it as `~/.video-maker/secrets/youtube-client.json`, then run `chmod 600 ~/.video-maker/secrets/youtube-client.json`.
-6. Sign in once:
+`~/Videos/<name>/` with `en-long.mp4`, `en-short-1.mp4`, … (`hinglish-…` works too), `thumbnails/long-A.jpg`, `thumbnails/short-1.jpg`, …,
+and `description.txt`:
 
-   ```bash
-   node bin/video-maker publish-auth youtube
-   ```
-
-   It prints a Google link and waits on 127.0.0.1. Open the link, pick the channel's Google account and allow access. The refresh token is saved to `secrets/youtube-token.json` (chmod 600). It is never printed.
-
-Limits: a project can upload about **100 videos a day** (videos.insert has its own upload quota; check APIs & Services → Quotas). `maxUploadsPerDay` in the settings is a lower limit you choose, and pre-flight stops before going over it. Google may lock videos from an **unaudited** API project to private. If the first test upload stays private whatever you choose, apply for the YouTube API audit (free form in the Cloud console), or publish those videos by hand in Studio.
-
-## 4. Instagram (professional account + Meta app, free)
-
-1. Make the Instagram account a **professional** account (Creator or Business): Instagram app → Settings → Account type and tools.
-2. Link it to a **Facebook Page** you manage: Instagram → Settings → Accounts Center, or the Page's settings → Linked accounts.
-3. Go to https://developers.facebook.com/, create an app (type **Business**), and add the product **Instagram** (API setup with Facebook Login).
-4. In **Graph API Explorer**, pick your app, then User Token, with the permissions `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement` and `business_management`. Generate the token and approve.
-5. In the Explorer, run `me/accounts?fields=instagram_business_account{id,username}`. Copy the `instagram_business_account.id` into `instagram.userId` in the settings.
-6. Optional, so you get a 60-day token: save `{"app_id": "...", "app_secret": "..."}` (App settings → Basic) as `secrets/instagram-app.json` and run `chmod 600` on it.
-7. Save the token:
-
-   ```bash
-   node bin/video-maker publish-auth instagram
-   ```
-
-   Paste the token when asked. It is read from the keyboard, not from the command line, so it stays out of your shell history. If `instagram-app.json` exists, it is swapped for a long-lived token, and the expiry date is saved. Pre-flight warns 7 days before the expiry; run the same command again with a fresh token.
-
-Limits: 100 API-published posts per 24 hours (pre-flight reads `content_publishing_limit`). Reels: MP4 with the moov atom first, H.264, 23–60 fps, 3 s–15 min, up to 300 MB, AAC audio at 48 kHz or less. The review page checks all of these. No app review is needed while you only post to your own account with your own app (development mode).
-
-## 5. First test (private, 10 seconds)
-
-1. Make a test clip (light, a few seconds of CPU):
-
-   ```bash
-   mkdir -p ~/Videos/publish-test-$(date +%F)/en ~/Videos/publish-test-$(date +%F)/upload
-   ffmpeg -f lavfi -i color=c=navy:s=1280x720:r=30:d=10 -f lavfi -i sine=f=440:d=10 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest -movflags +faststart ~/Videos/publish-test-$(date +%F)/en/video.mp4
-   ```
-
-2. Write `upload/en-long.json` with at least `{"kit":"en-long","language":"en","video":"en/video.mp4","title":"Test","description":"Test upload","tags":["test"]}`.
-3. Run `node bin/video-maker review-publish <test run>`. On the page, set Visibility to **Private**, turn off Instagram and Drive, tick the items, type the run name and Approve.
-4. Run `node bin/video-maker publish <test run> --dry-run`. Every row should be PASS (this checks your sign-ins).
-5. Run `node bin/video-maker publish <test run> --only youtube`, then check Studio and delete the test video by hand.
-
-## Every run after that
-
-```bash
-node bin/video-maker review-publish ~/Videos/<run>      # edit, tick, approve on http://127.0.0.1:8765
-node bin/video-maker publish ~/Videos/<run> --dry-run
-node bin/video-maker publish ~/Videos/<run>
-node bin/video-maker publish-status ~/Videos/<run>
+```text
+==================================================
+LONG VIDEO
+==================================================
+TITLE (pick one, best first)
+1. …
+DESCRIPTION
+…                      hashtags on their own line
+CHAPTERS
+0:00 …
+TAGS
+a, b, c
+PINNED COMMENT
+…
+==================================================
+SHORT 1                own TITLE, DESCRIPTION, TAGS and PINNED COMMENT; [link to the full video] where the link goes
+==================================================
+==================================================
+REEL 1                 optional: DESCRIPTION = the Instagram caption; without it the Short's text is used
+==================================================
+==================================================
+CREDITS                becomes image-rights.txt
+==================================================
 ```
 
-- A render holds the lock, so `publish` refuses to start until the render is done.
-- Ctrl-C stops at a safe point. `publish <run> --resume` continues the same upload session, so a video is never uploaded twice.
-- A destination marked `done` in `publish/receipt.json` is never uploaded again.
-- Things the APIs cannot do, or that stay manual on purpose (pinning the comment, end screens, the Short's related video, Instagram music), are listed in `video-engine/config/publish-manual.json` and shown in `publish/REVIEW.md`.
+An `.srt` with the same name as a video is uploaded as its captions.
+
+## Growing the channel
+
+- On the page, "Ideas for more reach" checks titles, chapters, hashtags and captions, and says whether a hint is a platform rule, a study or a rule of thumb.
+- `bin/publish research "topic" --region IN` finds videos that beat **their own channel's** usual views, so you see what works and not only who is big.
+- `bin/publish stats` shows the second where viewers leave each of your videos, and feeds `lessons.md`.
+
+Both write to `~/Videos/_learning/`. They show what appears together, not what causes views.
+
+`bin/publish help` lists everything. Runs with upload kits (`video-maker review-publish` / `publish`) work as before.

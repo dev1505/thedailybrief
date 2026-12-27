@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { Readable } from "stream";
-import { GRAPH_VERSION_DEFAULT, PublishConfig, readSecret, redact, writeSecret } from "./config.js";
+import { GRAPH_VERSION_DEFAULT, PublishConfig, readSecret, redact, updateConfig, writeSecret } from "./config.js";
 import { Deps, AuthError, HttpError, NotSetUp, QuotaError, checkAbort, readBody, withRetry } from "./http.js";
 import { PublishJson } from "./build.js";
 import { ReceiptEntry, appendReceipt, latest, loadReceipt } from "./receipt.js";
@@ -18,30 +18,32 @@ import { fillPlaceholders, JobResult } from "./youtube.js";
 const GRAPH = "https://graph.facebook.com";
 const RUPLOAD = "https://rupload.facebook.com/ig-api-upload";
 
-export function instagramSetup(cfg: PublishConfig, now = new Date()): { ok: boolean; problem?: string; token?: string; userId?: string; version: string; expiresSoon?: string } {
+export function instagramSetup(cfg: PublishConfig, now = new Date()): { ok: boolean; problem?: string; token?: string; userId?: string; version: string; expiresSoon?: string; page?: boolean } {
   const version = cfg.instagram?.graphVersion || GRAPH_VERSION_DEFAULT;
   const t = readSecret(cfg.instagram?.tokenFile || "instagram-token.json");
-  if (!t.data?.access_token) return { ok: false, version, problem: `Instagram ${t.problem || "not set up: no access_token"} (docs/publishing-setup.md, step Instagram; then node bin/video-maker publish-auth instagram)` };
+  if (!t.data?.access_token) return { ok: false, version, problem: `Instagram ${t.problem || "not set up: no access_token"} (docs/publishing-setup.md, step Instagram; then bin/publish login instagram)` };
   if (!cfg.instagram?.userId) return { ok: false, version, problem: "Instagram not set up: instagram.userId missing in ~/.video-maker/publish.config.json" };
   let expiresSoon: string | undefined;
   if (t.data.expires_at) {
     const left = Date.parse(t.data.expires_at) - now.getTime();
-    if (left <= 0) return { ok: false, version, problem: `Instagram token expired at ${t.data.expires_at}: make a new long-lived token (node bin/video-maker publish-auth instagram)` };
-    if (left < 7 * 86400e3) expiresSoon = `the Instagram token expires at ${t.data.expires_at} (in ${(left / 86400e3).toFixed(1)} days): renew it with node bin/video-maker publish-auth instagram`;
+    if (left <= 0) return { ok: false, version, problem: `Instagram token expired at ${t.data.expires_at}: make a new long-lived token (bin/publish login instagram)` };
+    if (left < 7 * 86400e3) expiresSoon = `the Instagram token expires at ${t.data.expires_at} (in ${(left / 86400e3).toFixed(1)} days): renew it with bin/publish login instagram`;
   }
-  return { ok: true, version, token: t.data.access_token, userId: String(cfg.instagram.userId), expiresSoon };
+  return { ok: true, version, token: t.data.access_token, userId: String(cfg.instagram.userId), expiresSoon, page: t.data.kind === "page" };
 }
 
 export class InstagramClient {
   readonly version: string;
   readonly userId: string;
   private token: string;
+  private page: boolean;
   constructor(cfg: PublishConfig, private deps: Deps) {
     const s = instagramSetup(cfg, deps.now());
     if (!s.ok) throw new NotSetUp(s.problem);
     this.version = s.version;
     this.userId = s.userId!;
     this.token = s.token!;
+    this.page = !!s.page;
   }
 
   private fail(status: number, txt: string, what: string): never {
@@ -51,7 +53,7 @@ export class InstagramClient {
     } catch {}
     const code = Number(err.code);
     const sub = Number(err.error_subcode);
-    if (code === 190 || status === 401) throw new AuthError(`${what}: Instagram rejected the token (${err.message ? redact(err.message).slice(0, 120) : "HTTP " + status}): renew it with node bin/video-maker publish-auth instagram`);
+    if (code === 190 || status === 401) throw new AuthError(`${what}: Instagram rejected the token (${err.message ? redact(err.message).slice(0, 120) : "HTTP " + status}): renew it with bin/publish login instagram`);
     if ([4, 9, 17, 32, 613].includes(code) || sub === 2207042 || status === 429)
       throw new QuotaError(`${what}: Instagram rate or publishing limit (${redact(err.message || "code " + code).slice(0, 120)})`, new Date(this.deps.now().getTime() + 3600e3).toISOString());
     throw new HttpError(status, txt, what);
@@ -74,6 +76,11 @@ export class InstagramClient {
 
   /** the Instagram accounts this token manages (proves the token belongs to the configured account) */
   async accounts(): Promise<Array<{ id: string; username: string }>> {
+    if (this.page) {
+      // a Page token reaches exactly its own Instagram account
+      const a = await this.graph("GET", this.userId, { fields: "id,username" }, "Instagram account");
+      return [{ id: String(a.id), username: String(a.username || "") }];
+    }
     const j = await this.graph("GET", "me/accounts", { fields: "instagram_business_account{id,username}", limit: "100" }, "me/accounts");
     return ((j.data || []) as any[]).map((p) => p.instagram_business_account).filter(Boolean).map((a) => ({ id: String(a.id), username: String(a.username || "") }));
   }
@@ -103,7 +110,17 @@ export class InstagramClient {
   }
 }
 
-export async function publishInstagram(runDir: string, key: string, pj: PublishJson, client: InstagramClient, deps: Deps, opts: { approvedAt?: string; waitMin?: number } = {}): Promise<JobResult> {
+export async function publishInstagram(runDir: string, key: string, pj: PublishJson, client: InstagramClient, deps: Deps, opts: { approvedAt?: string; waitMin?: number; cover?: () => Promise<{ url: string; undo: () => Promise<void> } | null> } = {}): Promise<JobResult> {
+  let lent: { url: string; undo: () => Promise<void> } | null = null;
+  try {
+    return await publishReel(runDir, key, pj, client, deps, { ...opts, cover: opts.cover && (async () => (lent = await opts.cover!())) });
+  } finally {
+    // the cover was only public while Instagram fetched it
+    if (lent) await (lent as any).undo().catch((e: any) => deps.log(`  instagram:${key}: the cover picture is still shared by link in Drive (${redact(e?.message || e).slice(0, 120)}): stop sharing it by hand`));
+  }
+}
+
+async function publishReel(runDir: string, key: string, pj: PublishJson, client: InstagramClient, deps: Deps, opts: { approvedAt?: string; waitMin?: number; cover?: () => Promise<{ url: string; undo: () => Promise<void> } | null> }): Promise<JobResult> {
   const dest = `instagram:${key}`;
   const o = (pj.outputs as any)[key];
   const ig = o.instagram;
@@ -135,6 +152,15 @@ export async function publishInstagram(runDir: string, key: string, pj: PublishJ
       ...extra,
     });
   const onRetry = () => retries++;
+  /** Instagram could not use the lent cover: the same Reel once more, with a frame of the video as cover */
+  const withoutCover = async (why: string): Promise<JobResult> => {
+    deps.log(`  ${dest}: Instagram did not take the cover picture (${why}); using a frame of the video. Change it in the app: Edit → Cover`);
+    containerId = null;
+    steps = [];
+    mark("running", "retry without cover");
+    return publishReel(runDir, key, pj, client, deps, { ...opts, cover: undefined });
+  };
+  let usedCover = false;
   const status = async () => (await withRetry(deps, `${dest} status`, () => client.graph("GET", containerId!, { fields: "status_code,status" }, "container status"), onRetry)) as { status_code?: string; status?: string };
   /** a container that is already PUBLISHED: find its media instead of publishing again */
   const recover = async (): Promise<string | null> => {
@@ -171,9 +197,20 @@ export async function publishInstagram(runDir: string, key: string, pj: PublishJ
     };
     if (ig.coverUrl) params.cover_url = ig.coverUrl;
     else if (ig.thumbOffsetMs != null) params.thumb_offset = String(ig.thumbOffsetMs);
+    if (!ig.coverUrl && ig.coverFile && opts.cover) {
+      const c = await opts.cover().catch((e) => (deps.log(`  ${dest}: cover: ${redact(e?.message || e).slice(0, 160)}`), null));
+      if (c) (params.cover_url = c.url), delete params.thumb_offset, (usedCover = true);
+      else deps.log(`  ${dest}: no public link for the cover picture (it needs the Google Drive sign-in); using a frame of the video. Change it in the app: Edit → Cover`);
+    }
     if ((ig.collaborators || []).length) params.collaborators = JSON.stringify(ig.collaborators);
     if (ig.trialReel) params.trial_params = JSON.stringify({ graduation_strategy: "MANUAL" });
-    const j = await withRetry(deps, `${dest} container`, () => client.graph("POST", `${client.userId}/media`, params, "create Reel container"), onRetry);
+    let j: any;
+    try {
+      j = await withRetry(deps, `${dest} container`, () => client.graph("POST", `${client.userId}/media`, params, "create Reel container"), onRetry);
+    } catch (e) {
+      if (usedCover && e instanceof HttpError && e.status < 500) return withoutCover(redact(e.message).slice(0, 120));
+      throw e;
+    }
     containerId = String(j.id);
     steps = ["container"];
     mark("running", "container");
@@ -203,6 +240,7 @@ export async function publishInstagram(runDir: string, key: string, pj: PublishJ
         }
         break;
       }
+      if (s.status_code === "ERROR" && usedCover) return withoutCover(redact(s.status || "ERROR").slice(0, 120));
       if (s.status_code === "ERROR" || s.status_code === "EXPIRED") {
         mark("failed", steps[steps.length - 1], { error: `Instagram container ${s.status_code}: ${redact(s.status || "").slice(0, 200)} (usually the file spec; nothing was deleted)` });
         return { status: "failed", error: s.status_code };
@@ -258,6 +296,21 @@ export async function saveInstagramToken(cfg: PublishConfig, deps: Deps, token: 
     const j = JSON.parse(txt);
     token = j.access_token;
     if (j.expires_in) expiresAt = new Date(deps.now().getTime() + Number(j.expires_in) * 1000).toISOString();
+  }
+  // a long-lived token gives a Page token that does not expire: that one is kept, so there is no 60-day renewal
+  if (expiresAt) {
+    const q = new URLSearchParams({ fields: "name,access_token,instagram_business_account{id,username}", limit: "100", access_token: token });
+    const r = await deps.fetch(`${GRAPH}/${version}/me/accounts?${q}`, { method: "GET" });
+    const txt = await readBody(r);
+    if (!r.ok) throw new AuthError(`cannot read your Facebook Pages: HTTP ${r.status} ${redact(txt).slice(0, 200)}`);
+    const pages = ((JSON.parse(txt).data || []) as any[]).filter((p) => p.instagram_business_account && p.access_token);
+    const want = cfg.instagram?.userId ? String(cfg.instagram.userId) : null;
+    const p = want ? pages.find((x) => String(x.instagram_business_account.id) === want) : pages.length === 1 ? pages[0] : null;
+    if (!p) throw new AuthError(pages.length ? `choose the account: put instagram.userId in ~/.video-maker/publish.config.json (${pages.map((x) => `${x.instagram_business_account.id} = @${x.instagram_business_account.username}`).join(", ")}) and run this again` : "no Instagram professional account is linked to a Facebook Page of this login (docs/publishing-setup.md, step 4)");
+    const ig = p.instagram_business_account;
+    const file = writeSecret(cfg.instagram?.tokenFile || "instagram-token.json", { access_token: p.access_token, expires_at: null, kind: "page", saved: deps.now().toISOString() });
+    updateConfig({ instagram: { userId: String(ig.id) } });
+    return `Saved the Instagram sign-in for @${ig.username} (${ig.id}) to ${file} (chmod 600). It does not expire; you only need this again after changing your Facebook password or removing the app.`;
   }
   const file = writeSecret(cfg.instagram?.tokenFile || "instagram-token.json", { access_token: token, expires_at: expiresAt, saved: deps.now().toISOString() });
   return `Saved the Instagram token to ${file} (chmod 600)${expiresAt ? `; it expires ${expiresAt}` : "; expiry unknown (no instagram-app.json to exchange it for a long-lived token)"}.`;

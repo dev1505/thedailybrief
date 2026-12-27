@@ -13,5 +13,6 @@ Any request for a video, whether a full script, a rough brief or only a topic, f
    research and footage, opus for design and review, fable for the story and script. Pass no other model. The owner has asked for this:
    it counts as the request to use subagents, for video productions only.
 5. **PC first.** `bin/studio pc` at the start. One heavy job at a time. Never reboot, sleep, or touch Tailscale or the network.
-6. Don't stop to ask for approval between layers unless the owner asked to see something first. Never upload.
+6. Don't stop to ask for approval between layers unless the owner asked to see something first. Never upload:
+   the owner does that with `bin/publish` (page, manual approval, then Drive, YouTube, Shorts, Instagram; `docs/publishing-setup.md`).
 7. Commit and push code after each piece of work. Never commit run folders, footage, sounds or secrets.

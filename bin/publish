@@ -1,0 +1,12 @@
+#!/bin/bash
+# publish: review a finished video, approve it, and send it to Google Drive, YouTube, Shorts and Instagram.
+# bin/publish help lists the commands. One-time setup: docs/publishing-setup.md
+set -e
+E="$(cd "$(dirname "$(readlink -f "$0")")/../video-engine" && pwd)"
+J="$E/dist/publish/cli.js"
+# rebuild after a code change, so the page is never an old one
+if [ ! -f "$J" ] || [ -n "$(find "$E/src" -name '*.ts' -newer "$J" -print -quit)" ]; then
+  [ -d "$E/node_modules" ] || (cd "$E" && npm ci --silent)
+  (cd "$E" && node_modules/.bin/tsc -p .) && touch "$J"
+fi
+exec node "$J" "$@"

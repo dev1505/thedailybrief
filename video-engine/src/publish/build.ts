@@ -5,10 +5,12 @@ import { spawnSync } from "child_process";
 import { FFPROBE } from "../util.js";
 import { reelCaption, suggestCategory } from "../publishmd.js";
 import { isOverridden, recordOverride } from "../runstate.js";
+import { freshFolder, folderItems } from "./folder.js";
+import { isFinishedFolder } from "./folder.js";
 import {
   OUTPUTS,
   OutputKey,
-  DESTINATION_ORDER,
+  orderDestinations,
   bytesOf,
   datedSlug,
   loadConfig,
@@ -50,6 +52,8 @@ export interface InstagramOut {
   caption?: string;
   coverUrl?: string | null;
   thumbOffsetMs?: number | null;
+  /** finished folders: a local JPEG, handed to Instagram through a short-lived Drive link */
+  coverFile?: string | null;
   shareToFeed?: boolean;
   collaborators?: string[];
   trialReel?: boolean;
@@ -71,15 +75,17 @@ export interface ReviewItem {
 }
 export interface PublishJson {
   version: 1;
+  /** "folder" = a finished ~/Videos/<name>/ folder with description.txt; absent = a run with upload kits */
+  kind?: "folder";
   run: string;
   outputs: Partial<Record<OutputKey, OutputEntry>>;
-  drive: { enabled: boolean; remote: string; exclude: string[] };
+  drive: { enabled: boolean; remote: string; exclude: string[]; files?: Array<{ local: string; remote: string }> };
   review: { items: ReviewItem[]; ticks: Record<string, { at: string }> };
   edited: string[];
 }
 
-export const YT = { TITLE_MAX: 100, DESC_MAX_BYTES: 5000, TAGS_MAX: 500, THUMB_MAX: 2 * 1024 * 1024 };
-export const IG = { CAPTION_MAX: 2200, HASHTAGS_MAX: 30, MENTIONS_MAX: 20, MAX_BYTES: 300 * 1024 * 1024, MIN_S: 3, MAX_S: 15 * 60 };
+export const YT = { TITLE_MAX: 100, DESC_MAX_BYTES: 5000, TAGS_MAX: 500, THUMB_MAX: 50 * 1024 * 1024 };
+export const IG = { CAPTION_MAX: 2200, HASHTAGS_MAX: 5, MENTIONS_MAX: 20, MAX_BYTES: 300 * 1024 * 1024, MIN_S: 3, MAX_S: 15 * 60 };
 /** length of a filled-in {{en.youtube.url}} ("https://www.youtube.com/watch?v=" + 11) */
 const URL_LEN = 43;
 const CATEGORY_IDS: Record<string, string> = { "News & Politics": "25", Entertainment: "24", Sports: "17", "Science & Technology": "28", Gaming: "20", Education: "27", "People & Blogs": "22" };
@@ -186,9 +192,9 @@ function setPath(o: any, p: string, v: any) {
 }
 /** the editable fields (paths relative to the publish.json root) */
 export function editablePaths(pj: PublishJson): string[] {
-  const out: string[] = ["drive.enabled", "drive.remote"];
+  const out: string[] = pj.kind === "folder" ? ["drive.enabled"] : ["drive.enabled", "drive.remote"];
   const yt = ["enabled", "title", "description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage", "selfDeclaredMadeForKids", "containsSyntheticMedia", "privacy", "publishAt", "thumbnail", "captions", "playlistId", "pinnedComment"];
-  const ig = ["enabled", "caption", "coverUrl", "thumbOffsetMs", "shareToFeed", "collaborators", "trialReel"];
+  const ig = ["enabled", "caption", "coverFile", "coverUrl", "thumbOffsetMs", "shareToFeed", "collaborators", "trialReel"];
   for (const [k, o] of Object.entries(pj.outputs)) {
     out.push(...yt.map((f) => `outputs.${k}.youtube.${f}`));
     if (o?.format === "short") out.push(...ig.map((f) => `outputs.${k}.instagram.${f}`));
@@ -213,9 +219,10 @@ function writeIfChanged(runDir: string, pj: PublishJson): boolean {
 export function buildPublish(runDir: string): { file: string; publish: PublishJson; changed: boolean; problems: string[] } {
   const root = path.resolve(runDir);
   const prev = loadPublish(root);
-  const pj = fresh(root);
+  const folder = isFinishedFolder(root);
+  const pj = folder ? freshFolder(root) : fresh(root);
   const problems: string[] = [];
-  if (!Object.keys(pj.outputs).length) problems.push(`no upload kits with a video in ${path.join(root, "upload")}: run video-maker package ${root} first`);
+  if (!Object.keys(pj.outputs).length) problems.push(folder ? `no videos found in ${root}: name them like en-long.mp4, en-short-1.mp4` : `no upload kits with a video in ${path.join(root, "upload")}: run video-maker package ${root} first`);
   if (prev) {
     for (const p of prev.edited || []) {
       const v = getPath(prev, p);
@@ -229,7 +236,7 @@ export function buildPublish(runDir: string): { file: string; publish: PublishJs
   const ids = new Set(pj.review.items.map((i) => i.id));
   pj.review.ticks = Object.fromEntries(Object.entries(pj.review.ticks).filter(([id]) => ids.has(id)));
   const changed = writeIfChanged(root, pj);
-  if (changed && pj.edited.length && isOverridden(root, "publish/publish.json")) {
+  if (!folder && changed && pj.edited.length && isOverridden(root, "publish/publish.json")) {
     try {
       recordOverride(root, "publish/publish.json", `edited on the review page: ${pj.edited.join(", ")}`);
     } catch {}
@@ -262,7 +269,7 @@ export function saveEdits(runDir: string, edits: Record<string, unknown>, ticks?
   }
   pj.review.ticks = Object.fromEntries(Object.entries(pj.review.ticks).filter(([id]) => ids.has(id)));
   writeIfChanged(root, pj);
-  if (changed.length) {
+  if (changed.length && pj.kind !== "folder") {
     try {
       recordOverride(root, "publish/publish.json", `edited on the review page: ${pj.edited.join(", ")}`);
     } catch {}
@@ -275,7 +282,7 @@ function normaliseField(p: string, v: unknown): unknown {
   if (["enabled", "selfDeclaredMadeForKids", "containsSyntheticMedia", "shareToFeed", "trialReel"].includes(f)) return v === true || v === "true";
   if (f === "tags" || f === "collaborators") return (Array.isArray(v) ? v : String(v ?? "").split(",")).map((x) => String(x).trim().replace(/^@/, f === "collaborators" ? "" : "")).filter(Boolean);
   if (f === "thumbOffsetMs") return v === null || v === "" ? null : Math.max(0, Math.round(Number(v) || 0));
-  if (["publishAt", "thumbnail", "captions", "playlistId", "coverUrl"].includes(f)) return v === null || String(v ?? "").trim() === "" ? null : String(v).trim();
+  if (["publishAt", "thumbnail", "captions", "playlistId", "coverUrl", "coverFile"].includes(f)) return v === null || String(v ?? "").trim() === "" ? null : String(v).trim();
   if (f === "privacy") return ["public", "unlisted", "private"].includes(String(v)) ? String(v) : "private";
   return String(v ?? "");
 }
@@ -290,7 +297,7 @@ export function destinationsOf(pj: PublishJson): string[] {
     if (o?.youtube?.enabled) d.push(`youtube:${k}`);
     if (o?.format === "short" && o.instagram?.enabled) d.push(`instagram:${k}`);
   }
-  return DESTINATION_ORDER.filter((x) => d.includes(x));
+  return orderDestinations(d);
 }
 
 /** every file that will be uploaded to YouTube/Instagram (hashed by the approval), relative to the run folder */
@@ -301,7 +308,9 @@ export function filesToUpload(pj: PublishJson): string[] {
     if (o.youtube?.enabled || (o.format === "short" && o.instagram?.enabled)) f.add(o.file);
     if (o.youtube?.enabled && o.youtube.thumbnail) f.add(o.youtube.thumbnail);
     if (o.youtube?.enabled && o.youtube.captions) f.add(o.youtube.captions);
+    if (o.format === "short" && o.instagram?.enabled && o.instagram.coverFile) f.add(o.instagram.coverFile);
   }
+  if (pj.kind === "folder" && pj.drive.enabled) for (const x of pj.drive.files || []) f.add(x.local);
   return [...f].sort();
 }
 
@@ -325,6 +334,11 @@ function reportItems(runDir: string): ReviewItem[] {
 }
 
 export function computeItems(runDir: string, pj: PublishJson): ReviewItem[] {
+  if (pj.kind === "folder") {
+    const f = folderItems(runDir, pj).map((i) => item(i.level, i.source, i.text));
+    for (const c of fieldChecks(runDir, pj)) if (c.status !== "PASS") f.push(item(c.status === "FAIL" ? "FAIL" : "WARNING", c.dest, `${c.check}: ${c.detail}`));
+    return f;
+  }
   const items: ReviewItem[] = [];
   const gate = readJson<any>(path.join(runDir, "qa", "gate.json"));
   if (gate) {
@@ -361,9 +375,14 @@ export function computeItems(runDir: string, pj: PublishJson): ReviewItem[] {
   return items.filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true)));
 }
 
+/** a finished folder has one Run button instead of ticks: its warnings are shown, only a FAIL blocks */
+export function untickedItems(pj: PublishJson, items: ReviewItem[]): ReviewItem[] {
+  return pj.kind === "folder" ? [] : items.filter((i) => i.level !== "FAIL" && !pj.review.ticks[i.id]);
+}
+
 export function reviewState(pj: PublishJson): { fails: ReviewItem[]; unticked: ReviewItem[]; ready: boolean } {
   const fails = pj.review.items.filter((i) => i.level === "FAIL");
-  const unticked = pj.review.items.filter((i) => i.level !== "FAIL" && !pj.review.ticks[i.id]);
+  const unticked = untickedItems(pj, pj.review.items);
   return { fails, unticked, ready: !fails.length && !unticked.length && destinationsOf(pj).length > 0 };
 }
 
@@ -506,9 +525,10 @@ export function fieldChecks(runDir: string, pj: PublishJson): FieldCheck[] {
         if (!fs.existsSync(tf)) add(d, "thumbnail", `${y.thumbnail} is missing`);
         else {
           const im = imageInfo(tf);
-          const p = !im.type ? "not a JPEG or PNG" : im.bytes > YT.THUMB_MAX ? `${(im.bytes / 1048576).toFixed(1)} MB, over 2 MB` : im.width < 640 || Math.abs(im.width / Math.max(1, im.height) - 16 / 9) > 0.02 ? `${im.width}x${im.height}: needs 16:9, at least 640 wide` : null;
+          const ratio = o.format === "short" ? 9 / 16 : 16 / 9;
+          const p = !im.type ? "not a JPEG or PNG" : im.bytes > YT.THUMB_MAX ? `${(im.bytes / 1048576).toFixed(1)} MB, over 50 MB` : Math.min(im.width, im.height) < 360 || Math.abs(im.width / Math.max(1, im.height) - ratio) > 0.02 ? `${im.width}x${im.height}: needs ${o.format === "short" ? "9:16" : "16:9, at least 640 wide"}` : null;
           add(d, "thumbnail", p, false, `${im.type} ${im.width}x${im.height}, ${(im.bytes / 1024).toFixed(0)} KB`);
-          if (!p && (im.width !== 1280 || im.height !== 720)) add(d, "thumbnail size", `${im.width}x${im.height}; YouTube recommends 1280x720 (it will be scaled)`, true);
+          if (!p && o.format === "long" && im.width < 1280) add(d, "thumbnail size", `${im.width}x${im.height}; YouTube recommends 1280x720 (it will be scaled)`, true);
         }
       }
       if (y.captions && !fs.existsSync(path.join(runDir, y.captions))) add(d, "captions", `${y.captions} is missing`);
@@ -543,10 +563,14 @@ export function fieldChecks(runDir: string, pj: PublishJson): FieldCheck[] {
       if (v.sampleRate && v.sampleRate > 48000) p.push(`audio ${v.sampleRate} Hz, needs 48 kHz or lower`);
       add(d, "Reel file", p.length ? p.join("; ") : null, false, `${v.width}x${v.height} ${v.vcodec}/${v.acodec} ${v.fps?.toFixed(0)} fps ${v.duration?.toFixed(1)} s`);
       if (i.coverUrl) add(d, "cover", /^https:\/\/\S+\.(jpe?g)(\?\S*)?$/i.test(i.coverUrl) ? null : "cover URL must be a public https link to a JPEG", false, i.coverUrl);
-      else add(d, "cover", i.thumbOffsetMs != null && i.thumbOffsetMs > (v.duration || 0) * 1000 ? `cover frame at ${i.thumbOffsetMs} ms is after the end of the video` : null, false, `frame at ${i.thumbOffsetMs ?? 0} ms`);
+      else if (i.coverFile) {
+        const cf = path.join(runDir, i.coverFile);
+        const im = fs.existsSync(cf) ? imageInfo(cf) : null;
+        add(d, "cover", !im ? `${i.coverFile} is missing` : im.type !== "jpeg" ? "the cover must be a JPEG" : im.bytes > 8 * 1024 * 1024 ? "the cover is over 8 MB" : null, false, i.coverFile);
+      } else add(d, "cover", i.thumbOffsetMs != null && i.thumbOffsetMs > (v.duration || 0) * 1000 ? `cover frame at ${i.thumbOffsetMs} ms is after the end of the video` : null, false, `frame at ${i.thumbOffsetMs ?? 0} ms`);
     }
   }
-  if (pj.drive?.enabled) add("drive", "Drive folder", /^[\w.\- ]+:.+/.test(pj.drive.remote || "") ? null : `"${pj.drive.remote}" is not an rclone remote path like gdrive:AiVideos/<folder>`, false, pj.drive.remote);
+  if (pj.drive?.enabled) add("drive", "Drive folder", pj.kind === "folder" ? null : /^[\w.\- ]+:.+/.test(pj.drive.remote || "") ? null : `"${pj.drive.remote}" is not an rclone remote path like gdrive:AiVideos/<folder>`, false, pj.drive.remote);
   if (!destinationsOf(pj).length) add("publish", "destinations", "every destination is switched off");
   return out;
 }

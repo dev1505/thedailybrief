@@ -69,10 +69,10 @@ export function approve(runDir: string, opts: { typedSlug: string; by?: string; 
     destinations: destinationsOf(pj!),
   };
   writeJsonAtomic(approvedPath(root), a);
-  try {
+  if (pj!.kind !== "folder") try {
     markStage(root, "review", "completed", { note: `approved by ${a.approvedBy}; expires ${a.expiresAt}` });
   } catch {}
-  appendRunLog(root, `review: approved by ${a.approvedBy} for ${a.destinations.join(", ")} (expires ${a.expiresAt})`);
+  if (pj!.kind !== "folder") appendRunLog(root, `review: approved by ${a.approvedBy} for ${a.destinations.join(", ")} (expires ${a.expiresAt})`);
   writeReviewMarkdown(root);
   return a;
 }

@@ -13,6 +13,10 @@ All commands below run from **this folder** (`latestvids/`), not from `video-eng
 
 ---
 
+## Publish a finished video
+
+`bin/publish` opens a page to review, choose platforms, approve and upload (Google Drive, YouTube, Shorts, Instagram). Setup and format: [docs/publishing-setup.md](docs/publishing-setup.md).
+
 ## 0. Before every run (the PC restarts when overloaded)
 
 ```bash

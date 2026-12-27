@@ -10,6 +10,11 @@ Read `video-engine/docs/agent-rules.md` first.
 Output: one file, `RUN/description.txt`, ready to copy: 3 title options for the long video and 3 for the Short (under 60 characters, true, the famous
 name first), the long description (hook lines, what is in it, `CHAPTERS` left as a marked gap, question for viewers, credits for every clip, picture
 and sound from the lists, hashtags), the Short's description, tags, pinned comment, and 2 thumbnail wordings of 2-4 words. No news outlets, no dates.
+**Use the block format in `docs/publishing-setup.md` ("A folder it understands")**, because `bin/publish` uploads from this file: one block per video
+(LONG VIDEO, SHORT 1, SHORT 2 …, CREDITS). Every Short gets its OWN title, 1-2 teaser lines (not the long summary: raise the question the full
+video answers), `[link to the full video]`, hashtags, tags and pinned comment. The first two lines of a description repeat the title's main words.
+Leave out like/subscribe lines: the tool adds them. Finish with `bin/publish check NAME` once the files are in the folder: no FAIL, no "has no text".
+Thumbnail wordings go in your report, not in the file.
 In layer 7 you are called again with `studio times` to fill the chapters and complete the credits.
 
 **Only when the owner asks for upload kits** (a finished run): the steps below. Input: `RUN/qa/report.md`, `RUN/topics.json` if present.

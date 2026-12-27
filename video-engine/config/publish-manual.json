@@ -1,7 +1,7 @@
 {
   "$comment": "Settings no API offers (or that we keep manual on purpose). Shown on the review page and in publish/REVIEW.md; done by hand in the apps after `video-maker publish`. Add lines as platforms change.",
   "youtube": [
-    "Pin the comment by hand in YouTube Studio (the pinned-comment text is on the review page; no automatic commenting)",
+    "Pin the comment by hand in YouTube Studio (YouTube has no API for pinning; `bin/publish` posts the comment, runs with upload kits leave it to you)",
     "End screens and cards (YouTube Studio → Editor)",
     "Shorts: set the related video to the long video (Shorts → Related video) — the API cannot set it",
     "Shorts: pick the cover frame in the YouTube app if you want a different one (the API thumbnail is often ignored for Shorts)",

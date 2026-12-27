@@ -83,7 +83,7 @@ function allowedMedia(pj: PublishJson): Set<string> {
 
 const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".srt": "text/plain; charset=utf-8", ".vtt": "text/vtt" };
 
-function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: string) {
+export function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: string) {
   const size = fs.statSync(file).size;
   const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ""));
@@ -104,7 +104,7 @@ function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: str
   fs.createReadStream(file).pipe(res);
 }
 
-function readBody(req: http.IncomingMessage, max = 4 << 20): Promise<string> {
+export function readBody(req: http.IncomingMessage, max = 4 << 20): Promise<string> {
   return new Promise((resolve, reject) => {
     let n = 0;
     const chunks: Buffer[] = [];

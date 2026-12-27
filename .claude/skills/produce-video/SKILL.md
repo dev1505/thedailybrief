@@ -34,7 +34,7 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 | **5 Sync** | see below | you; `render-runner` (haiku) runs the commands | `studio gate` passes for both |
 | **6 Render** | `studio render RUN short`, then `long` | `render-runner` (haiku), in the background | two files |
 | **7 Check** | `studio check`; look at every sheet; thumbnails A/B and the Short's; description with chapters from `studio times` | `qa-reviewer` (opus), you decide | nothing left to fix |
-| **8 Deliver** | report; commit and push code; update memory with new feedback | you | see the end |
+| **8 Deliver** | `bin/publish check NAME` shows no FAIL; tell the owner to run `bin/publish NAME`; report; commit and push code; update memory with new feedback | you | see the end |
 
 ### Layer 5, sync: the exact order
 1. `studio preview RUN long`, then `short`: voice and timing.

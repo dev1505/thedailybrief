@@ -14,7 +14,8 @@ import * as crypto from "crypto";
  * VIDEO_MAKER_HOME moves the whole folder (tests use a temp folder).
  */
 
-export type OutputKey = "en" | "hi" | "en-short" | "hi-short";
+/** "en", "hi", "en-short", "hi-short" for upload kits; the file name ("en-long", "en-short-2") for a finished folder */
+export type OutputKey = string;
 export const OUTPUTS: Array<{ key: OutputKey; kit: string; format: "long" | "short"; lang: "en" | "hi" }> = [
   { key: "en", kit: "en-long", format: "long", lang: "en" },
   { key: "hi", kit: "hi-long", format: "long", lang: "hi" },
@@ -23,16 +24,25 @@ export const OUTPUTS: Array<{ key: OutputKey; kit: string; format: "long" | "sho
 ];
 
 /** upload order: backup first, long videos before the Shorts that link to them, Reels last */
-export const DESTINATION_ORDER = ["drive", "youtube:en", "youtube:hi", "youtube:en-short", "youtube:hi-short", "instagram:en-short", "instagram:hi-short"];
+export function orderDestinations(dests: string[]): string[] {
+  const rank = (d: string) => (d === "drive" ? 0 : d.startsWith("instagram:") ? 3 : /short/.test(d) ? 2 : 1);
+  return [...dests].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
 
 export interface PublishConfig {
   approvedBy?: string;
+  /** used in descriptions and captions of finished folders */
+  channel?: { name?: string; instagramHandle?: string; youtubeUrl?: string; cta?: string; ctaHinglish?: string; ctaInstagram?: string };
+  /** the starting choices for every new finished folder ("make this my default" on the page) */
+  defaults?: { drive?: boolean; youtubeLong?: boolean; youtubeShorts?: boolean; instagram?: boolean; privacy?: "public" | "unlisted" | "private"; categoryId?: string; playlistId?: string; shortsPlaylistId?: string };
   youtube?: {
     channelId?: string;
     clientFile?: string; // in secrets/, default youtube-client.json (the "Desktop app" OAuth client JSON)
     tokenFile?: string; // in secrets/, default youtube-token.json (refresh token, written by publish-auth youtube)
     maxUploadsPerDay?: number;
     processingWaitMin?: number;
+    /** written by `publish test`: false = Google keeps this API project's uploads private (project not audited yet) */
+    publicAllowed?: boolean;
   };
   instagram?: {
     userId?: string;
@@ -40,7 +50,7 @@ export interface PublishConfig {
     appFile?: string; // in secrets/, default instagram-app.json ({app_id, app_secret}) for the long-lived token exchange
     graphVersion?: string;
   };
-  drive?: { remote?: string; folder?: string; rclone?: string };
+  drive?: { remote?: string; folder?: string; rclone?: string; tokenFile?: string };
 }
 
 export function vmHome(): string {
@@ -61,6 +71,16 @@ export function loadConfig(): { config: PublishConfig; exists: boolean; file: st
   } catch (e) {
     return { config: {}, exists: true, file, error: `cannot read ${file}: ${e instanceof Error ? e.message : e}` };
   }
+}
+
+/** merge settings into publish.config.json (the sign-in commands store ids here, never secrets) */
+export function updateConfig(patch: Record<string, any>): PublishConfig {
+  const { config, error } = loadConfig();
+  if (error) throw new Error(error);
+  const next: any = { ...config };
+  for (const [k, v] of Object.entries(patch)) next[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...(next[k] || {}), ...v } : v;
+  writeJsonAtomic(configPath(), next);
+  return next;
 }
 
 export const GRAPH_VERSION_DEFAULT = "v23.0";

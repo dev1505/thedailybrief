@@ -2,11 +2,12 @@ import * as fs from "fs";
 import * as path from "path";
 import { loadConfig, redact } from "./config.js";
 import { Deps, NotSetUp } from "./http.js";
-import { computeItems, fieldChecks, loadPublish, destinationsOf } from "./build.js";
+import { computeItems, fieldChecks, loadPublish, destinationsOf, untickedItems } from "./build.js";
 import { verifyApproval } from "./approve.js";
 import { youtubeSetup, YouTubeClient } from "./youtube.js";
 import { instagramSetup, InstagramClient } from "./instagram.js";
 import { driveSetup, driveFree, driveFiles } from "./drive.js";
+import { gdriveCheck } from "./gdrive.js";
 import { latest, loadReceipt } from "./receipt.js";
 
 /**
@@ -68,7 +69,7 @@ export async function preflight(runDir: string, opts: { destinations?: string[];
   // QA: what the review page showed, re-read now (a new QA FAIL after approval also stops)
   const items = computeItems(root, pj);
   const fails = items.filter((i) => i.level === "FAIL");
-  const unticked = items.filter((i) => i.level !== "FAIL" && !pj.review.ticks[i.id]);
+  const unticked = untickedItems(pj, items);
   add("QA", "all", fails.length || unticked.length ? "FAIL" : "PASS", fails.length || unticked.length ? [...fails.map((f) => `FAIL ${f.source}: ${f.text.slice(0, 200)}`), ...(unticked.length ? [`${unticked.length} WARNING/REVIEW item(s) not ticked: ${unticked.map((u) => u.source).slice(0, 4).join(", ")}`] : [])].join(" · ") : `no FAIL; ${items.length} item(s), all ticked`);
 
   // files and fields
@@ -94,9 +95,22 @@ export async function preflight(runDir: string, opts: { destinations?: string[];
     else if (opts.offline) add("Tokens", "YouTube", "SKIP", "offline: token and channel not checked");
     else {
       try {
-        const me = await new YouTubeClient(config, deps).me();
+        const client = new YouTubeClient(config, deps);
+        const me = await client.me();
         add("Tokens", "YouTube", "PASS", `signed in; channel "${me.title}"`);
         add("Right account", "YouTube", me.id === config.youtube.channelId ? "PASS" : "FAIL", me.id === config.youtube.channelId ? `channel id ${me.id} matches the config` : `signed in to channel ${me.id} ("${me.title}"), but the config says ${config.youtube.channelId}: nothing will be uploaded to the wrong channel`);
+        // a video that went up by hand (or from another PC) is never uploaded a second time
+        if (pj.kind === "folder") {
+          const recent = await client.recentUploads(me.id);
+          const known = new Set(rec.entries.map((e) => e.platformId).filter(Boolean));
+          const norm = (t: string) => t.toLowerCase().replace(/#shorts?\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+          for (const d of yt) {
+            const o = pj.outputs[d.split(":")[1]]!;
+            const names = [o.youtube.title, ...o.youtube.titleOptions].map(norm);
+            const hit = recent.find((r) => !known.has(r.id) && names.includes(norm(r.title)));
+            if (hit) add("Already on the channel", d, "FAIL", `"${hit.title}" is already there (https://youtu.be/${hit.id}). If that is this video, paste its link into "Already uploaded by hand"; otherwise change the title`);
+          }
+        }
       } catch (e) {
         add("Tokens", "YouTube", "FAIL", redact(e instanceof Error ? e.message : e));
       }
@@ -129,7 +143,10 @@ export async function preflight(runDir: string, opts: { destinations?: string[];
     }
   }
 
-  if (plats.has("drive")) {
+  if (plats.has("drive") && pj.kind === "folder") {
+    const g = await gdriveCheck(root, pj, config, deps, !!opts.offline);
+    add("Google Drive", "Drive", g.status, g.detail);
+  } else if (plats.has("drive")) {
     const s = await driveSetup(config, deps, pj.drive.remote);
     if (!s.ok) add("Tokens", "Drive", "FAIL", s.problem!);
     else if (opts.offline) add("Disk and network", "Drive", "SKIP", "offline: free space not checked");

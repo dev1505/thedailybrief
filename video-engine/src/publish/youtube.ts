@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
 import * as crypto from "crypto";
-import { PublishConfig, readSecret, redact, writeSecret } from "./config.js";
+import { PublishConfig, readSecret, redact, updateConfig, writeSecret } from "./config.js";
 import { Deps, AuthError, HttpError, NotSetUp, QuotaError, checkAbort, readBody, retryable, withRetry } from "./http.js";
 import { PublishJson } from "./build.js";
 import { ReceiptEntry, appendReceipt, latest, loadReceipt, loadSessions, saveSession, urlOf } from "./receipt.js";
@@ -18,18 +18,23 @@ const API = "https://www.googleapis.com/youtube/v3";
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-export const YT_SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.force-ssl"];
+export const YT_SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.force-ssl", "https://www.googleapis.com/auth/yt-analytics.readonly"];
+/** only the files this tool creates, nothing else in the owner's Drive */
+export const DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"];
+export type GoogleService = "youtube" | "drive";
+const SERVICE_NAME = { youtube: "YouTube", drive: "Google Drive" };
+const tokenName = (cfg: PublishConfig, s: GoogleService) => (s === "drive" ? cfg.drive?.tokenFile || "drive-token.json" : cfg.youtube?.tokenFile || "youtube-token.json");
 const CHUNK = 8 * 1024 * 1024; // multiple of 256 KiB
 const QUOTA_REASONS = /quotaExceeded|uploadLimitExceeded|rateLimitExceeded|dailyLimitExceeded|userRateLimitExceeded/;
 
 /** local-only check (no network): is the OAuth client and refresh token there? */
-export function youtubeSetup(cfg: PublishConfig): { ok: boolean; problem?: string; client?: { id: string; secret: string }; refreshToken?: string } {
+export function youtubeSetup(cfg: PublishConfig, service: GoogleService = "youtube"): { ok: boolean; problem?: string; client?: { id: string; secret: string }; refreshToken?: string } {
   const c = readSecret(cfg.youtube?.clientFile || "youtube-client.json");
-  if (!c.data) return { ok: false, problem: `YouTube not set up: OAuth client ${c.problem} (docs/publishing-setup.md, step YouTube)` };
+  if (!c.data) return { ok: false, problem: `${SERVICE_NAME[service]} not set up: OAuth client ${c.problem} (docs/publishing-setup.md, step YouTube)` };
   const inst = c.data.installed || c.data.web || c.data;
-  if (!inst.client_id || !inst.client_secret) return { ok: false, problem: `YouTube not set up: ${c.file} has no client_id/client_secret (download the "Desktop app" OAuth client JSON)` };
-  const t = readSecret(cfg.youtube?.tokenFile || "youtube-token.json");
-  if (!t.data?.refresh_token) return { ok: false, problem: `YouTube not set up: no refresh token (${t.problem || "refresh_token missing"}); run: node bin/video-maker publish-auth youtube` };
+  if (!inst.client_id || !inst.client_secret) return { ok: false, problem: `${SERVICE_NAME[service]} not set up: ${c.file} has no client_id/client_secret (download the "Desktop app" OAuth client JSON)` };
+  const t = readSecret(tokenName(cfg, service));
+  if (!t.data?.refresh_token) return { ok: false, problem: `${SERVICE_NAME[service]} not set up: no refresh token (${t.problem || "refresh_token missing"}); run: bin/publish login ${service}` };
   return { ok: true, client: { id: inst.client_id, secret: inst.client_secret }, refreshToken: t.data.refresh_token };
 }
 
@@ -44,17 +49,17 @@ function nextPacificMidnight(now: Date): string {
 export class YouTubeClient {
   private access: string | null = null;
   private refreshedAfter401 = false;
-  constructor(private cfg: PublishConfig, private deps: Deps) {}
+  constructor(private cfg: PublishConfig, private deps: Deps, private service: GoogleService = "youtube") {}
 
   async token(force = false): Promise<string> {
     if (this.access && !force) return this.access;
-    const s = youtubeSetup(this.cfg);
+    const s = youtubeSetup(this.cfg, this.service);
     if (!s.ok) throw new NotSetUp(s.problem);
     const body = new URLSearchParams({ client_id: s.client!.id, client_secret: s.client!.secret, refresh_token: s.refreshToken!, grant_type: "refresh_token" });
     const r = await this.deps.fetch(TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });
     const txt = await readBody(r);
     if (!r.ok) {
-      if (r.status === 400 || r.status === 401) throw new AuthError(`YouTube sign-in refresh failed (${/invalid_grant/.test(txt) ? "the refresh token expired or was revoked" : "HTTP " + r.status}): run node bin/video-maker publish-auth youtube`);
+      if (r.status === 400 || r.status === 401) throw new AuthError(`${SERVICE_NAME[this.service]} sign-in refresh failed (${/invalid_grant/.test(txt) ? "the refresh token expired or was revoked" : "HTTP " + r.status}): run bin/publish login ${this.service}`);
       throw new HttpError(r.status, txt, "YouTube token refresh");
     }
     this.access = JSON.parse(txt).access_token;
@@ -79,8 +84,8 @@ export class YouTubeClient {
         await this.token(true);
         continue;
       }
-      if (r.status === 401) throw new AuthError(`${init.what}: YouTube rejected the sign-in (HTTP 401)`);
-      if ((r.status === 403 || r.status === 429) && QUOTA_REASONS.test(txt)) throw new QuotaError(`${init.what}: YouTube quota or rate limit (${(QUOTA_REASONS.exec(txt) || [""])[0]})`, nextPacificMidnight(this.deps.now()));
+      if (r.status === 401) throw new AuthError(`${init.what}: Google rejected the sign-in (HTTP 401)`);
+      if ((r.status === 403 || r.status === 429) && QUOTA_REASONS.test(txt)) throw new QuotaError(`${init.what}: Google quota or rate limit (${(QUOTA_REASONS.exec(txt) || [""])[0]})`, nextPacificMidnight(this.deps.now()));
       throw new HttpError(r.status, txt, init.what);
     }
   }
@@ -91,6 +96,13 @@ export class YouTubeClient {
     const c = (j.items || [])[0];
     if (!c) throw new AuthError("this Google account has no YouTube channel");
     return { id: c.id, title: c.snippet?.title || "" };
+  }
+
+  /** the channel's newest uploads (its "UU…" playlist) */
+  async recentUploads(channelId: string, max = 50): Promise<Array<{ id: string; title: string }>> {
+    const r = await this.call("GET", `${API}/playlistItems?part=snippet&maxResults=${max}&playlistId=UU${channelId.slice(2)}`, { what: "recent uploads", okStatus: [404] });
+    if (r.status === 404) return []; // a channel without uploads has no such playlist
+    return (((await r.json()) as any).items || []).map((i: any) => ({ id: String(i.snippet?.resourceId?.videoId || ""), title: String(i.snippet?.title || "") }));
   }
 }
 
@@ -116,6 +128,9 @@ export function fillPlaceholders(text: string, runDir: string): string {
     .join("\n")
     .replace(/^\s*\n/, "");
 }
+
+/** what to do when the API project is not audited yet */
+export const LOCKED = "Google locks uploads from API projects it has not audited: ask for the free audit (docs/publishing-setup.md, step 5). Until then upload the file by hand in YouTube Studio with the copy buttons, and paste its link here";
 
 export interface JobResult {
   status: "done" | "failed" | "warning";
@@ -150,8 +165,10 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
       retries,
       error: null,
       approvedAt: opts.approvedAt,
+      ...(note ? { extra: { note } } : {}),
       ...extra,
     });
+  let note = (prev?.extra?.note as string) || null;
   const done = (s: string) => steps.includes(s);
   const onRetry = () => retries++;
 
@@ -247,7 +264,8 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
       const v: any = ((await r.json()) as any).items?.[0];
       const up = v?.status?.uploadStatus;
       const ps = v?.processingDetails?.processingStatus;
-      if (up === "processed" || ps === "succeeded") break;
+      // a Short's thumbnail only sticks once processingStatus is "succeeded" (thumbnails.set docs)
+      if (ps === "succeeded" || (up === "processed" && ps !== "processing")) break;
       if (up === "failed" || up === "rejected" || ps === "failed" || ps === "terminated") {
         const why = v?.status?.failureReason || v?.status?.rejectionReason || ps || up;
         mark("failed", "uploaded", { error: `YouTube could not process the video (${why}); it stays private` });
@@ -269,7 +287,14 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
     const tf = path.join(runDir, y.thumbnail);
     const type = /\.png$/i.test(tf) ? "image/png" : "image/jpeg";
     const data = fs.readFileSync(tf);
-    await withRetry(deps, `${dest} thumbnail`, () => client.call("POST", `${UPLOAD}/thumbnails/set?videoId=${videoId}&uploadType=media`, { body: data, headers: { "Content-Type": type, "Content-Length": String(data.length) }, what: "thumbnails.set" }), onRetry);
+    try {
+      await withRetry(deps, `${dest} thumbnail`, () => client.call("POST", `${UPLOAD}/thumbnails/set?videoId=${videoId}&uploadType=media`, { body: data, headers: { "Content-Type": type, "Content-Length": String(data.length) }, what: "thumbnails.set" }), onRetry);
+    } catch (e) {
+      // custom Shorts thumbnails are not open to every channel yet: the Short still goes out. A long video waits, private.
+      if (!short || !(e instanceof HttpError)) throw e;
+      note = `YouTube did not take the Short's thumbnail (${redact(e.body).replace(/\s+/g, " ").slice(0, 140)}): choose it in the YouTube app`;
+      deps.log(`  ${dest}: ${note}`);
+    }
     steps.push("thumbnail");
     mark("running", "thumbnail");
   }
@@ -302,6 +327,16 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
     if (y.publishAt) status.publishAt = new Date(y.publishAt).toISOString();
     if (status.privacyStatus !== "private" || status.publishAt)
       await withRetry(deps, `${dest} go live`, () => client.call("PUT", `${API}/videos?part=status`, { json: { id: videoId, status }, what: "videos.update" }), onRetry);
+    // read it back: Google silently keeps uploads of an API project it has not audited private
+    if (status.privacyStatus !== "private") {
+      const r = await withRetry(deps, `${dest} read back`, () => client.call("GET", `${API}/videos?part=status&id=${videoId}`, { what: "videos.list" }), onRetry);
+      const got = ((await r.json()) as any).items?.[0]?.status?.privacyStatus;
+      if (got === "private") {
+        const msg = `uploaded, but YouTube keeps it private instead of ${status.privacyStatus}. ${LOCKED}`;
+        mark("warning", "thumbnail", { error: msg });
+        return { status: "warning", error: msg };
+      }
+    }
     steps.push("live");
   }
   mark("done", "live");
@@ -315,7 +350,7 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
  * Loopback OAuth for a "Desktop app" client: prints a Google sign-in link, waits on 127.0.0.1 for the redirect,
  * stores the refresh token in ~/.video-maker/secrets/youtube-token.json (chmod 600). Never prints the token.
  */
-export async function authorizeYouTube(cfg: PublishConfig, deps: Deps): Promise<string> {
+export async function authorizeYouTube(cfg: PublishConfig, deps: Deps, service: GoogleService = "youtube", paste?: () => Promise<string>): Promise<string> {
   const c = readSecret(cfg.youtube?.clientFile || "youtube-client.json");
   const inst = c.data?.installed || c.data?.web || c.data;
   if (!inst?.client_id || !inst?.client_secret) throw new NotSetUp(`put the Desktop-app OAuth client JSON at ${c.file} (chmod 600) first: ${c.problem || "no client_id"}`);
@@ -326,9 +361,20 @@ export async function authorizeYouTube(cfg: PublishConfig, deps: Deps): Promise<
   await new Promise<void>((res) => server.listen(0, "127.0.0.1", () => res()));
   const port = (server.address() as any).port;
   const redirect = `http://127.0.0.1:${port}`;
-  const url = `${AUTH_URL}?${new URLSearchParams({ client_id: inst.client_id, redirect_uri: redirect, response_type: "code", scope: YT_SCOPES.join(" "), access_type: "offline", prompt: "consent", code_challenge: challenge, code_challenge_method: "S256", state })}`;
-  deps.log(`Open this link in your browser and sign in with the channel's Google account:\n\n${url}\n\nWaiting for Google to send you back here (Ctrl-C to stop)…`);
+  const url = `${AUTH_URL}?${new URLSearchParams({ client_id: inst.client_id, redirect_uri: redirect, response_type: "code", scope: (service === "drive" ? DRIVE_SCOPES : YT_SCOPES).join(" "), access_type: "offline", prompt: "consent", code_challenge: challenge, code_challenge_method: "S256", state })}`;
+  deps.log(`Open this link in your browser and sign in with ${service === "drive" ? "the Google account whose Drive you want to use" : "the channel's Google account (pick the channel if Google asks)"}:\n\n${url}\n\nWaiting for Google to send you back here (Ctrl-C to stop).${paste ? "\nIf the browser ends on a page that does not load, copy its whole address and paste it here, then Enter." : ""}`);
   const code = await new Promise<string>((resolve, reject) => {
+    paste?.().then((line) => {
+      if (!line.trim()) return;
+      try {
+        const u = new URL(line.trim());
+        if (u.searchParams.get("state") !== state) return reject(new AuthError("the pasted address belongs to another sign-in: start again"));
+        server.close();
+        resolve(u.searchParams.get("code") || "");
+      } catch {
+        reject(new AuthError("that is not an address: start again"));
+      }
+    });
     server.on("request", (req, res) => {
       const u = new URL(req.url || "/", redirect);
       if (u.searchParams.get("state") !== state) {
@@ -350,12 +396,16 @@ export async function authorizeYouTube(cfg: PublishConfig, deps: Deps): Promise<
   if (!r.ok) throw new AuthError(`token exchange failed: HTTP ${r.status} ${redact(txt).slice(0, 200)}`);
   const j = JSON.parse(txt);
   if (!j.refresh_token) throw new AuthError("Google returned no refresh token (remove the app's access at myaccount.google.com/permissions and try again)");
-  const file = writeSecret(cfg.youtube?.tokenFile || "youtube-token.json", { refresh_token: j.refresh_token, scope: j.scope, created: new Date().toISOString() });
+  const file = writeSecret(tokenName(cfg, service), { refresh_token: j.refresh_token, scope: j.scope, created: new Date().toISOString() });
+  if (service === "drive") return `Saved the Google Drive sign-in to ${file} (chmod 600).`;
+  const missing = YT_SCOPES.filter((s) => !String(j.scope || "").split(" ").includes(s));
+  if (missing.length) deps.log(`note: Google did not grant ${missing.map((s) => s.split("/").pop()).join(", ")}: run the login again and tick every box`);
   const yt = new YouTubeClient(cfg, deps);
   let who = "";
   try {
     const me = await yt.me();
-    who = `\nChannel: ${me.title} (${me.id}). Put this id in ~/.video-maker/publish.config.json as youtube.channelId.`;
+    updateConfig({ youtube: { channelId: me.id } });
+    who = `\nChannel: ${me.title} (${me.id}). Uploads now go to this channel only; run the login again to change it.`;
   } catch {}
   return `Saved the YouTube sign-in to ${file} (chmod 600).${who}`;
 }
