@@ -18,10 +18,15 @@ that is not signed in is simply left out.
 
 1. https://console.cloud.google.com/ → new project, e.g. `daily-brief-publisher`.
 2. APIs & Services → Library → enable **YouTube Data API v3**, **YouTube Analytics API** and **Google Drive API**.
-3. APIs & Services → OAuth consent screen: type **External**, app name, your email.
-4. Publishing status → **Publish app** (In production). While it says "Testing", Google ends your sign-in every 7 days.
-   You don't need Google's app verification for your own account: you click through one "unverified app" warning.
-5. Credentials → Create credentials → OAuth client ID → **Desktop app** → Download JSON. Then:
+3. **Google Auth Platform** (the old "OAuth consent screen", https://console.cloud.google.com/auth/overview) → Get started: app name, your email,
+   audience **External**, contact email.
+4. Left menu **Audience** (https://console.cloud.google.com/auth/audience) → Publishing status → **Publish app** → In production.
+   While it says "Testing", Google ends your sign-in every 7 days. You don't need Google's app verification for your own account:
+   you click through one "unverified app" warning.
+   Is the button grey ("complete the configuration on the Branding page")? Fill in and save app name, support email and developer contact on
+   **Branding**. Still grey: on Audience → Test users add the Google accounts you sign in with. Everything works then, but
+   `bin/publish login youtube` and `login drive` have to be repeated every 7 days.
+5. Clients (https://console.cloud.google.com/auth/clients) → Create client → **Desktop app** → Download JSON. Then:
 
    ```bash
    mkdir -p ~/.video-maker/secrets && chmod 700 ~/.video-maker/secrets
