@@ -2,6 +2,7 @@
 
 ```bash
 bin/publish            # opens the page: review, choose platforms, "Approve and upload"
+bin/publish drive      # only copy the finished folders to Google Drive
 ```
 
 Nothing is uploaded before you press **Approve and upload** and confirm the list. That approval belongs to exactly the

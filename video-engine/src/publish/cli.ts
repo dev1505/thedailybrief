@@ -3,7 +3,7 @@ import * as os from "os";
 import * as path from "path";
 import * as readline from "readline";
 import { spawn, spawnSync } from "child_process";
-import { loadConfig, redact, updateConfig } from "./config.js";
+import { loadConfig, publishJsonPath, redact, sha256File, updateConfig } from "./config.js";
 import { Deps, realDeps } from "./http.js";
 import { buildPublish, loadPublish } from "./build.js";
 import { ApproveError, approvalSummary, approve } from "./approve.js";
@@ -22,6 +22,7 @@ bin/publish list                   the finished folders and what is uploaded
 bin/publish check NAME             every check, nothing uploaded
 bin/publish run NAME [--only drive,youtube,instagram,youtube:en-short-1]
                                    without the page: shows what goes out, then you type the name to approve
+bin/publish drive [NAME …]         copy these folders (none named: all finished ones) to Google Drive only, after one "yes"
 bin/publish status NAME            links, or what failed and why
 bin/publish comments NAME          post the comments of videos that were scheduled and are public now
 bin/publish byhand NAME youtube:en-long LINK   you uploaded this one yourself: never upload it again
@@ -161,6 +162,41 @@ async function main(argv: string[]): Promise<number> {
       const r = await publishRun(dir, { only, deps });
       console.log(r.summary);
       return r.ok ? 0 : 1;
+    }
+    case "drive": {
+      const dirs = pos.length > 1 ? pos.slice(1).map(folder) : finishedFolders().map((f) => path.join(videosRoot(), f.name));
+      const todo: Array<{ dir: string; sha: string | null }> = [];
+      for (const dir of dirs) {
+        buildPublish(dir);
+        const pj = loadPublish(dir)!;
+        const files = pj.drive.files || [];
+        const mb = files.reduce((n, x) => n + fs.statSync(path.join(dir, x.local)).size, 0) / 1048576;
+        const go = sendable(dir, pj).includes("drive");
+        console.log(`${path.basename(dir)}: ${go ? `${files.length} files, ${mb.toFixed(0)} MB → ${pj.drive.remote}` : "left out (already on Drive, switched off, or Drive is not signed in)"}`);
+        if (go) todo.push({ dir, sha: sha256File(publishJsonPath(dir)) });
+      }
+      if (!todo.length) return 0;
+      if ((await ask("\nType yes to copy these to your private Google Drive: ")).trim().toLowerCase() !== "yes") {
+        console.log("nothing uploaded");
+        return 1;
+      }
+      const failed: string[] = [];
+      for (const { dir, sha } of todo) {
+        const name = path.basename(dir);
+        console.log(`\n== ${name}`);
+        try {
+          if (sha256File(publishJsonPath(dir)) !== sha) throw new Error("something changed since the list was shown: run it again");
+          approve(dir, { typedSlug: name });
+          const r = await publishRun(dir, { only: ["drive"], deps });
+          if (!r.ok) (failed.push(name), console.log(r.summary));
+        } catch (e) {
+          failed.push(name);
+          console.log(e instanceof ApproveError ? e.reasons.join("\n") : redact(e instanceof Error ? e.message : e));
+        }
+        if (deps.abort.requested) break;
+      }
+      console.log(failed.length ? `\nnot finished: ${failed.join(", ")}. Run the same command again: it continues where it stopped.` : "\nall on Drive, checksums match");
+      return failed.length ? 1 : 0;
     }
     case "status":
       console.log(publishStatus(folder(a)));
