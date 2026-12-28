@@ -1,6 +1,7 @@
 # cut.py RUN : pages/passages.txt → images/N.mp4 + poster. Natural speed, forward, own size: nothing slowed, reversed, sharpened or enlarged. Only passages that changed are cut again
 # passages.txt: slot source start length [crowd|raw|mute] [crop=x:y:w:h] [then=start:length]… [hold=seconds[:#colour]]
 #   crop: in the source's own pixels, leaves out words written on a reel.  then: joins a second passage of the same source, to skip a stray flash of another shot
+#   black: 0-0.4, the grey level that is really black: brings faded newsreels and hazy night shots back to a true black, nothing else is changed
 #   soft: the joined passages melt into each other (0.3 s) instead of jumping. Leave 0.15 s of the same shot free on both sides of every join; the length stays the sum written here
 #   hold: when the passage ends, its last picture stays as a photograph with a thin border and a shutter click, its own sound runs on. For shots too short to look at
 # cover.txt (optional): tags that replace a user name on a borrowed reel, in the source's own seconds and pixels, before the crop
@@ -19,6 +20,7 @@ J=[];SOFT=set();E=.15
 for l in open(R+'/pages/passages.txt'):
     l=l.split()
     if l and l[0][0]!='#':J.append((l[0],src(l[1]),[(float(l[2]),float(l[3]))]+[tuple(map(float,x[5:].split(':'))) for x in l[4:] if x.startswith('then=')],next((x[5:] for x in l[4:] if x.startswith('crop=')),''),next((x[5:] for x in l[4:] if x.startswith('hold=')),'')));SOFT|={l[0]} if 'soft' in l[4:] and len(J[-1][2])>1 else set()
+LV={l.split()[0]:float(x[6:]) for l in open(R+'/pages/passages.txt') if l.strip() and l[0]!='#' for x in l.split()[4:] if x.startswith('black=')}
 C=[];ST=['#c8102e','#ffffff','archivonarrow.woff2']
 if os.path.isfile(R+'/pages/cover.txt'):
     for l in open(R+'/pages/cover.txt'):
@@ -58,17 +60,17 @@ def grey(f):   # a broken stretch of a downloaded reel decodes to a grey haze: e
         if q[184]>70 and q[921]-q[184]<25:o.append(i/6)
     return o
 def cut(j):
-    n,s,G,cr,ho=j;so=n in SOFT;z=len(G)-1;G=[(a-(E if so and i else 0),l+(E if so and i else 0)+(E if so and i<z else 0)) for i,(a,l) in enumerate(G)];b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];hs=float(ho.split(':')[0]) if ho else 0;T=[[c for c in mine if c[1]<a+l and c[2]>a] for a,l in G]
+    n,s,G,cr,ho=j;so=n in SOFT;lv=LV.get(n);z=len(G)-1;G=[(a-(E if so and i else 0),l+(E if so and i else 0)+(E if so and i<z else 0)) for i,(a,l) in enumerate(G)];b=os.path.basename(s).split('.')[0];o=f'{R}/images/{n}';mine=[c for c in C if c[0]==b] or [c for c in C if c[0]=='*'];hs=float(ho.split(':')[0]) if ho else 0;T=[[c for c in mine if c[1]<a+l and c[2]>a] for a,l in G]
     if cr:X,Y,W,H=map(float,cr.split(':'));T=[[c for c in t if c[3]<X+W and c[3]+c[5]>X and c[4]<Y+H and c[4]+c[6]>Y] for t in T]
     A=[c for t in T for c in t];(a,l)=G[0];tot=sum(x[1] for x in G)-(2*E*z if so else 0)
-    k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in A],ST] if cr or A else [])+([[list(x) for x in G],ho] if ho or len(G)>1 else [])+(['soft'] if so else []);new[n]=k
+    k=[s,a,l,os.path.getmtime(s)]+([cr,[list(c) for c in A],ST] if cr or A else [])+([[list(x) for x in G],ho] if ho or len(G)>1 else [])+(['soft'] if so else [])+([lv] if lv else []);new[n]=k
     if old.get(n)==k and os.path.isfile(o+'.mp4') and os.path.isfile(o+'.jpg'):return f'clip {n}: unchanged'
     # every piece is made on its own and only then joined: joining inside one filter keeps whole pieces unpacked in memory
     parts=[];ff=['ffmpeg','-v','error','-y','-filter_threads','2'];enc=['-an','-c:v','libx264','-threads','2','-pix_fmt','yuv420p','-video_track_timescale','15360']
     for m,((a,l),t) in enumerate(zip(G,T)):
         I=['-ss',str(a),'-t',str(l),'-i',s];g=['[0:v]fps=30[s0]']
         for i,c in enumerate(t):I+=['-i',tag(c[5],c[6],c[7])];g.append(f"[s{i}][{i+1}:v]overlay={c[3]:.0f}:{c[4]:.0f}:enable='between(t,{c[1]-a:.3f},{c[2]-a:.3f})'[s{i+1}]")
-        g.append(f'[s{len(t)}]'+(f'crop={W:.0f}:{H:.0f}:{X:.0f}:{Y:.0f}' if cr else 'null')+',setsar=1[z]');f=f'{o}.part{m}.mp4';parts.append(f)
+        g.append(f'[s{len(t)}]'+(f'crop={W//2*2:.0f}:{H//2*2:.0f}:{X:.0f}:{Y:.0f}' if cr else 'null')+(f",format=yuv420p,lutyuv=y='clip((val-16-219*{lv})/(1-{lv})+16,16,235)'" if lv else '')+',setsar=1[z]');f=f'{o}.part{m}.mp4';parts.append(f)
         S.check_call([*ff,*I,'-filter_complex',';'.join(g),'-map','[z]','-t',str(l),*enc,'-crf','13','-preset','veryfast',f])
     lst=o+'.parts.txt';open(lst,'w').write(''.join(f"file '{os.path.abspath(f)}'\n" for f in parts));J=o+'.joined.mp4'
     if so:
@@ -92,4 +94,9 @@ def snd(j):
     r=S.run([PY,HERE+'/sound.py',R,n,s,','.join(f'{a}:{l}' for a,l in G),str(tot+hs),t,'u',str(tot if ho else 0)],capture_output=True,text=True);return '' if r.returncode==0 else f'clip {n}: no sound of its own ({(r.stderr or r.stdout).strip()[-90:]})'
 MODE={l.split()[0]:next((x for x in l.split()[4:] if x in('crowd','raw','mute')),'raw') for l in open(R+'/pages/passages.txt') if l.strip() and l[0]!='#'}
 PY=next((p for p in(os.path.expanduser('~/.local/share/daily-brief/voice-lab/venv/bin/python'),os.path.expanduser('~/.cache/tts-eval/venv/bin/python')) if os.path.isfile(p)),None)
-out=list(P(3).map(cut,J));json.dump(new,open(M,'w'));done=set(out);os.makedirs(R+'/sounds',exist_ok=True);print('\n'.join(out+[x for x in P(3).map(snd,J) if x]))
+LK=threading.Lock();ok=dict(old)
+def kept(j):   # remember every finished clip at once: a stopped run goes on where it was
+    r=cut(j)
+    with LK:ok[j[0]]=new[j[0]];json.dump(ok,open(M+'.new','w'));os.replace(M+'.new',M)
+    return r
+out=list(P(3).map(kept,J));json.dump(new,open(M,'w'));done=set(out);os.makedirs(R+'/sounds',exist_ok=True);print('\n'.join(out+[x for x in P(3).map(snd,J) if x]))

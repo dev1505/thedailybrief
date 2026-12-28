@@ -52,6 +52,8 @@ export interface Texts {
 
 const emptyPart = (): Part => ({ titles: [], description: "", chapters: "", tags: [], pinned: "", hashtags: [] });
 const FIELD = /^(TITLES?|OTHER TITLE IDEAS|OTHER TITLES|DESCRIPTION|CAPTION|CHAPTERS|TAGS|HASHTAGS|PINNED COMMENT|CREDITS|IMAGE RIGHTS|CLIPS, PICTURES AND SOUNDS)\s*(?:\(([^)]*)\))?\s*:?\s*$/;
+/** blocks for the owner to post by hand: never part of an upload, and never credits */
+const BY_HAND = /when to post|posting times?|facebook|threads/i;
 const HASH_LINE = /^(#[\p{L}\p{M}\p{N}_]+[\s,]*)+$/u;
 const HASH = /#[\p{L}\p{M}\p{N}_]+/gu;
 export const hashtagsOf = (s: string): string[] => {
@@ -70,6 +72,7 @@ export function parseDescription(text: string): Texts {
     if (/credit|rights|clips|pictures|sounds/i.test(name)) return "credits";
     return null;
   };
+  const skipped = emptyPart();
   let block: Part | "credits" = t.long;
   let target: Part | "credits" = t.long;
   let field = "";
@@ -78,6 +81,7 @@ export function parseDescription(text: string): Texts {
     const body = buf.join("\n").trim();
     buf = [];
     if (!body) return;
+    if (target === skipped) return;
     if (target === "credits" || /^(CREDITS|IMAGE RIGHTS|CLIPS)/.test(field)) {
       t.credits += (t.credits ? "\n" : "") + body;
       return;
@@ -97,7 +101,7 @@ export function parseDescription(text: string): Texts {
     const l = lines[i].trim();
     if (/^={5,}$/.test(l) && lines[i + 1]?.trim() && /^={5,}$/.test(lines[i + 2]?.trim() || "")) {
       flush();
-      block = target = pick(lines[i + 1]) || "credits";
+      block = target = BY_HAND.test(lines[i + 1]) ? skipped : pick(lines[i + 1]) || "credits";
       field = target === "credits" ? "CREDITS" : "";
       i += 2;
       continue;
@@ -106,7 +110,7 @@ export function parseDescription(text: string): Texts {
     if (m) {
       flush();
       field = m[1];
-      target = (m[2] && pick(m[2])) || block;
+      target = block === skipped ? skipped : (m[2] && pick(m[2])) || block;
       continue;
     }
     buf.push(lines[i]);

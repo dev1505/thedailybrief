@@ -54,6 +54,8 @@ const FONTS: Array<[string, string, string]> = [
   // the kingsize theme: Archivo in its widest and its narrowest cut (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoWide", "archivowide.woff2", "600 900"],
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
+  // the nightflight theme: the whole variable Archivo, every width from 62 to 125 (OFL, template/fonts/OFL-archivo.txt)
+  ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:
@@ -203,6 +205,10 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
     if (fs.existsSync(path.join(themeDir, f))) fs.copyFileSync(path.join(themeDir, f), path.join(dir, f));
     else fs.writeFileSync(path.join(dir, f), "");
   }
+  // a theme may bring files of its own (a map, a small 3D engine)
+  const assets = path.join(themeDir, "assets");
+  fs.rmSync(path.join(dir, "assets"), { recursive: true, force: true });
+  if (fs.existsSync(assets)) fs.cpSync(assets, path.join(dir, "assets"), { recursive: true });
   // extra typefaces are embedded only for the theme that names them
   const themeCss = fs.readFileSync(path.join(dir, "theme.css"), "utf-8");
   fs.writeFileSync(

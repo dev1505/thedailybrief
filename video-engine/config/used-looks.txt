@@ -26,3 +26,5 @@ citylights king-streets-v3-2026-12-25
 emberline king-streets-hinglish-v2-2026-12-26
 royalmint king-cast-2026-12-26
 meridian new-year-midnight-2027-01-01
+lightbeam king-missing-scene-2026-12-28
+nightflight cuba-strike-2026-12-28

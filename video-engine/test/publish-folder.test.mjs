@@ -178,6 +178,18 @@ test("description.txt: blocks and flat lists are both read", () => {
   assert.match(f.long.description, /GOOD TO KNOW/);
 });
 
+test("description.txt: posting times, Facebook and Threads are for the owner and never reach an upload", () => {
+  const b = (n, t) => `${"=".repeat(50)}\n${n}\n${"=".repeat(50)}\n${t}\n`;
+  const t = parseDescription(b("WHEN TO POST", "YouTube long: 18:30 IST") + b("LONG VIDEO", "TITLE\nThe long one\nDESCRIPTION\nLong words") + b("INSTAGRAM REEL", "CAPTION\nReel words") +
+    b("FACEBOOK (long video)", "TITLE\nFb title\nDESCRIPTION\nFb words\nCREDITS\nFb credit") + b("THREADS (Short 1)", "Thread words\nTAGS (Long)\nx") + b("CREDITS", "Clip by A, CC BY 4.0"));
+  assert.deepEqual(t.long.titles, ["The long one"]);
+  assert.equal(t.long.description, "Long words");
+  assert.deepEqual(t.long.tags, []);
+  assert.equal(t.reels[1].description, "Reel words");
+  assert.deepEqual(t.shorts, {});
+  assert.equal(t.credits, "Clip by A, CC BY 4.0");
+});
+
 test("a finished folder becomes complete texts for every platform, inside the limits", () => {
   const dir = newRun();
   const { publish: p } = buildPublish(dir);

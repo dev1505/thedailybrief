@@ -141,6 +141,9 @@ SHORT 1                own TITLE, DESCRIPTION, TAGS and PINNED COMMENT; [link to
 REEL 1                 optional: DESCRIPTION = the Instagram caption; without it the Short's text is used
 ==================================================
 ==================================================
+WHEN TO POST, FACEBOOK, THREADS      optional, for you to post by hand: the tool skips them
+==================================================
+==================================================
 CREDITS                becomes image-rights.txt
 ==================================================
 ```

@@ -4,8 +4,8 @@ from scipy.signal import stft,istft
 from scipy.ndimage import median_filter as mf
 run,n,src,a,l,mode=sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4],float(sys.argv[5]),sys.argv[6];B=sys.argv[7] if len(sys.argv)>7 else "b";R=44100
 click=float(sys.argv[8]) if len(sys.argv)>8 else 0
-def take(a,l):
-    x=np.frombuffer(S.check_output(['ffmpeg','-v','error','-ss',str(a),'-t',str(l),'-i',src,'-vn','-ac','1','-ar',str(R),'-f','s16le','-']),np.int16)/32768;m=int(float(l)*R);x=np.pad(x[:m],(0,max(0,m-len(x))));f=min(400,m//4);x[:f]*=np.linspace(0,1,f);x[-f:]*=np.linspace(1,0,f);return x
+def take(a,l):   # seek AFTER -i: a jump inside a webm can land where no sound comes back (silent F-35, 2026-12-28)
+    x=np.frombuffer(S.check_output(['ffmpeg','-v','error','-i',src,'-ss',str(a),'-t',str(l),'-vn','-ac','1','-ar',str(R),'-f','s16le','-']),np.int16)/32768;m=int(float(l)*R);x=np.pad(x[:m],(0,max(0,m-len(x))));f=min(400,m//4);x[:f]*=np.linspace(0,1,f);x[-f:]*=np.linspace(1,0,f);return x
 x=np.concatenate([take(*p.split(':')) for p in a.split(',')]) if ':' in a else take(a,l)
 def rms(v):return np.sqrt((v**2).mean()+1e-12)
 if len(x)<R*.3 or rms(x)<1e-4:sys.exit(f'b{n}: no usable sound in {src} at {a}')

@@ -42,6 +42,8 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
    clip for one of the lines. Never slow it, reverse it or repeat it.
 3. `studio sync RUN long --cut` / `short --cut`: each `bN` sound is cut from the very seconds on screen. Preview again.
    One `bN` name belongs to one place: the long and the Short use different numbers.
+   Every clip whose own sound is heard: check it for speech (speech recognition on `sounds/uN.wav`) and for silence. News footage nearly always has a
+   reporter talking over it, sometimes saying the date.
 4. `studio stills`, across the whole length, both shapes. **Open the sheets.** Text over a clip, a label on a picture, a cropped poster,
    a place label that doesn't match the footage: fix now, it is cheap here.
 5. `studio score RUN long BED levels` / `short`: music that steps back while the clip is heard. Last, because it follows the timing.
@@ -104,6 +106,20 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 Plus: every number has a file, licences written down, facts file, a theme no other video used, no clip that runs out, runs backwards or comes back
 later, own sounds cut from the clip on screen, voice gaps, music matches the length, stills made after the last change to script, clips or theme.
 Only the owner can waive a check (`skip_<name>: their reason` in the front matter); report it.
+
+## The publishing file: `RUN/description.txt`
+
+One file with everything the owner needs to post, in this order:
+1. **When to post**: every platform with its best time in IST and US Eastern (check the conversion with `date`), the audience assumed, and what to re-check first.
+   Fresh news goes out at once; the long before the Short, so the Short can link to it.
+2. **One ready-to-paste block per platform**, with the file and cover to use: YouTube long, YouTube Short, Instagram Reel, Facebook, Threads.
+   Written for each platform, not copied. Required credits (CC BY and the like) in every one of them.
+   Block names between `===` lines as in `docs/publishing-setup.md` ("A folder it understands"): `bin/publish` uploads from this file.
+
+Limits, counted with a script: YouTube title 100, description 5,000, tags 500 characters. Instagram 2,200 characters and 5 hashtags; links can't be tapped.
+Threads 500 characters and 1 topic; link and credits in the first reply. Facebook: short text, link in the first comment.
+
+**News films:** search the news again just before the long render, not only after it. A line such as "no more strikes are planned" is old within hours.
 
 ## The report
 
