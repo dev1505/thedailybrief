@@ -159,7 +159,7 @@ function parseScript(src: string): ScriptDoc {
     if (block === "images") {
       const m = ln.match(/^\s*(?:[-*•]\s*)?(\d+)\s*[.):-]?\s+(.*)$/);
       if (!m) continue;
-      const parts = m[2].split("|").map((x) => x.trim()).filter(Boolean);
+      const parts = m[2].split(/\|(?![^()]*\))/).map((x) => x.trim()).filter(Boolean); // a bar inside (…) belongs to the label
       const im: SceneImage = { n: m[1], desc: parts.shift() || `picture ${m[1]}` };
       for (const p of parts) {
         let mm: RegExpMatchArray | null;

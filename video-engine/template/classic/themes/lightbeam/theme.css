@@ -1,0 +1,28 @@
+/* Lightbeam: near-black plum, warm white, one glow (vermilion to peach). Newsreader is everything read, Outfit the small labels (both OFL). */
+:root { --bg: #120910; --ink: #fff4ec; --hook-bg: #120910; --hi: #ff8a5c; }
+html, body, #stage { background: #120910; }
+body { color: var(--ink); }
+.lb-v, .lb-v #stage { width: 1080px; height: 1920px; }
+.lb-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.lb-txt { position: absolute; inset: 0; z-index: 10; }
+.cw { display: inline-block; background: none; }
+.lb-cap, .lb-mid { position: absolute; font-variant-numeric: lining-nums; }
+.lb-cap .tx { font: 600 84px/1.13 Newsreader; text-wrap: balance; }
+.lb-mid { text-align: center; }
+.lb-mid .tx { font: 600 104px/1.14 Newsreader; text-wrap: balance; }
+.lb-head { font: 600 38px/1 Outfit; color: #ff9a6e; margin: 0 0 26px; }
+.lb-v .lb-head { font-size: 42px; margin-bottom: 18px; }
+.lb-by { position: absolute; display: flex; align-items: center; gap: 24px; font: 600 46px/1 Outfit; color: #fff4ec; white-space: nowrap; }
+.lb-by i { width: 56px; height: 5px; background: #ff8a5c; }
+.lb-qm { position: absolute; font: 700 420px/1 Newsreader; color: #ff8a5c; opacity: 0; text-shadow: 0 0 60px rgba(255, 138, 92, .5); }
+.lb-name { position: absolute; text-align: center; font: 600 36px/1 Outfit; color: #ffd9c8; white-space: nowrap; }
+.lb-v .lb-name { text-align: left; }
+.lb-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.lb-id { position: absolute; top: 46px; z-index: 11; font: 600 34px/1 Outfit; color: #d9b9ab; white-space: nowrap; }
+.lb-v .lb-id { left: 196px; top: 1154px; font-size: 40px; }
+.lb-host .m-halo { background: radial-gradient(circle at 50% 38%, #fff9f4, #ffd9c4 80%) !important; box-shadow: 0 0 54px rgba(255, 138, 92, .4) !important; }
+.lb-host .m-ring { border-color: #ff8a5c; }
+.lb-host .m-emote { background: #fff1e8 !important; }
+.lb-full { position: absolute; left: 60px; top: 1310px; width: 900px; height: 226px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 32px; padding: 0 40px 0 34px; border-radius: 113px; background: #ffb38f; color: #1c0d14; box-shadow: 0 0 90px rgba(255, 138, 92, .4); }
+.lb-full i { flex: none; width: 156px; height: 156px; border-radius: 50%; background: #1c0d14; color: #ffd0ba; display: grid; place-items: center; } .lb-full svg { width: 92px; height: 92px; margin-left: 10px; }
+.lb-full b { display: block; font: 800 66px/1.04 Outfit; } .lb-full em { display: block; margin-top: 8px; font: 600 38px/1.1 Outfit; font-style: normal; }
