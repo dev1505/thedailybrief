@@ -133,7 +133,7 @@ window.NF = (() => {
       let u = use("sky"); env(u); cam3(u); gl.uniform1f(u.uAlt, V.alt); gl.bindVertexArray(FULL); gl.drawArrays(gl.TRIANGLES, 0, 3);
       const cuba = s.cuba ?? 1;
       if (!near && d > 700) { add(); u = use("halo"); env(u); cam3(u); gl.bindVertexArray(FULL); gl.drawArrays(gl.TRIANGLES, 0, 3); over(); u = use("globe"); env(u); gl.uniformMatrix4fv(u.M, false, V.M); bindT(0, T.night, u.uN); bindT(1, T.day, u.uD); gl.uniform1f(u.uA, 1); mesh(GLOBE); }
-      const ra = 1 - sm(d, 1800, 4200);
+      const ra = (1 - sm(d, 1800, 4200)) * (1 - (s.dawn || 0) * (1 - sm(d, 7, 18)));
       if (ra > 0.002) { over(); u = use("region"); env(u); const Mr = V.M; gl.uniformMatrix4fv(u.M, false, Mr); bindT(0, T.region, u.uR); gl.uniform1f(u.uA, ra); gl.uniform1f(u.uCubaP, near ? power : cuba); gl.uniform1f(u.uAlt, d); mesh(REGION);
         const la = ra * sm(d, 25, 90); if (la > 0.002) { add(); u = use("line"); gl.uniformMatrix4fv(u.M, false, Mr); gl.uniform4f(u.uC, 0.36, 0.55, 0.72, 0.34 * la); gl.bindVertexArray(COAST.a); gl.drawArrays(gl.LINES, 0, COAST.n); u = use("town"); gl.uniformMatrix4fv(u.M, false, Mr); gl.uniform1f(u.uPx, Math.max(1, Math.min(3, 900 / d)) * (H / 1080) ** 0.5); gl.uniform1f(u.uCubaP, cuba); gl.uniform1f(u.uT, t); gl.uniform1f(u.uA, la * 0.62 * Math.min(1, 1100 / d)); gl.bindVertexArray(TOWN.a); gl.drawArrays(gl.POINTS, 0, TOWN.n); } }
       const ca = 1 - sm(d, 26, 58);
