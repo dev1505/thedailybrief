@@ -42,6 +42,8 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
    clip for one of the lines. Never slow it, reverse it or repeat it.
 3. `studio sync RUN long --cut` / `short --cut`: each `bN` sound is cut from the very seconds on screen. Preview again.
    One `bN` name belongs to one place: the long and the Short use different numbers.
+   Every clip whose own sound is heard: check it for speech (speech recognition on `sounds/uN.wav`) and for silence. News footage nearly always has a
+   reporter talking over it, sometimes saying the date.
 4. `studio stills`, across the whole length, both shapes. **Open the sheets.** Text over a clip, a label on a picture, a cropped poster,
    a place label that doesn't match the footage: fix now, it is cheap here.
 5. `studio score RUN long BED levels` / `short`: music that steps back while the clip is heard. Last, because it follows the timing.
