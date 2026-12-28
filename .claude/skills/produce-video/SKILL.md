@@ -107,6 +107,19 @@ Plus: every number has a file, licences written down, facts file, a theme no oth
 later, own sounds cut from the clip on screen, voice gaps, music matches the length, stills made after the last change to script, clips or theme.
 Only the owner can waive a check (`skip_<name>: their reason` in the front matter); report it.
 
+## The publishing file: `RUN/description.txt`
+
+One file with everything the owner needs to post, in this order:
+1. **When to post**: every platform with its best time in IST and US Eastern (check the conversion with `date`), the audience assumed, and what to re-check first.
+   Fresh news goes out at once; the long before the Short, so the Short can link to it.
+2. **One ready-to-paste block per platform**, with the file and cover to use: YouTube long, YouTube Short, Instagram Reel, Facebook, Threads.
+   Written for each platform, not copied. Required credits (CC BY and the like) in every one of them.
+
+Limits, counted with a script: YouTube title 100, description 5,000, tags 500 characters. Instagram 2,200 characters and 5 hashtags; links can't be tapped.
+Threads 500 characters and 1 topic; link and credits in the first reply. Facebook: short text, link in the first comment.
+
+**News films:** search the news again just before the long render, not only after it. A line such as "no more strikes are planned" is old within hours.
+
 ## The report
 
 Plain and short: the files, what is in it, what they should check before uploading (rights, numbers that move, quotes from one source, "not heard by
