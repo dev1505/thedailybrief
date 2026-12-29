@@ -338,7 +338,9 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
   const vertical = fmt === "short" || fmt === "reel";
   const lang = brief.lang || "en";
   const ed = vertical ? `${lang}-${fmt}` : lang;
-  if (!TEMPLATES.includes(brief.theme?.template)) brief.theme = { ...(brief.theme || {}), template: "workspace" } as Brief["theme"];
+  // an old script whose theme was deleted must not quietly come out in another look
+  if (brief.theme?.template && !TEMPLATES.includes(brief.theme.template)) throw new Error(`no theme "${brief.theme.template}". Used themes are deleted; to bring one back: git checkout all-old-themes -- video-engine/template/classic/themes/${brief.theme.template} (some also need their font from the same tag)`);
+  if (!brief.theme?.template) brief.theme = { ...(brief.theme || {}), template: "workspace" } as Brief["theme"];
   // the original templates (template/classic, commit 7720593) run on their own core, exactly as they were
   const classic = brief.theme.engine === "classic" || classicTemplate(brief.theme.template);
   if (classic) brief.theme = { ...brief.theme, engine: "classic" };
@@ -348,13 +350,8 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
   const dir = path.join(root, ed);
   const size = vertical ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
   if (vertical && classic) {
-    // the original rule: a template that handles K.VERTICAL draws its own 9:16; the others hand over to the
-    // original "vertical" template in their colours
-    if (brief.theme.template !== "vertical" && !fs.readFileSync(classicThemeJs(brief.theme.template), "utf-8").includes("K.VERTICAL")) {
-      log("TEMPLATE", `"${brief.theme.template}" has no 9:16 layout; using the original "vertical" in its colours`);
-      // the page gets body class skin-<template> so the vertical theme can dress the Short in that theme's look
-      brief.theme = { ...brief.theme, skin: brief.theme.template, template: "vertical" };
-    }
+    // every film theme draws its own 9:16
+    if (!fs.readFileSync(classicThemeJs(brief.theme.template), "utf-8").includes("K.VERTICAL")) throw new Error(`theme "${brief.theme.template}" has no upright layout: its theme.js must handle K.VERTICAL`);
   } else if (vertical) {
     // Shorts / Reels run on the shared 9:16 engine ("vertical": safe zones, karaoke captions, mascot pod), dressed
     // in the source template's skin. Only templates whose own 9:16 layout passed QA keep it (OWN_VERTICAL).
@@ -504,7 +501,7 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
     const ti = brief.sections.findIndex((s) => s.kind === "twist");
     const twistAt = ti >= 0 ? B[`sec-${ti}`].lines[1]?.start ?? B[`sec-${ti}`].start : undefined;
     // kids: the template schedules every sound itself (pop, sparkle, drumroll…); the news reaction layer stays off
-    // QUIET_THEMES (grove, snowpost, knit, …) have their own soft or recorded sounds: no bass hits, cash tills or pops, only the theme's own soft sounds
+    // film themes have their own soft or recorded sounds: no bass hits, cash tills or pops, only the theme's own soft sounds
     const reactions = soundDesign(brief, tl, cues, { level: o.sfx && !brief.kids && !QUIET_THEMES.includes(brief.theme?.template ?? "") ? "full" : "off", music: !!o.music });
     // real recordings the script asks for ([sound wind 0.5]), from RUN/sounds/
     const scene = o.sfx ? sceneSounds(brief, tl, root) : [];

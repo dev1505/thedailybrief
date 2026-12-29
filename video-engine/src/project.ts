@@ -23,42 +23,11 @@ const FONTS: Array<[string, string, string]> = [
   ["SpaceGrotesk", "spacegrotesk.woff2", "300 700"],
   ["Baloo2", "baloo2.woff2", "400 800"],
   ["Manrope", "manrope.woff2", "200 800"],
-  // the pixel theme's dot-matrix display face (Departure Mono, OFL, template/fonts/OFL-departuremono.txt)
+  // the channel's dot-matrix face (Departure Mono, OFL, template/fonts/OFL-departuremono.txt)
   ["Departure", "departure.woff2", "400"],
-  // the snowpost theme: print and handwriting (both OFL)
-  ["Yeseva", "yeseva.woff2", "400"],
-  ["CaveatCyr", "caveatcyr.woff2", "400 700"],
-  ["Caveat", "caveat.woff2", "400 700"],
-  // the knit theme (OFL)
-  ["Gabarito", "gabarito.woff2", "400 900"],
-  // the kundli theme: Rozha One + Anek Latin, both by Indian foundries (OFL)
-  ["Rozha", "rozha.woff2", "400"],
-  // the bannerlane theme: Shrikhand, after hand-painted Gujarati shop signs (OFL)
-  ["Shrikhand", "shrikhand.woff2", "400"],
-  // bannerlane's sound lettering and station boards in the scripts of each city (Ek Type, OFL, template/fonts/OFL-modak-baloo.txt)
-  ["ModakDev", "modakdev.woff2", "400"],
-  ["BalooDev", "baloodev.woff2", "800"],
-  ["BalooBen", "balooben.woff2", "800"],
-  ["BalooGuj", "balooguj.woff2", "800"],
-  ["BalooKan", "balookan.woff2", "800"],
-  ["BalooTam", "balootam.woff2", "800"],
-  ["Anek", "aneklatin.woff2", "100 800"],
-  // the lifeline theme (OFL)
-  ["Unbounded", "unbounded.woff2", "200 900"],
-  ["Figtree", "figtree.woff2", "300 900"],
-  // the canopy theme (OFL)
-  ["YoungSerif", "youngserif.woff2", "400"],
-  ["Nunito", "nunito.woff2", "400 900"],
-  // the porchlight theme (OFL)
-  ["Newsreader", "newsreader.woff2", "400 700"],
-  ["Outfit", "outfit.woff2", "400 900"],
-  // the kingsize theme: Archivo in its widest and its narrowest cut (OFL, template/fonts/OFL-archivo.txt)
-  ["ArchivoWide", "archivowide.woff2", "600 900"],
+  // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
-  // the nightflight theme: the whole variable Archivo, every width from 62 to 125 (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
-  // the twosides theme: Recursive (OFL, template/fonts/OFL-recursive.txt), whose CASL axis goes from a machine's sans to a hand-brushed one
-  ["RecTwo", "recursive.woff2", "300 1000"],
   // the goldline theme: Jost (after the 1920s German sans that also travelled on the Moon plaque) and Martian Mono for its small telemetry notes (both OFL)
   ["Jost", "jost.woff2", "100 900"],
   ["MartianMono", "martianmono.woff2", "100 800"],

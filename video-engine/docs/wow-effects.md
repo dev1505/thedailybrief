@@ -38,15 +38,14 @@ Pause = hold + about 0.8. The line's own words stay readable as a caption.
 | `orbit` | one picture chosen from many |
 | `dive` | through years, places, names |
 | `slam` | a short hard sentence, one word per beat |
-| `filmstrip` (theme twosides) | pictures, films, archives |
 
 `bin/studio wow list` shows them and in how many films each was used. See and hear one without a film:
-`bin/studio wow sheet /tmp/a.jpg --short --theme twosides --run RUN "filmstrip | pic 31 | pic 30"`, `… wow clip /tmp/a.mp4 "count | $2,000"`.
+`bin/studio wow sheet /tmp/a.jpg --short --theme goldline --run RUN "signal | pic 30"`, `… wow clip /tmp/a.mp4 "count | $2,000"`.
 
 ## A new one for every film
 
 `studio gate` refuses a film without an effect no earlier film had (`config/used-wows.txt`). The theme-maker builds it in the theme's own
-`assets/wow.js`; `twosides` is the example. The file starts with the film's colours: `WOW.look({bg, lo, mid, hi, ink, accent, font, weight, light})`,
+`assets/wow.js`; the newest theme is the example. The file starts with the film's colours: `WOW.look({bg, lo, mid, hi, ink, accent, font, weight, light})`,
 light = `pool`, `halo`, `beams` or `none`. Then:
 
     WOW.add("name", { build: 3.6,

@@ -35,11 +35,8 @@ node ~/Desktop/Projects/latestvids/bin/video-maker --script script.md           
 ---
 topic: Avengers: Doomsday          # required
 genre: movie
-# template: premiere               # no template: line → "pixel", the channel's signature look (LED channel logo, big lit
-                                   # captions, a picture card on every name said, like + subscribe); name one to override
-                                   # (BRIEF_ROTATE_TEMPLATES=1: the old per-genre rotation)
-                                   # "altitude" = pixel in an in-flight skin (altimeter, boarding passes, plane-window
-                                   # pictures) for incredible true stories; `series:` names the series on screen
+# template: mytheme                # a studio film names its own new theme (template/classic/themes); no line → "street"
+                                   # (BRIEF_ROTATE_TEMPLATES=1: rotation by genre)
 accent: "#c8872e"                  # main colour (optional)
 title: Avengers Doomsday Box Office: …        # long video title (A)
 title_b: …                                     # B / C title variants (optional)

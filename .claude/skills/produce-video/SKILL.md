@@ -34,7 +34,7 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 | **5 Sync** | see below | you; `render-runner` (haiku) runs the commands | `studio gate` passes for both |
 | **6 Render** | `studio render RUN short`, then `long` | `render-runner` (haiku), in the background | two files |
 | **7 Check** | `studio check`; look at every sheet; thumbnails A/B and the Short's; description with chapters from `studio times` | `qa-reviewer` (opus), you decide | nothing left to fix |
-| **8 Deliver** | `bin/studio deliver RUN NAME` makes the one publishing folder; `bin/youtube PATH --check` finds nothing to fix in the folder (only missing sign-ins); tell the owner `bin/youtube PATH` and `bin/drive PATH`, never run them yourself; no web pages for review; report; commit and push code; update memory with new feedback | you | see the end |
+| **8 Deliver** | `bin/studio deliver RUN NAME` makes the one publishing folder; `bin/youtube PATH --check` finds nothing to fix in the folder (only missing sign-ins); tell the owner `bin/youtube PATH` and `bin/drive PATH`, never run them yourself; no web pages for review; report; commit and push code; update memory with new feedback; delete the theme of the film before this one (folder, thumb tool, its fonts) | you | see the end |
 
 ### Layer 5, sync: the exact order
 1. `studio preview RUN long`, then `short`: voice and timing.

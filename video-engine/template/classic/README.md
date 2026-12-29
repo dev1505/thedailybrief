@@ -1,3 +1,8 @@
+# The film engine
+
+`core/` is the engine of every studio film; `themes/` holds the look of the newest film only (each film gets a new one, used ones are deleted:
+see the `video-templates` skill; the old ones are in the git tag `all-old-themes`). What follows is the history of `core/`.
+
 # Original templates (commit 7720593)
 
 The owner asked on 2026-12-20 to go back to the first templates: their animations, the pixel owl's (Pip's) moves,

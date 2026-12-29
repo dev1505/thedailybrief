@@ -7,12 +7,15 @@ stdout: {"ok": bool, "errors": [{"path": str, "msg": str}], "warnings": [str]}
 import json
 import re
 import sys
+from pathlib import Path
 from typing import Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
-TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora",
-             "premiere", "streamer", "comic", "broadcast", "trader", "arena", "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "championship", "pixel", "altitude", "liftoff", "cipher", "chain", "receipt", "grove", "snowpost", "knit", "kundli", "lifeline", "canopy", "porchlight", "gifttag", "windowseat", "sunbeam", "shoreline", "marigold", "kingsize", "fanlight", "loudring", "bannerlane", "brushwall", "ticketbook", "citylights", "emberline", "royalmint", "meridian", "lightbeam", "nightflight", "twosides", "goldline", "kids", "street", "kidsbook")
+# the base looks, plus every film theme there is a folder for (src/util.ts FILM_THEMES reads the same folder)
+TEMPLATES = ("workspace", "newsroom", "magazine", "terminal", "canvas", "keynote", "atlas", "timeline", "deck", "aurora", "premiere", "streamer", "comic", "broadcast", "trader", "arena",
+             "dossier", "expo", "cover", "social", "vertical", "marquee", "binge", "faceoff", "trailer", "fanpulse", "firstday", "championship", "kids", "street", "kidsbook",
+             *sorted(p.parent.name for p in (Path(__file__).resolve().parent.parent / "template/classic/themes").glob("*/theme.js")))
 PLACEHOLDER = re.compile(r"\b(TITLE|IMAGE|TEXT|SOURCE) REQUIRED\b")
 HEX = r"^#[0-9a-fA-F]{6}$"
 

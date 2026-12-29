@@ -6,6 +6,11 @@ const HOME = process.env.HOME || "";
 
 export const ENGINE_ROOT = path.resolve(__dirname, "..");
 export const TEMPLATE_DIR = path.join(ENGINE_ROOT, "template");
+/** The looks made for one film each. The folder is the list: a new theme works as soon as it is there, and a used one is deleted by removing its folder. */
+export const FILM_THEMES: string[] = (() => {
+  const d = path.join(TEMPLATE_DIR, "classic", "themes");
+  return fs.existsSync(d) ? fs.readdirSync(d).filter((n) => fs.existsSync(path.join(d, n, "theme.js"))).sort() : [];
+})();
 export const PYTHON_DIR = path.join(ENGINE_ROOT, "python");
 
 function findBin(name: string): string {

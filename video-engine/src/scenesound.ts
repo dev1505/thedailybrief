@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { log } from "./util.js";
+import { FILM_THEMES, log } from "./util.js";
 import type { Brief, Line } from "./brief.js";
 import type { Timeline } from "./schedule.js";
 import type { Cue } from "./sounddesign.js";
@@ -16,8 +16,8 @@ import type { Cue } from "./sounddesign.js";
  */
 export interface LineSound { name: string; gain: number; at: number; word?: string; len?: number }
 
-/** themes that choose their own soft sounds: no bass hits, cash tills or pops from the news reaction layer */
-export const QUIET_THEMES = ["grove", "snowpost", "knit", "kundli", "lifeline", "canopy", "porchlight", "gifttag", "windowseat", "sunbeam", "shoreline", "marigold", "kingsize", "fanlight", "loudring", "bannerlane", "brushwall", "ticketbook", "emberline", "citylights", "royalmint", "meridian", "lightbeam", "nightflight", "twosides", "goldline"];
+/** film themes choose their own soft sounds: no bass hits, cash tills or pops from the news reaction layer */
+export const QUIET_THEMES = FILM_THEMES;
 
 export function parseSound(s: string): LineSound {
   const [name, ...rest] = s.trim().split(/\s+/);

@@ -28,7 +28,7 @@
 - Genuine photos and footage only, nothing AI-made; the real person first. Every licence is written down. Footage filmed in a cinema only when the owner allows it for
   that film, only moments the official trailer already showed, and only when the audience is seen or heard: the reaction is the story, never the plot.
 - Pip is always the original, in the corner on the words' side. Voice: Ava. Hindi is paused.
-- Every video gets its own look; the Punch video (theme `grove`) is the quality to match. No boxes round pictures, no blinks, no dead air.
+- Every video gets its own look; the Punch video is the quality to match. No boxes round pictures, no blinks, no dead air.
 - Say nothing twice: no phrase, title or question that comes back in the next scene.
 - Short: 45-60 s, its own script (when the owner asks for longer: `skip_time:` in its script). A news Short ends "Watch full video"; a feel-good Short ends on an open question and never begs.
 - Thumbnails: one strong real moment melting into the background, 2-4 plain words, one line under it, nothing over faces. The Short's matches the long one's.

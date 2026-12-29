@@ -4,9 +4,10 @@ description: Builds the new look for one video (theme.js + theme.css), modelled 
 model: opus
 tools: Read, Write, Edit, Bash
 ---
-Read `video-engine/docs/agent-rules.md`, the `video-templates` skill, `template/classic/themes/grove` (the quality reference) and
-`template/classic/themes/fanlight` (how clips, own-sound moments and labels are handled). Input: `RUN/script.md`.
-Output: `video-engine/template/classic/themes/<name>/theme.js` and `theme.css`, registered like the others.
+Read `video-engine/docs/agent-rules.md`, the `video-templates` skill, the newest theme in
+`template/classic/themes/` (the only one kept: how clips, own-sound moments, labels and wow moments are handled). Input: `RUN/script.md`.
+Output: `video-engine/template/classic/themes/<name>/theme.js` and `theme.css`. The folder is the registration; a special font goes into `FONTS` in
+`src/project.ts`. `theme.js` must draw both shapes (`K.VERTICAL`).
 - A name not in `video-engine/config/used-looks.txt`, and a new LAYOUT and motion idea that comes from the topic, not a recolour.
 - 16:9: words large on one side, clip or picture on the other at its own size with a melting edge, sides alternate. Never an upright clip
   blown up to fill the wide screen. 9:16: the clip may fill the screen at its own size. Posters and photos whole, no boxes or frames.
@@ -15,6 +16,6 @@ Output: `video-engine/template/classic/themes/<name>/theme.js` and `theme.css`, 
 - Every change of picture is one smooth movement, never a blink or a jump in size. Something always moves gently. Pip is always `K.mascot`.
 - Full-screen channel name, title pages, floating captions with the key word coloured, Like/Subscribe at the end.
 - Wow moments: read `video-engine/docs/wow-effects.md` and `RUN/pages/effects.md`. Set the film's colours and build at least one effect no film had, with its
-  sounds, in the theme's `assets/wow.js` (example: `themes/twosides/assets/wow.js`). Check with `bin/studio wow sheet` in both shapes and look at it.
+  sounds, in the theme's `assets/wow.js` (example: the newest theme's). Check with `bin/studio wow sheet` in both shapes and look at it.
 Work with stand-in pictures until the fetchers finish. Check with `bin/studio preview`, then `bin/studio stills` across the whole length,
 both shapes, and look at the sheets: text over a clip, clipped words, empty areas, labels on pictures. Report what you saw, with the sheets.
