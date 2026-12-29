@@ -86,6 +86,9 @@ function staleWish(s: ImageSlot, m: any): boolean {
   return !!m.want && m.want !== wish(s);
 }
 
+/** "Line (state: flat)": a scene the theme draws itself (goldline). There is no picture to look for */
+export const drawnSlot = (s: { label?: string }) => /^(?:scene \d+: *)?line\b[^.]*\((?:state|then|big):/i.test(String(s.label || ""));
+
 export function resolveImages(root: string, brief: Brief, opts: { auto: boolean; refresh: boolean; allowWeb: boolean; ownerDir?: string | null }) {
   const imgDir = path.join(root, "images");
   const autoDir = path.join(imgDir, "auto");
@@ -111,6 +114,7 @@ export function resolveImages(root: string, brief: Brief, opts: { auto: boolean;
       else out[slot] = ow;
       continue;
     }
+    if (drawnSlot(slots[slot])) continue;
     const auto = path.join(autoDir, `${slot}.jpg`);
     const m = meta[slot];
     if (fs.existsSync(auto) && m && !opts.refresh && (m.safe || opts.allowWeb) && !staleWish(slots[slot], m)) out[slot] = fromMeta(root, auto, m);

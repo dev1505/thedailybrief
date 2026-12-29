@@ -59,6 +59,9 @@ const FONTS: Array<[string, string, string]> = [
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
   // the twosides theme: Recursive (OFL, template/fonts/OFL-recursive.txt), whose CASL axis goes from a machine's sans to a hand-brushed one
   ["RecTwo", "recursive.woff2", "300 1000"],
+  // the goldline theme: Jost (after the 1920s German sans that also travelled on the Moon plaque) and Martian Mono for its small telemetry notes (both OFL)
+  ["Jost", "jost.woff2", "100 900"],
+  ["MartianMono", "martianmono.woff2", "100 800"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

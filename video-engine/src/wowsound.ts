@@ -16,6 +16,7 @@ function svf(x: Buf, f: (t: number) => number, q: number, kind: "low" | "band" |
   }
   return o;
 }
+const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 const make = (len: number, f: (t: number, i: number) => number): Buf => { const o = new Float32Array(Math.max(1, Math.round(len * SR))); for (let i = 0; i < o.length; i++) o[i] = f(i / SR, i); return o; };
 const mix = (len: number, ...p: Array<[Buf, number, number?]>): Buf => { const o = new Float32Array(Math.round(len * SR)); for (const [x, g, at = 0] of p) { const a = Math.round(at * SR); for (let i = 0; i < x.length && a + i < o.length; i++) if (a + i >= 0) o[a + i] += x[i] * g; } return o; };
 const hiss = (len: number, seed: number) => { const n = noise(seed); return make(len, () => n()); };
@@ -62,6 +63,14 @@ export const WOW_SOUNDS: Record<string, (len: number) => Buf> = {
   glass: (n) => { const r = noise(121), o = new Float32Array(Math.round(n * SR)); for (let k = 0; k < 70; k++) { const at = (0.5 + 0.5 * r()) ** 2.6 * n * 0.7, f = 2100 + 2600 * (1 + r()), g = (0.3 + 0.35 * (1 + r())) * Math.exp((-2.5 * at) / n), d = 20 + 26 * (1 + r()), a = Math.floor(at * SR); for (let i = 0; a + i < o.length && i < 0.3 * SR; i++) { const t = i / SR; o[a + i] += g * Math.exp(-d * t) * (Math.sin(TAU * f * t) + 0.5 * Math.sin(TAU * f * 2.76 * t)); } } const b = svf(hiss(n, 122), (t) => 5200 * Math.exp((-1.5 * t) / n), 0.7, "band"); return done(make(n, (t, i) => o[i] * 0.3 + b[i] * 1.2 * Math.exp(-11 * t)), 0.5, 0.1); },
   /** everything falls away */
   scatter: (n) => { const g = grains(n, 0.018, 0.12, [4200, 1500], 131), a = svf(hiss(n, 132), (t) => 2400 * 0.2 ** (t / n), 0.8, "band"); return done(make(n, (t, i) => (g[i] * 0.7 + a[i]) * Math.min(1, t * 40) * Math.exp((-3.2 * t) / n)), 0.26, 0.05); },
+  /** radio hiss, crackling and wide, that narrows until one clear tone is left */
+  radio: (n) => { const w = hiss(n, 141), a = svf(w, (t) => 1500 - 560 * (t / n), 0.7, "band"), b = svf(w, () => 940, 14, "band"), r = noise(142); let p = 0, k = 0, g = 1; return done(make(n, (t, i) => { const e = t / n; if (i % 900 === 0) k = r() > 0.55 - 0.3 * (1 - e) ? 0.35 + 0.65 * Math.abs(r()) : 1; g += (k - g) * 0.004; p += (TAU * (940 + 7 * (1 - e) * Math.sin(TAU * 5.1 * t))) / SR; return (a[i] * (1 - e) ** 1.5 * lerp(g, 1, e) * 1.1 + b[i] * 2.2 * e * (1 - 0.6 * e) + Math.sin(p) * 0.34 * e ** 1.6) * Math.min(1, t * 6); }), 0.24, 0.012); },
+  /** relays that fall shut one after another, faster and faster (the k-th of N at the square root of k/N) */
+  relays: (n) => { const o = new Float32Array(Math.round((n + 0.12) * SR)), N = Math.round(9 * n), r = noise(151); for (let k = 1; k <= N; k++) { const at = Math.round(n * Math.sqrt(k / N) * SR), f = 1500 * (1 + 0.5 * r()), v = (0.45 + 0.55 * (k / N)) * (0.8 + 0.2 * r()); for (const [d, g, q] of [[0, 1, f], [0.014, 0.55, f * 1.7]] as const) { const c = tick(q, 152 + k), a = at + Math.round(d * SR); for (let i = 0; i < c.length && a + i < o.length; i++) o[a + i] += (c[i] + 0.8 * Math.sin((TAU * 190 * i) / SR) * Math.exp((-70 * i) / SR)) * g * v; } } return done(o, 0.32); },
+  /** one big switch that locks: metal, a heavy body, a short ring */
+  clunk: (n) => done(mix(Math.max(0.5, n), [impact(Math.max(0.5, n), 161, 1.1), 0.8], [make(0.5, (t) => (Math.sin(TAU * 412 * t) + 0.7 * Math.sin(TAU * 667 * t) + 0.5 * Math.sin(TAU * 1083 * t)) * Math.exp(-13 * t)), 0.34], [tick(1200, 162), 0.9], [tick(800, 163), 0.8, 0.028]), 0.86, 0.08),
+  /** almost nothing: a very low, very wide breath, for the way through the dark */
+  void: (n) => { const a = svf(hiss(n, 171), (t) => 210 - 90 * (t / n), 0.9, "low"); let p = 0; return done(make(n, (t, i) => { p += (TAU * 41) / SR; return (a[i] * 1.5 + 0.25 * Math.sin(p)) * Math.sin(Math.PI * Math.min(1, (t / n) * 1.02)) ** 0.6; }), 0.2, 0.05); },
 };
 
 const cache = new Map<string, Buf>();

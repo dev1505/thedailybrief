@@ -1,0 +1,26 @@
+/* Goldline: near-black deep space, warm white words, one gold light. Jost for everything that is said, Martian Mono for the small notes (both OFL): Jost, MartianMono. */
+:root { --bg: #04050a; --ink: #fff8ea; --hook-bg: #04050a; --hi: #ffc65c; }
+html, body, #stage { background: #04050a; }
+body { color: var(--ink); }
+.gl-v, .gl-v #stage { width: 1080px; height: 1920px; }
+.gl-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.gl-txt { position: absolute; inset: 0; z-index: 10; }
+.cw { display: inline-block; background: none; }
+.gl-cap { position: absolute; font-variant-numeric: lining-nums; text-shadow: 0 2px 26px rgba(4, 5, 10, .85), 0 0 5px rgba(4, 5, 10, .7); }
+.gl-cap .tx { font: 600 88px/1.12 Jost; letter-spacing: -.005em; text-wrap: balance; }
+.gl-cap .em { font-weight: 700; }
+.gl-cap.low { text-align: center; }
+.gl-big { position: absolute; font: 800 300px/.92 Jost; letter-spacing: -.01em; color: #fff8ea; text-align: center; white-space: nowrap; text-shadow: 0 0 46px rgba(255, 198, 92, .30); }
+.gl-big i { display: inline-block; font-style: normal; }
+.gl-tag { position: absolute; font: 500 24px/1 MartianMono; letter-spacing: 0; color: #d9c9a6; white-space: nowrap; text-shadow: 0 0 14px rgba(4, 5, 10, .95); }
+.gl-v .gl-tag { font-size: 26px; }
+.gl-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.gl-id { position: absolute; left: 84px; top: 46px; z-index: 11; font: 700 38px/1 Jost; color: #f3e6cb; white-space: nowrap; text-shadow: 0 0 16px rgba(4, 5, 10, .9); }
+.gl-v .gl-id { left: 64px; top: 72px; font-size: 44px; }
+.gl-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf0, #ffe3ac 80%) !important; box-shadow: 0 0 54px rgba(255, 198, 92, .4) !important; }
+.gl-host .m-ring { border-color: #ffc65c; } .gl-host .m-emote { background: #fff3dc !important; }
+.gl-plate { position: absolute; display: flex; align-items: center; justify-content: center; gap: 30px; width: 780px; height: 250px; font: 800 132px/1 Jost; color: #fff8ea; text-shadow: 0 0 46px rgba(255, 198, 92, .3); }
+.gl-plate svg { flex: none; width: 128px; height: 128px; color: #ffc65c; }
+.gl-full { position: absolute; left: 60px; top: 1290px; width: 900px; height: 226px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 32px; padding: 0 40px 0 34px; border-radius: 113px; background: #ffc65c; color: #0b0a08; box-shadow: 0 0 90px rgba(255, 198, 92, .4); }
+.gl-full i { flex: none; width: 156px; height: 156px; border-radius: 50%; background: #0b0a08; color: #ffd98f; display: grid; place-items: center; } .gl-full svg { width: 92px; height: 92px; margin-left: 10px; }
+.gl-full b { display: block; font: 800 64px/1.04 Jost; } .gl-full em { display: block; margin-top: 8px; font: 600 40px/1.1 Jost; font-style: normal; }

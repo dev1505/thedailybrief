@@ -11,7 +11,7 @@ import { checkVoice, ownVoice, synthesize, voiceCredit } from "./voice.js";
 import { VOICE_PROFILES } from "./director.js";
 import { buildTimeline, Timeline } from "./schedule.js";
 import { themeFiles, writeProject, classicTemplate, classicThemeJs } from "./project.js";
-import { resolveImages, ResolvedImage } from "./images.js";
+import { drawnSlot, resolveImages, ResolvedImage } from "./images.js";
 import { fillFromOpenverse, ownerDir, pickImages, storyPeople } from "./imagepick.js";
 import { cacheDirFor, checkLayoutEdition } from "./layoutcheck.js";
 import { checkShotsEdition } from "./shotcheck.js";
@@ -261,7 +261,7 @@ export async function run(o: Options) {
     if (od) log("IMAGES", `owner pictures: ${od} (they win over searched pictures)`);
     let img = resolveImages(root, editions[0].brief, { auto: o.images, refresh: o.refreshImages, allowWeb: o.allowWebImages, ownerDir: od });
     // news plan §8.3: Openverse is the second free source for what Commons did not give
-    const still = Object.keys(editions[0].brief.images || {}).filter((k) => !img.images[k] && !editions[0].brief.images[k].owner);
+    const still = Object.keys(editions[0].brief.images || {}).filter((k) => !img.images[k] && !editions[0].brief.images[k].owner && !drawnSlot(editions[0].brief.images[k]));
     if (o.images && still.length) {
       const got = await fillFromOpenverse(root, editions[0].brief.images, still, script ? storyPeople(script) : []).catch(() => [] as string[]);
       if (got.length) {
