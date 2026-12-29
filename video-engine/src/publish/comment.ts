@@ -2,7 +2,7 @@ import { redact } from "./config.js";
 import { AbortRun, Deps, withRetry } from "./http.js";
 import type { PublishJson } from "./build.js";
 import { appendReceipt, latest, loadReceipt } from "./receipt.js";
-import { YouTubeClient } from "./youtube.js";
+import { YouTubeClient, fillPlaceholders } from "./youtube.js";
 
 /**
  * The comment to pin: posted from the channel once its video is public (YouTube refuses comments on private videos).
@@ -15,7 +15,7 @@ const API = "https://www.googleapis.com/youtube/v3";
 export async function postComments(runDir: string, pj: PublishJson, client: YouTubeClient, deps: Deps): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const [k, o] of Object.entries(pj.outputs)) {
-    const text = o?.youtube.pinnedComment?.trim();
+    const text = fillPlaceholders(o?.youtube.pinnedComment || "", runDir).trim();
     const v = latest(loadReceipt(runDir), `youtube:${k}`);
     const dest = `comment:${k}`;
     const before = latest(loadReceipt(runDir), dest);
@@ -35,7 +35,7 @@ export async function postComments(runDir: string, pj: PublishJson, client: YouT
       const get = (url: string, what: string) => withRetry(deps, what, async () => (await client.call("GET", url, { what })).json() as Promise<any>);
       const st = (await get(`${API}/videos?part=status&id=${id}`, "video status")).items?.[0]?.status?.privacyStatus;
       if (st === "private") {
-        mark("skipped", "the video is not public yet: when it is, run bin/publish comments");
+        mark("skipped", "the video is not public yet: when it is, run the same command again");
         continue;
       }
       const post = () =>

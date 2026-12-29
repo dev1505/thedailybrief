@@ -10,11 +10,11 @@ import { readTexts } from "./folder.js";
  *   ~/Videos/_deliver/<name>/   long.mp4  short-1.mp4 …  image-rights.txt  description.txt  thumbnails/long.jpg short-1.jpg …
  *
  * Built from the working folder (bin/studio deliver RUN NAME). Videos are hard links, so they take no extra space.
- * bin/publish and bin/drive both take this folder as it is.
+ * bin/youtube and bin/drive both take this folder as it is.
  */
 
 export const deliverRoot = () => path.join(process.env.DAILY_BRIEF_RUNS_DIR || path.join(os.homedir(), "Videos"), "_deliver");
-/** in the working folder: where its publishing folder is (the publishing page then lists only that one) */
+/** in the working folder: where its publishing folder is (bin/publish list then shows only that one, and bin/youtube uses it) */
 export const DELIVERED = "pages/delivered.txt";
 export const deliveredTo = (run: string): string | null => {
   const f = path.join(run, DELIVERED);

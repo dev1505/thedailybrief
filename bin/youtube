@@ -1,0 +1,4 @@
+#!/bin/bash
+# youtube: publish a film's videos on YouTube exactly as its description.txt says.   bin/youtube ~/Videos/king/
+# No PUBLISH AT line = public now; with a time = scheduled. --check only shows, uploads nothing. Format: docs/description-template.txt
+YOUTUBE_PATH=1 exec "$(dirname "$(readlink -f "$0")")/publish" "$@"

@@ -218,10 +218,14 @@ function writeIfChanged(runDir: string, pj: PublishJson): boolean {
 }
 
 /** (re)build publish/publish.json from the kits, keeping edited fields and ticks */
-export function buildPublish(runDir: string): { file: string; publish: PublishJson; changed: boolean; problems: string[] } {
+/**
+ * fromFile: description.txt decides everything; changes stored by the old review page no longer count.
+ * adjust: the last word on which videos and platforms are on, before the checks run.
+ */
+export function buildPublish(runDir: string, opts: { fromFile?: boolean; adjust?: (pj: PublishJson) => void } = {}): { file: string; publish: PublishJson; changed: boolean; problems: string[] } {
   const root = path.resolve(runDir);
-  const prev = loadPublish(root);
-  const folder = isFinishedFolder(root);
+  const folder = !!opts.fromFile || isFinishedFolder(root);
+  const prev = opts.fromFile ? null : loadPublish(root);
   const pj = folder ? freshFolder(root) : fresh(root);
   const problems: string[] = [];
   if (!Object.keys(pj.outputs).length) problems.push(folder ? `no videos found in ${root}: name them like en-long.mp4, en-short-1.mp4` : `no upload kits with a video in ${path.join(root, "upload")}: run video-maker package ${root} first`);
@@ -233,6 +237,7 @@ export function buildPublish(runDir: string): { file: string; publish: PublishJs
     pj.edited = (prev.edited || []).filter((p) => getPath(pj, p) !== undefined);
     pj.review.ticks = prev.review?.ticks || {};
   }
+  opts.adjust?.(pj);
   pj.review.items = computeItems(root, pj);
   // ticks for items that no longer exist are dropped (a new problem needs a new tick)
   const ids = new Set(pj.review.items.map((i) => i.id));
@@ -537,7 +542,7 @@ export function fieldChecks(runDir: string, pj: PublishJson): FieldCheck[] {
       // a video that is already up keeps its old time in the file: no reason to stop the others
       if (y.publishAt && !isDone(loadReceipt(runDir), d)) {
         const at = Date.parse(y.publishAt);
-        add(d, "schedule", !/^\d{4}-\d\d-\d\dT/.test(y.publishAt) || isNaN(at) ? parseWhen(y.publishAt).problem || `"${y.publishAt}" is not a date` : at < Date.now() + 15 * 60000 ? `${sayWhen(y.publishAt)} is over or less than 15 minutes away: write a new PUBLISH AT time in description.txt (or NOW), or choose on the page` : y.privacy !== "private" ? "a scheduled video must be uploaded as private (set visibility to private)" : null, false, `goes public ${sayWhen(y.publishAt)}`);
+        add(d, "schedule", !/^\d{4}-\d\d-\d\dT/.test(y.publishAt) || isNaN(at) ? parseWhen(y.publishAt).problem || `"${y.publishAt}" is not a date` : at < Date.now() + 15 * 60000 ? `${sayWhen(y.publishAt)} is over or less than 15 minutes away: write a new PUBLISH AT time in description.txt, or NOW` : y.privacy !== "private" ? "a scheduled video must be uploaded as private (set visibility to private)" : null, false, `goes public ${sayWhen(y.publishAt)}`);
       }
       if (!/^\d+$/.test(y.categoryId || "")) add(d, "category", `category "${y.categoryId}" is not a YouTube category id`);
       if (o.format === "short") {

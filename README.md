@@ -15,7 +15,7 @@ All commands below run from **this folder** (`latestvids/`), not from `video-eng
 
 ## Publish a finished video
 
-`bin/publish` opens a page to review, choose platforms, approve and upload (Google Drive, YouTube, Shorts, Instagram). Setup and format: [docs/publishing-setup.md](docs/publishing-setup.md).
+Review `description.txt` in the film's folder, then `bin/youtube PATH` publishes or schedules its videos from that file (`--check` only shows). `bin/drive PATH` copies a folder to Google Drive. Format and setup: [docs/publishing-setup.md](docs/publishing-setup.md).
 
 ## 0. Before every run (the PC restarts when overloaded)
 
@@ -114,17 +114,7 @@ Nothing uploads automatically. The checks below run during every render.
 
 Watch the video once. Then run `node bin/video-maker package ~/Videos/<run>` and open **`upload/PUBLISH.md`**: one page for publishing by hand, with every title, description, tag list, pinned comment and Instagram caption in its own copy block, the files to upload, the YouTube Studio settings to pick, and every item that needs your attention. It is rewritten each time `package` runs, so make final edits where you paste.
 
-To publish without copy-pasting (after the one-time setup in [docs/publishing-setup.md](docs/publishing-setup.md)):
-
-```bash
-node bin/video-maker review-publish ~/Videos/<run>     # review page on http://127.0.0.1:8765: edit, tick every warning, approve
-node bin/video-maker approve ~/Videos/<run>            # or approve in the terminal (type the run name)
-node bin/video-maker publish ~/Videos/<run> --dry-run  # all checks, nothing uploaded
-node bin/video-maker publish ~/Videos/<run>            # Drive backup → YouTube long → YouTube Short → Instagram Reel
-node bin/video-maker publish-status ~/Videos/<run>     # links, failures, what is left to do by hand
-```
-
-Nothing uploads without your approval of that exact run. Approval lasts 48 hours and any change to a file or text cancels it. A rerun never uploads a destination twice (`publish/receipt.json`); `--resume` continues a stopped run; `--only youtube` limits it to one platform.
+To publish without copy-pasting: `bin/youtube PATH`, see [docs/publishing-setup.md](docs/publishing-setup.md).
 
 ## 5. The agent team (how a video is made professionally)
 

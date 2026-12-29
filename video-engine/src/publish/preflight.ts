@@ -108,7 +108,7 @@ export async function preflight(runDir: string, opts: { destinations?: string[];
             const o = pj.outputs[d.split(":")[1]]!;
             const names = [o.youtube.title, ...o.youtube.titleOptions].map(norm);
             const hit = recent.find((r) => !known.has(r.id) && names.includes(norm(r.title)));
-            if (hit) add("Already on the channel", d, "FAIL", `"${hit.title}" is already there (https://youtu.be/${hit.id}). If that is this video, paste its link into "Already uploaded by hand"; otherwise change the title`);
+            if (hit) add("Already on the channel", d, "FAIL", `"${hit.title}" is already there (https://youtu.be/${hit.id}). If that is this video: bin/publish byhand "${root}" ${d} https://youtu.be/${hit.id}. Otherwise change the title`);
           }
         }
       } catch (e) {

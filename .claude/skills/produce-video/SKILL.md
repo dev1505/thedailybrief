@@ -34,7 +34,7 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 | **5 Sync** | see below | you; `render-runner` (haiku) runs the commands | `studio gate` passes for both |
 | **6 Render** | `studio render RUN short`, then `long` | `render-runner` (haiku), in the background | two files |
 | **7 Check** | `studio check`; look at every sheet; thumbnails A/B and the Short's; description with chapters from `studio times` | `qa-reviewer` (opus), you decide | nothing left to fix |
-| **8 Deliver** | `bin/studio deliver RUN NAME` makes the one publishing folder; `bin/publish check NAME` shows no FAIL apart from missing sign-ins; tell the owner `bin/publish NAME` and `bin/drive PATH`; report; commit and push code; update memory with new feedback | you | see the end |
+| **8 Deliver** | `bin/studio deliver RUN NAME` makes the one publishing folder; `bin/youtube PATH --check` finds nothing to fix in the folder (only missing sign-ins); tell the owner `bin/youtube PATH` and `bin/drive PATH`, never run them yourself; no web pages for review; report; commit and push code; update memory with new feedback | you | see the end |
 
 ### Layer 5, sync: the exact order
 1. `studio preview RUN long`, then `short`: voice and timing.
@@ -116,8 +116,9 @@ One file with everything the owner needs to post, in this order:
    Fresh news goes out at once; the long before the Short, so the Short can link to it.
 2. **One ready-to-paste block per platform**, with the file and cover to use: YouTube long, YouTube Short, Instagram Reel, Facebook, Threads.
    Written for each platform, not copied. Required credits (CC BY and the like) in every one of them.
-   Block names between `===` lines as in `docs/publishing-setup.md` ("A folder it understands"): `bin/publish` uploads from this file.
-   Every YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`): the tool schedules YouTube from it. Same times as in the plan on top.
+   Start from `docs/description-template.txt`: `bin/youtube` publishes from this file, and the text between the `----` lines goes out word for word
+   (so like/share/subscribe, chapters, credits and hashtags must stand in it). In a Short, `[link to the full video]` becomes the real link.
+   Every YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`; no line = public right away): YouTube is scheduled from it. Same times as in the plan on top.
    Files are called `long.mp4`, `short-1.mp4`, `thumbnails/long.jpg`, `thumbnails/short-1.jpg`.
 3. `RUN/image-rights.txt`: every clip, picture, sound and font of all the films and thumbnails, with licence and link.
 

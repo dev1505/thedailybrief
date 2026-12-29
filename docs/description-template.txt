@@ -1,0 +1,63 @@
+Anything up here, before the first heading, is only for you (for example your posting plan).
+
+============================================================
+YOUTUBE LONG   file: long.mp4   thumbnail: thumbnails/long.jpg
+============================================================
+
+PUBLISH AT: NOW
+
+TITLE
+The title, 100 characters at most
+
+DESCRIPTION
+----
+Everything between the two lines goes on YouTube word for word.
+
+CHAPTERS
+0:00 Start
+0:30 Second part
+1:10 Third part
+
+CREDITS
+Clip by A. Person, CC BY 4.0
+
+#Hashtag #TheDailyBrief
+----
+
+TAGS
+first tag, second tag, third tag
+
+PINNED COMMENT
+A question for the viewers
+
+SETTINGS
+Category: Entertainment
+Visibility: Public
+Made for kids: No
+Altered or synthetic content: No
+
+============================================================
+YOUTUBE SHORT 1   file: short-1.mp4   cover: thumbnails/short-1.jpg
+============================================================
+
+PUBLISH AT: NOW
+
+TITLE
+The Short's title #Shorts
+
+DESCRIPTION
+----
+One or two lines about this moment.
+Watch the full video: [link to the full video]
+
+#Shorts #TheDailyBrief
+----
+
+TAGS
+first tag, second tag
+
+PINNED COMMENT
+The full video: [link to the full video]
+
+SETTINGS
+Category: Entertainment

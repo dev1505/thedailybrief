@@ -14,6 +14,6 @@ Any request for a video, whether a full script, a rough brief or only a topic, f
    it counts as the request to use subagents, for video productions only.
 5. **PC first.** `bin/studio pc` at the start. One heavy job at a time. Never reboot, sleep, or touch Tailscale or the network.
 6. Don't stop to ask for approval between layers unless the owner asked to see something first. Never upload:
-   the owner does that with `bin/publish` (page, manual approval, then Drive, YouTube, Shorts, Instagram; `docs/publishing-setup.md`).
+   the owner reviews `description.txt` and runs `bin/youtube PATH` (`docs/publishing-setup.md`). No web pages for reviewing or publishing: the owner doesn't want them.
    Hand over ONE folder per film: `bin/studio deliver RUN NAME` (long, shorts, image rights, thumbnails, description). `bin/drive PATH` is for the owner to run too.
 7. Commit and push code after each piece of work. Never commit run folders, footage, sounds or secrets.

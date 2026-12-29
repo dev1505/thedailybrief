@@ -35,7 +35,7 @@ export interface PublishConfig {
   timezone?: string;
   /** used in descriptions and captions of finished folders */
   channel?: { name?: string; instagramHandle?: string; youtubeUrl?: string; cta?: string; ctaHinglish?: string; ctaInstagram?: string };
-  /** the starting choices for every new finished folder ("make this my default" on the page) */
+  /** the starting choices for every new finished folder */
   defaults?: { drive?: boolean; youtubeLong?: boolean; youtubeShorts?: boolean; instagram?: boolean; privacy?: "public" | "unlisted" | "private"; categoryId?: string; playlistId?: string; shortsPlaylistId?: string };
   youtube?: {
     channelId?: string;

@@ -1,4 +1,4 @@
-// Finished folders (bin/publish): description.txt → page → approval → Drive, YouTube, comments, Instagram.
+// Finished folders: description.txt → checks → YouTube (bin/youtube), Drive, comments, Instagram.
 // Every platform is a fake in this file; nothing leaves the PC.
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -20,7 +20,8 @@ const { publishRun } = require("../dist/publish/run.js");
 const { postComments } = require("../dist/publish/comment.js");
 const { loadReceipt, latest } = require("../dist/publish/receipt.js");
 const { writeSecret, loadConfig } = require("../dist/publish/config.js");
-const { serveDesk, markByHand } = require("../dist/publish/desk.js");
+const { markByHand } = require("../dist/publish/finished.js");
+const { youtubeMain } = require("../dist/publish/youtubecli.js");
 const { saveInstagramToken } = require("../dist/publish/instagram.js");
 const { YouTubeClient } = require("../dist/publish/youtube.js");
 const { scoreTitle, chapterProblems } = require("../dist/publish/advice.js");
@@ -337,36 +338,6 @@ test("a scheduled video gets its comment later, once", async () => {
   assert.deepEqual(w.comments.map((x) => x.video), [id]);
 });
 
-test("the page: shows, saves, refuses strangers and stale approvals, uploads after the click", async () => {
-  const dir = newRun();
-  const { w, deps } = world();
-  const srv = await serveDesk({ port: 0, root: path.dirname(dir), deps, noLock: true });
-  const post = (p, b, h = {}) => fetch(srv.url + p, { method: "POST", headers: { "Content-Type": "application/json", ...h }, body: JSON.stringify({ folder: "midnight film", ...b }) });
-  try {
-    assert.deepEqual((await (await fetch(srv.url + "api/folders")).json()).folders.map((f) => f.name), ["midnight film"]);
-    let s = await (await fetch(srv.url + "api/state?folder=midnight%20film")).json();
-    assert.equal(s.sendable.length, 6);
-    assert.equal((await fetch(srv.url + "media/midnight%20film/en-long.mp4", { headers: { range: "bytes=0-9" } })).status, 206);
-    assert.equal((await fetch(srv.url + "media/midnight%20film/description.txt")).status, 404);
-    assert.equal((await fetch(srv.url + "media/midnight%20film/..%2F..%2Fetc%2Fpasswd")).status, 404);
-    assert.equal((await post("api/approve", { only: s.sendable, sha: s.sha }, { Origin: "https://evil.test" })).status, 403);
-    const old = s.sha;
-    s = await (await post("api/save", { edits: { "outputs.en-short-2.instagram.enabled": false, "outputs.en-long.youtube.title": "Edited" } })).json();
-    assert.equal((await post("api/approve", { only: s.sendable, sha: old })).status, 409, "approval of an older version");
-    assert.equal((await post("api/approve", { only: ["instagram:en-short-2"], sha: s.sha })).status, 409, "a platform that is switched off");
-    assert.equal(Object.keys(w.videos).length, 0);
-    assert.equal((await post("api/approve", { only: s.sendable, sha: s.sha })).status, 202);
-    let j;
-    do { await new Promise((r) => setTimeout(r, 50)); j = await (await fetch(srv.url + "api/job")).json(); } while (j.running);
-    assert.ok(j.ok, j.summary);
-    assert.deepEqual([Object.values(w.videos)[0].snippet.title, w.reels.length], ["Edited", 1]);
-    assert.equal((await post("api/defaults", {})).status, 200);
-    assert.equal(loadConfig().config.defaults.instagram, true);
-  } finally {
-    await srv.close();
-  }
-});
-
 test("every file that is sent is part of the approval", () => {
   const { publish } = buildPublish(newRun());
   for (const f of publish.drive.files) assert.ok(filesToUpload(publish).includes(f.local), f.local);
@@ -433,7 +404,7 @@ const publishing = (text) => {
 
 test("the publishing folder: long, shorts, rights, thumbnails, description and nothing else; newer words are never lost", () => {
   const { deliver } = require("../dist/publish/deliver.js");
-  const { finishedFolders } = require("../dist/publish/desk.js");
+  const { finishedFolders } = require("../dist/publish/finished.js");
   const { run, root, dir } = publishing(planned("NOW", "NOW", "NOW"));
   assert.deepEqual(fs.readdirSync(dir).sort(), ["description.txt", "image-rights.txt", "long.mp4", "short-1.mp4", "short-2.mp4", "thumbnails"]);
   assert.deepEqual(fs.readdirSync(path.join(dir, "thumbnails")).sort(), ["long.jpg", "short-1.jpg", "short-2.jpg"]);
@@ -506,4 +477,149 @@ test("bin/drive PATH: the whole folder with subfolders, no secrets, once, only a
   assert.equal(await driveMain([dir, "--yes"], { deps }), 0);
   assert.equal(w.calls.slice(n).filter((c) => /^PUT .*session/.test(c)).length, 1, "only the changed file goes again");
   assert.deepEqual(fs.readdirSync(dir).sort(), before, "nothing is left in the folder");
+});
+
+/* ---------------- bin/youtube ---------------- */
+
+const FENCED = (o = {}) => block(o.long || "YOUTUBE LONG   file: long.mp4   thumbnail: thumbnails/long.jpg", `${o.at || ""}
+TITLE
+The long one
+
+DESCRIPTION
+----
+Exactly   this.
+
+TAGS are only a word here
+CHAPTERS
+0:00 A
+CREDITS
+Clip by A, CC BY 4.0
+
+#One #Two
+----
+
+TAGS
+a, b
+
+PINNED COMMENT
+Hi
+
+SETTINGS
+${o.settings || "Category: Education"}`) + block(o.short || "YOUTUBE SHORT 1   file: short-1.mp4   cover: thumbnails/short-1.jpg   (a note)", `${o.shortAt || ""}
+TITLE: The short one
+
+DESCRIPTION
+----
+A moment.
+Full video: [link to the full video]
+----
+
+PINNED COMMENT
+Here: [link to the full video]`);
+const yt = async (dir, w, ...args) => {
+  const said = [];
+  const code = await youtubeMain([dir, ...args], { deps: w.deps, noLock: true, person: true, out: (l) => said.push(l) });
+  return { code, said: said.join("\n"), videos: Object.values(w.w.videos) };
+};
+const film = (text) => {
+  const { dir } = publishing(planned("NOW", "NOW", "NOW"));
+  fs.writeFileSync(path.join(dir, "description.txt"), text);
+  return dir;
+};
+
+test("bin/youtube: no time = public now; every word, file and setting comes from description.txt; twice changes nothing", async () => {
+  const dir = film(FENCED()), x = world();
+  let r = await yt(dir, x, "--check");
+  assert.deepEqual([r.code, r.videos.length, fs.existsSync(path.join(dir, "publish"))], [0, 0, false], r.said);
+  assert.match(r.said, /public right away[\s\S]*short-2\.mp4 has no block/);
+  r = await yt(dir, x);
+  assert.equal(r.code, 0, r.said);
+  assert.equal(r.videos.length, 2, "short-2.mp4 has no block and stays here");
+  const [id] = Object.keys(x.w.videos), [l, s] = r.videos;
+  assert.equal(l.snippet.description, "Exactly   this.\n\nTAGS are only a word here\nCHAPTERS\n0:00 A\nCREDITS\nClip by A, CC BY 4.0\n\n#One #Two");
+  assert.deepEqual([l.snippet.title, l.snippet.tags, l.snippet.categoryId, l.status.privacyStatus, l.status.publishAt], ["The long one", ["a", "b"], "27", "public", undefined]);
+  assert.deepEqual([s.snippet.title, s.snippet.description, s.status.privacyStatus], ["The short one", `A moment.\nFull video: https://www.youtube.com/watch?v=${id}`, "public"]);
+  assert.deepEqual(x.w.comments.map((c) => c.text), ["Hi", `Here: https://www.youtube.com/watch?v=${id}`]);
+  assert.deepEqual([x.w.thumbs.length, x.w.reels.length, Object.keys(x.w.drive).length], [2, 0, 1], "YouTube only");
+  r = await yt(dir, x);
+  assert.deepEqual([r.code, r.videos.length, x.w.comments.length], [0, 2, 2]);
+});
+
+test("bin/youtube: with a time it is scheduled, and the next run posts the comments once they are public", async () => {
+  const at = (n) => new Date(Date.now() + n * DAY).toISOString();
+  const dir = film(FENCED({ at: `PUBLISH AT: ${at(1)}`, shortAt: `Publish at: ${at(2)}` })), x = world();
+  let r = await yt(path.join(dir, "description.txt"), x);
+  assert.equal(r.code, 0, r.said);
+  assert.deepEqual(r.videos.map((v) => v.status.privacyStatus), ["private", "private"]);
+  assert.ok(Math.abs(Date.parse(r.videos[0].status.publishAt) - Date.now() - DAY) < 120e3);
+  assert.ok(Math.abs(Date.parse(r.videos[1].status.publishAt) - Date.now() - 2 * DAY) < 120e3);
+  assert.equal(x.w.comments.length, 0);
+  for (const v of r.videos) v.status.privacyStatus = "public";
+  r = await yt(dir, x);
+  assert.deepEqual([r.code, r.videos.length, x.w.comments.length], [0, 2, 2], r.said);
+});
+
+test("bin/youtube: anything wrong or unclear in the file stops everything before the first upload", async () => {
+  const cases = [
+    [FENCED({ at: "PUBLISH AT: tomorrow 5 PM" }), /no full date/],
+    [FENCED({ at: "Schedule: next week" }), /no full date/],
+    [FENCED({ at: `PUBLISH AT: ${new Date(Date.now() - 3600e3).toISOString()}` }), /is over/],
+    [FENCED({ long: "YOUTUBE LONG   file: film.mp4" }), /film\.mp4: missing/],
+    [FENCED({ long: "YOUTUBE LONG   file: ../long.mp4" }), /outside this folder/],
+    [FENCED({ long: "YOUTUBE LONG   file: long.mp4   thumbnail: thumbnails/nope.jpg" }), /nope\.jpg is missing/],
+    [FENCED({ short: "YOUTUBE SHORT 1   file: long.mp4" }), /named in two blocks/],
+    [FENCED({ settings: "Category: Fun" }), /not one of YouTube's/],
+    [FENCED({ settings: "Visibility: hidden" }), /Public, Unlisted or Private/],
+    [FENCED({ settings: "Made for kids: maybe" }), /Yes or No/],
+    [FENCED({ settings: "Visibility: Unlisted", at: `PUBLISH AT: ${new Date(Date.now() + DAY).toISOString()}` }), /becomes public at its time/],
+    [FENCED().replace("\nHi\n", "\n[PASTE YOUR COMMENT]\n"), /still says/],
+    [FENCED().replace("#One #Two\n----", "#One #Two"), /----/],
+    [FENCED().replace("\n#One", "----\n#One"), /after the "----" line/],
+    [FENCED() + block("YOUTUBE SHORT 1   file: short-2.mp4", "TITLE\nAnother\n\nDESCRIPTION\n----\nx\n----"), /two TITLE parts/],
+    ["just a note", /no video found/],
+  ];
+  for (const [text, why] of cases) {
+    const x = world(), r = await yt(film(text), x);
+    assert.equal(r.code, 1, String(why));
+    assert.match(r.said, why);
+    assert.equal(r.videos.length, 0, String(why));
+  }
+  const x = world(), dir = film(FENCED());
+  await assert.rejects(yt(dir, x, "--chekc"), /don't know --chekc/);
+  assert.equal(await youtubeMain([dir], { deps: x.deps, noLock: true, person: false, out: () => {} }), 1, "a script needs --yes");
+  fs.writeFileSync(path.join(HOME, "publish.config.json"), JSON.stringify({ youtube: { channelId: "UCright" } }));
+  assert.match((await yt(dir, x)).said, /bin\/publish test/);
+  assert.equal(Object.keys(x.w.videos).length, 0);
+});
+
+test("bin/youtube --only: other videos' problems don't matter; a Short never goes out with its link missing", async () => {
+  const dir = film(FENCED({ long: "YOUTUBE LONG   file: long.mp4", short: "3. YOUTUBE SHORT   file: gone.mp4" })), x = world();
+  assert.equal((await yt(dir, x)).code, 1);
+  await assert.rejects(yt(dir, x, "--only", "short-7"), /long, short-1/);
+  fs.writeFileSync(path.join(dir, "description.txt"), FENCED({ short: "3. YOUTUBE SHORT   file: my first short.mp4", settings: "Visibility: unlisted" }));
+  fs.renameSync(path.join(dir, "short-1.mp4"), path.join(dir, "my first short.mp4"));
+  assert.match((await yt(dir, x, "--only", "short-1")).said, /not uploaded yet/);
+  let r = await yt(dir, x, "--only=long");
+  assert.deepEqual([r.code, r.videos.length, r.videos[0].status.privacyStatus], [0, 1, "unlisted"], r.said);
+  r = await yt(dir, x, "--only", "short 1");
+  assert.deepEqual([r.code, r.videos.length], [0, 2], r.said);
+  assert.match(r.videos[1].snippet.description, /watch\?v=/);
+});
+
+test("bin/youtube: words corrected after a broken upload are the ones that go out; old page edits count for nothing", async () => {
+  const dir = film(FENCED()), x = world({ hook: (m, u, i, w) => (m === "PUT" && u.pathname.startsWith("/session/") && !w.back ? "drop" : null) });
+  buildPublish(dir);
+  saveEdits(dir, { "outputs.long.youtube.title": "Edited on the old page" });
+  assert.equal((await yt(dir, x, "--only", "long")).code, 1);
+  x.w.back = true;
+  fs.writeFileSync(path.join(dir, "description.txt"), FENCED().replace("The long one", "The better one"));
+  const r = await yt(dir, x, "--only", "long");
+  assert.deepEqual([r.code, r.videos.map((v) => v.snippet.title)], [0, ["The better one"]], r.said);
+});
+
+test("docs/description-template.txt is a file the command accepts", async () => {
+  const dir = film(fs.readFileSync(new URL("../../docs/description-template.txt", import.meta.url), "utf-8")), x = world();
+  const r = await yt(dir, x);
+  assert.deepEqual([r.code, r.videos.length], [0, 2], r.said);
+  assert.match(r.videos[0].snippet.description, /^Everything between[\s\S]*#TheDailyBrief$/);
 });

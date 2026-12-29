@@ -7,6 +7,7 @@ import { destinationsOf, loadPublish } from "./build.js";
 import { loadApproval, writeReviewMarkdown } from "./approve.js";
 import { preflight, preflightMarkdown } from "./preflight.js";
 import { appendReceipt, latest, loadReceipt, receiptMarkdown } from "./receipt.js";
+import { isFinishedFolder } from "./folder.js";
 import { publishDrive } from "./drive.js";
 import { lendCover, publishGoogleDrive } from "./gdrive.js";
 import { postComments } from "./comment.js";
@@ -47,7 +48,7 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
   const rfile = path.join(root, "publish", "receipt.json");
   if (!pj) return { ok: false, file: rfile, summary: `no publish/publish.json: run node bin/video-maker review-publish ${root} first` };
   const all = filterOnly(destinationsOf(pj), opts.only);
-  if (!all.length) return { ok: false, file: rfile, summary: `nothing to publish${opts.only?.length ? ` for --only ${opts.only.join(",")}` : ""} (every destination is switched off on the review page?)` };
+  if (!all.length) return { ok: false, file: rfile, summary: `nothing to publish${opts.only?.length ? ` for --only ${opts.only.join(",")}` : ""} (every destination is switched off?)` };
   const rec = loadReceipt(root);
   const todo = all.filter((d) => latest(rec, d)?.status !== "done");
   if (!todo.length) return { ok: true, file: rfile, summary: `nothing to upload: every destination is already done\n\n${receiptMarkdown(rec, all)}` };
@@ -67,7 +68,7 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
   const sigint = () => {
     if (deps.abort.requested) process.exit(130);
     deps.abort.requested = true;
-    log("\nstopping at the next safe point (Ctrl-C again to quit now); run publish --resume to continue");
+    log("\nstopping at the next safe point (Ctrl-C again to quit now); the same command continues later");
   };
   if (!opts.dryRun) process.on("SIGINT", sigint);
   try {
@@ -123,7 +124,7 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
           try {
             markStage(root, "publish", "interrupted", { error: `stopped during ${d}; publish --resume continues`, hashes: false });
           } catch {}
-          return { ok: false, file: rfile, summary: `stopped during ${d}. Continue with: node bin/video-maker publish ${root} --resume\n\n${receiptMarkdown(loadReceipt(root), all)}` };
+          return { ok: false, file: rfile, summary: `stopped during ${d}. ${folder ? "Run the same command again to continue" : `Continue with: node bin/video-maker publish ${root} --resume`}\n\n${receiptMarkdown(loadReceipt(root), all)}` };
         }
         const msg = redact(e instanceof Error ? e.message : e);
         const prev = latest(loadReceipt(root), d);
@@ -168,7 +169,7 @@ export async function publishRun(runDir: string, opts: PublishOptions): Promise<
 export function publishStatus(runDir: string): string {
   const root = path.resolve(runDir);
   const pj = loadPublish(root);
-  if (!pj) return `# Publish status: ${path.basename(root)}\n\nNot reviewed yet. Run: node bin/video-maker review-publish ${root}`;
+  if (!pj) return `# Publish status: ${path.basename(root)}\n\n${isFinishedFolder(root) ? "Nothing uploaded from here yet." : `Not reviewed yet. Run: node bin/video-maker review-publish ${root}`}`;
   const rec = loadReceipt(root);
   const dests = destinationsOf(pj);
   const a = loadApproval(root);
@@ -176,7 +177,7 @@ export function publishStatus(runDir: string): string {
   const links = dests.map((d) => ({ d, l: latest(rec, d) })).filter((x) => x.l?.status === "done" && x.l.url);
   if (links.length) out.push("## Links", "", ...links.map((x) => `- ${x.d}: ${x.l!.url}`), "");
   const open = dests.filter((d) => latest(rec, d)?.status !== "done");
-  if (open.length && rec.entries.length) out.push(`Not done: ${open.join(", ")}. Continue with: \`node bin/video-maker publish ${root} --resume\``, "");
+  if (open.length && rec.entries.length) out.push(`Not done: ${open.join(", ")}. ${pj.kind === "folder" ? "Run the same command again to continue." : `Continue with: \`node bin/video-maker publish ${root} --resume\``}`, "");
   if (links.length) {
     out.push("## By hand now", "");
     for (const [k, o] of Object.entries(pj.outputs)) if (o?.youtube?.enabled && o.youtube.pinnedComment && latest(rec, `youtube:${k}`)?.status === "done") out.push(`- [ ] Pin the comment on youtube:${k} (${latest(rec, `youtube:${k}`)!.url}):`, "", "```text", o.youtube.pinnedComment, "```", "");

@@ -131,7 +131,7 @@ export function fillPlaceholders(text: string, runDir: string): string {
 }
 
 /** what to do when the API project is not audited yet */
-export const LOCKED = "Google locks uploads from API projects it has not audited: ask for the free audit (docs/publishing-setup.md, step 5). Until then upload the file by hand in YouTube Studio with the copy buttons, and paste its link here";
+export const LOCKED = "Google locks uploads from API projects it has not audited: ask for the free audit (docs/publishing-setup.md, step 5). Until then upload the file by hand in YouTube Studio and note its link with bin/publish byhand";
 
 export interface JobResult {
   status: "done" | "failed" | "warning";
@@ -173,10 +173,17 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
   const done = (s: string) => steps.includes(s);
   const onRetry = () => retries++;
 
+  const snippet: any = { title: y.title, description: fillPlaceholders(y.description, runDir), tags: y.tags, categoryId: y.categoryId, defaultLanguage: y.defaultLanguage, defaultAudioLanguage: y.defaultAudioLanguage };
+  /** the file went up in an earlier run: its words may have been corrected since */
+  const earlier = !!videoId && done("uploaded");
+
   // 1. resumable upload, private
   if (!videoId || !done("uploaded")) {
     const sessions = loadSessions(runDir);
-    let sess: { url: string; size: number } | null = sessions[dest] && sessions[dest].size === size ? sessions[dest] : null;
+    // an upload that was started with other words begins again: the texts are sent at its start
+    const text = crypto.createHash("sha256").update(JSON.stringify(snippet)).digest("hex");
+    const old = sessions[dest];
+    let sess: { url: string; size: number; text?: string } | null = old && old.size === size && (!old.text || old.text === text) ? old : null;
     let offset = 0;
     let needQuery = !!sess;
     const query = async (): Promise<{ done?: string; offset?: number; expired?: boolean }> => {
@@ -187,7 +194,6 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
       return { offset: range ? Number(range.split("-")[1]) + 1 : 0 };
     };
     if (!sess) {
-      const snippet: any = { title: y.title, description: fillPlaceholders(y.description, runDir), tags: y.tags, categoryId: y.categoryId, defaultLanguage: y.defaultLanguage, defaultAudioLanguage: y.defaultAudioLanguage };
       const status = { privacyStatus: "private", selfDeclaredMadeForKids: !!y.selfDeclaredMadeForKids, containsSyntheticMedia: !!y.containsSyntheticMedia };
       const url = await withRetry(
         deps,
@@ -204,7 +210,7 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
         },
         onRetry,
       );
-      sess = { url, size };
+      sess = { url, size, text };
       saveSession(runDir, dest, sess);
       mark("running", "session");
     }
@@ -240,7 +246,10 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
           onRetry,
         );
         if ("id" in res && res.id) videoId = res.id;
-        else if ("next" in res) offset = bytes = res.next!;
+        else if ("next" in res) {
+          if (Math.floor((res.next! * 10) / size) > Math.floor((bytes * 10) / size)) deps.log(`  ${dest}: ${Math.floor((res.next! * 100) / size)} %`);
+          offset = bytes = res.next!;
+        }
       }
     } catch (e: any) {
       if (e instanceof HttpError && e.status === 410) saveSession(runDir, dest, null); // a fresh session on the next run
@@ -326,8 +335,8 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
   if (!done("live")) {
     const status: any = { privacyStatus: y.publishAt ? "private" : y.privacy, selfDeclaredMadeForKids: !!y.selfDeclaredMadeForKids, containsSyntheticMedia: !!y.containsSyntheticMedia };
     if (y.publishAt) status.publishAt = new Date(y.publishAt).toISOString();
-    if (status.privacyStatus !== "private" || status.publishAt)
-      await withRetry(deps, `${dest} go live`, () => client.call("PUT", `${API}/videos?part=status`, { json: { id: videoId, status }, what: "videos.update" }), onRetry);
+    if (status.privacyStatus !== "private" || status.publishAt || earlier)
+      await withRetry(deps, `${dest} go live`, () => client.call("PUT", `${API}/videos?part=${earlier ? "snippet,status" : "status"}`, { json: { id: videoId, ...(earlier ? { snippet } : {}), status }, what: "videos.update" }), onRetry);
     // read it back: Google silently keeps uploads of an API project it has not audited private
     if (status.privacyStatus !== "private") {
       const r = await withRetry(deps, `${dest} read back`, () => client.call("GET", `${API}/videos?part=status&id=${videoId}`, { what: "videos.list" }), onRetry);

@@ -1,14 +1,14 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { spawn, spawnSync } from "child_process";
+import { spawnSync } from "child_process";
 import { loadConfig, publishJsonPath, redact, sha256File, updateConfig } from "./config.js";
 import { Deps, realDeps } from "./http.js";
 import { buildPublish, loadPublish } from "./build.js";
 import { ApproveError, approvalSummary, approve } from "./approve.js";
 import { preflight, preflightMarkdown } from "./preflight.js";
 import { filterOnly, publishRun, publishStatus } from "./run.js";
-import { DESK_PORT, connections, finishedFolders, markByHand, sendable, serveDesk, videosRoot } from "./desk.js";
+import { finishedFolders, markByHand, sendable, videosRoot } from "./finished.js";
 import { postComments } from "./comment.js";
 import { ask } from "./ask.js";
 import { isFinishedFolder } from "./folder.js";
@@ -18,15 +18,16 @@ import { YouTubeClient, authorizeYouTube, youtubeSetup } from "./youtube.js";
 import { InstagramClient, instagramSetup, saveInstagramToken } from "./instagram.js";
 import { research, stats } from "./insights.js";
 
-const HELP = `bin/publish                        open the publishing page: review, choose platforms, "Approve and upload"
-bin/publish NAME|PATH              the same, with that folder open (everywhere below NAME may be a path too)
+const HELP = `YouTube: bin/youtube PATH publishes what the folder's description.txt says (bin/youtube --help). The rest is here;
+NAME is a folder from the list, or any path.
+
 bin/publish list                   the finished folders and what is uploaded
 bin/publish check NAME             every check, nothing uploaded
 bin/publish run NAME [--only drive,youtube,instagram,youtube:en-short-1]
-                                   without the page: shows what goes out, then you type the name to approve
+                                   all platforms at once: shows what goes out, then you type the name to approve
 bin/publish drive [NAME …]         copy these folders (none named: all finished ones) to Google Drive only, after one "yes"
 bin/publish status NAME            links, or what failed and why
-bin/publish comments NAME          post the comments of videos that were scheduled and are public now
+bin/publish comments NAME          post the comments of videos that were scheduled and are public now (bin/youtube does it too)
 bin/publish byhand NAME youtube:en-long LINK   you uploaded this one yourself: never upload it again
 bin/publish deliver RUN [NAME]     make the publishing folder of a film: ~/Videos/_deliver/NAME
 bin/publish login youtube|drive|instagram      one time (docs/publishing-setup.md)
@@ -46,12 +47,6 @@ function folder(name?: string): string {
     throw new Error(`${dir} is not ready to publish: it needs description.txt and long.mp4 or short-1.mp4`);
   }
   throw new Error(`there is no finished folder "${name}". Give a path, or one of: ${all.map((f) => f.name).join(", ")}`);
-}
-
-function openBrowser(url: string) {
-  if (process.env.PUBLISH_NO_OPEN) return;
-  const cmd = os.release().toLowerCase().includes("microsoft") ? "explorer.exe" : process.platform === "darwin" ? "open" : "xdg-open";
-  spawn(cmd, [url], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
 }
 
 /** a 5-second film, uploaded, switched to unlisted, read back and deleted: proves the login and finds the audit lock */
@@ -132,13 +127,14 @@ async function main(argv: string[]): Promise<number> {
   const { config, error } = loadConfig();
   if (error) throw new Error(error);
   switch (cmd) {
+    case undefined:
     case "help":
       console.log(HELP);
       return 0;
     case "list":
       for (const f of finishedFolders()) {
         const dir = f.dir;
-        buildPublish(dir);
+        buildPublish(dir, { fromFile: true });
         const pj = loadPublish(dir)!;
         const left = sendable(dir, pj);
         console.log(`${f.name}\n   ${Object.keys(pj.outputs).join(", ")}${left.length ? ` · still to upload: ${left.join(", ")}` : ""}`);
@@ -146,7 +142,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     case "check": {
       const dir = folder(a);
-      const r = buildPublish(dir);
+      const r = buildPublish(dir, { fromFile: true });
       const p = await preflight(dir, { deps });
       console.log(preflightMarkdown(p.checks.filter((x) => x.check !== "Approval")));
       for (const i of r.publish.review.items) console.log(`${i.level}  ${i.source}: ${i.text}`);
@@ -154,7 +150,7 @@ async function main(argv: string[]): Promise<number> {
     }
     case "run": {
       const dir = folder(a);
-      buildPublish(dir);
+      buildPublish(dir, { fromFile: true });
       const only = filterOnly(sendable(dir, loadPublish(dir)!), o.only?.split(",").map((s) => s.trim()).filter(Boolean));
       if (!only.length) throw new Error(`nothing to upload: everything chosen is done or not signed in (bin/publish status ${a})`);
       console.log(`${approvalSummary(dir)}\nThis run uploads: ${only.join(", ")}`);
@@ -168,7 +164,7 @@ async function main(argv: string[]): Promise<number> {
       const dirs = pos.length > 1 ? pos.slice(1).map(folder) : finishedFolders().map((f) => f.dir);
       const todo: Array<{ dir: string; sha: string | null }> = [];
       for (const dir of dirs) {
-        buildPublish(dir);
+        buildPublish(dir, { fromFile: true });
         const pj = loadPublish(dir)!;
         const files = pj.drive.files || [];
         const mb = files.reduce((n, x) => n + fs.statSync(path.join(dir, x.local)).size, 0) / 1048576;
@@ -210,13 +206,13 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     case "comments": {
       const dir = folder(a);
-      const r = await postComments(dir, loadPublish(dir) || buildPublish(dir).publish, new YouTubeClient(config, deps), deps);
+      const r = await postComments(dir, loadPublish(dir) || buildPublish(dir, { fromFile: true }).publish, new YouTubeClient(config, deps), deps);
       console.log(Object.entries(r).map(([k, v]) => `${k}: ${v}`).join("\n") || "no comment left to post");
       return Object.values(r).includes("failed") ? 1 : 0;
     }
     case "byhand": {
       const dir = folder(a);
-      buildPublish(dir);
+      buildPublish(dir, { fromFile: true });
       markByHand(dir, b || "", c || "");
       console.log(`noted: ${b} is done`);
       return 0;
@@ -248,17 +244,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
   }
-  const dir = cmd ? folder(cmd) : null;
-  const name = dir ? path.basename(dir) : "";
-  const srv = await serveDesk({ also: dir ? [dir] : [], port: Number(o.port) || DESK_PORT, log: (l) => console.log(l) }).catch((e) => {
-    throw e?.code === "EADDRINUSE" ? new Error(`the page is already open in another terminal: http://127.0.0.1:${Number(o.port) || DESK_PORT}/`) : e;
-  });
-  const url = srv.url + (name ? `#${encodeURIComponent(name)}` : "");
-  for (const [k, v] of Object.entries(connections())) if (!v.ok) console.log(`${k}: ${v.problem}`);
-  console.log(`\nPublishing page: ${url}\nLeave this terminal open while it uploads. Ctrl-C closes it.`);
-  openBrowser(url);
-  await new Promise<void>((resolve) => process.on("SIGINT", () => !srv.busy() && srv.close().then(resolve)));
-  return 0;
+  throw new Error(`I don't know "${cmd}". To publish a film on YouTube: bin/youtube ${cmd}\n\n${HELP}`);
 }
 
 if (require.main === module)

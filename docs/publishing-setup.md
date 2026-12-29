@@ -1,13 +1,63 @@
-# Publishing: setup once, then one click per video
+# Publishing: one file, one command
 
 ```bash
-bin/publish            # opens the page: review, choose platforms, "Approve and upload"
-bin/publish ~/Videos/king/    # the same for one folder, wherever it is
-bin/drive ~/Videos/king/      # copy any folder, with its subfolders, to Google Drive: AiVideos/king/
+bin/youtube ~/Videos/king/ --check    # shows what would go out and every problem; uploads nothing
+bin/youtube ~/Videos/king/            # publishes on YouTube what that folder's description.txt says
+bin/drive ~/Videos/king/              # copies any folder, with its subfolders, to Google Drive: AiVideos/king/
 ```
 
-Nothing is uploaded before you press **Approve and upload** and confirm the list. That approval belongs to exactly the
-files and texts on the page; if one byte changes, it no longer counts and you approve again.
+1. Review and change `description.txt` in the film's folder. It holds everything: which video, title, description, tags, thumbnail, comment, settings, time.
+2. Run `bin/youtube PATH`. Running it is your approval. One problem anywhere and nothing is uploaded.
+
+**When:** no `PUBLISH AT` line, or `PUBLISH AT: NOW` = public right away. `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` = YouTube makes it public at that time.
+Run the same command again whenever you like: it continues after a break, never uploads a video twice, and posts the comments of scheduled
+videos once they are public. `--only long,short-1` takes only those videos. From a timer or script add `--yes`.
+
+First time on a PC: `git pull`, then steps 1, 2 and 5 below.
+
+## description.txt
+
+Copy [description-template.txt](description-template.txt). One block per video:
+
+```text
+============================================================
+YOUTUBE SHORT 1   file: short-1.mp4   cover: thumbnails/short-1.jpg
+============================================================
+
+PUBLISH AT: 30 Dec 2026, 4:30 AM IST
+
+TITLE
+The title
+
+DESCRIPTION
+----
+The text, word for word as it will stand on YouTube.
+Watch the full video: [link to the full video]
+----
+
+TAGS
+first tag, second tag
+
+PINNED COMMENT
+A question for the viewers
+
+SETTINGS
+Category: Entertainment
+```
+
+| Part | |
+| --- | --- |
+| Heading | `YOUTUBE LONG`, `YOUTUBE SHORT 1`, `YOUTUBE SHORT 2` …; `file:` and `thumbnail:` (or `cover:`) are files inside the folder |
+| `PUBLISH AT` | optional; day, month, year, time. IST, ET, PT, UTC or `+05:30`; no zone = IST. Unclear, past or less than 15 minutes away is refused, never guessed |
+| `TITLE` | needed; the first line counts, `OTHER TITLES` are ideas for you |
+| `DESCRIPTION` | between two `----` lines it goes out word for word (only `<` and `>` become `‹` and `›`, YouTube refuses them). Without the `----` lines, like/share/subscribe lines, `CHAPTERS`, `CREDITS` and hashtags are put together for you |
+| `[link to the full video]` | becomes the real link, in a Short's description and comment. The full video always goes up first |
+| `TAGS`, `PINNED COMMENT` | optional. The comment is posted when the video is public; pinning is one click for you |
+| `SETTINGS` | optional: `Category:`, `Visibility:` Public/Unlisted/Private, `Made for kids:` Yes/No, `Altered or synthetic content:` Yes/No, `Playlist:` its link, `Language:` English/Hindi. Without them: Entertainment, public, not for kids, no. Other words are notes for you |
+
+Blocks for Instagram, Facebook, Threads and "When to post" may stand in the same file: `bin/youtube` skips them. A video without a block is left out.
+An `.srt` with the same name as the video becomes its subtitles. What is uploaded is noted in `publish/receipt.json` in the folder: don't delete it, and
+publish a film from one PC only. Changing `description.txt` after a video is up does not change the video.
 
 Sign-ins are kept only in `~/.video-maker/` (secrets in `secrets/`, readable by you alone), never in this repo, the video folders or Drive.
 
@@ -85,8 +135,8 @@ removes it; and checks the Instagram sign-in.
 **If it says Google keeps uploads private:** Google locks every upload from an API project it has not audited, and such a
 video cannot be made public later, not even by hand. Ask for the free audit at
 https://support.google.com/youtube/contact/yt_api_form (say: one channel, your own videos, you approve each upload).
-Until it is granted, upload the YouTube videos by hand: the page has a Copy button on every text. Then paste the link into
-"Already uploaded by hand?", so that the Shorts link to it. Drive and Instagram are not affected. After the audit run the test again.
+Until it is granted, upload the YouTube videos by hand in YouTube Studio (paste from `description.txt`), then note the link with
+`bin/publish byhand NAME youtube:long LINK`, so that the Shorts link to it. Drive and Instagram are not affected. After the audit run the test again.
 
 ### Optional: your own words
 
@@ -99,7 +149,7 @@ Until it is granted, upload the YouTube videos by hand: the page has a Copy butt
 }
 ```
 
-"Use these choices for every new video" on the page stores the platforms, visibility, category and playlists you start with.
+`"defaults": {"categoryId": "24", "privacy": "public", "playlistId": "…"}` in the same file is used where a `description.txt` says nothing.
 
 ## What goes where
 
@@ -113,10 +163,10 @@ Until it is granted, upload the YouTube videos by hand: the page has a Copy butt
 - The Reel's cover: Instagram only takes a cover from a public address, so the picture's Drive copy is shared by link for the
   minutes Instagram needs and made private again. Without the Drive sign-in, a frame of the video is the cover.
 - A Short waits if its full video fails. A video whose title is already on the channel is refused.
-- Interrupted? Press the button again: the same upload goes on, nothing goes up twice (`publish/receipt.json` in the folder; don't delete it).
+- Instagram and everything at once: `bin/publish run NAME` shows what goes out and asks you to type the name.
 - Limits: 100 YouTube uploads a day per project, 100 Instagram posts a day.
 
-## A folder it understands
+## The folder
 
 One folder per film, made by `bin/studio deliver RUN NAME` in `~/Videos/_deliver/NAME/`:
 
@@ -127,61 +177,17 @@ description.txt
 thumbnails/long.jpg   thumbnails/short-1.jpg …
 ```
 
-`en-long.mp4`, `hinglish-short-1.mp4`, `thumbnails/long-A.jpg` work too. If you change `description.txt` in there, your words are kept when the folder is made again.
-`description.txt`:
-
-```text
-==================================================
-LONG VIDEO
-==================================================
-PUBLISH AT: 30 Dec 2026, 4:30 AM IST        or NOW
-TITLE (pick one, best first)
-1. …
-DESCRIPTION
-…                      hashtags on their own line
-CHAPTERS
-0:00 …
-TAGS
-a, b, c
-PINNED COMMENT
-…
-==================================================
-SHORT 1                own TITLE, DESCRIPTION, TAGS and PINNED COMMENT; [link to the full video] where the link goes
-==================================================
-==================================================
-REEL 1                 optional: DESCRIPTION = the Instagram caption; without it the Short's text is used
-==================================================
-==================================================
-WHEN TO POST, FACEBOOK, THREADS      optional, for you to post by hand: the tool skips them
-==================================================
-==================================================
-CREDITS                becomes image-rights.txt
-==================================================
-```
-
-Written to be copied by hand as well: `----` lines around a text, an `OTHER TITLES` list, and a `SETTINGS` part are left out of the upload.
-A heading may name its file (`YOUTUBE SHORT 1   file: …`), but its first number must be the number of the Short or Reel, and only blocks that are
-posted by hand may say Facebook or Threads. A Short with its own `Credits:` (small letters) gets no second credits list. Short 2 sits beside the others as `short-2.mp4`.
-
-**Posting times.** `PUBLISH AT` in a YouTube block becomes YouTube's own schedule: after you approve, the video is uploaded as private with its title,
-description, tags, category and thumbnail, and YouTube makes it public at that time, also when this PC is off. IST, ET, PT, UTC or `+05:30`; no zone means IST.
-A time without a year, with the wrong weekday, in the past or less than 15 minutes away is refused, never guessed.
-- `bin/publish test` must have passed once, because Google keeps videos of a project it has not audited private, schedule or not.
-- Instagram has no schedule in its API. A Reel block with a later time is left out until then: run `bin/publish` again at that time, or schedule it in the app.
-- Comments can only be posted on public videos: `bin/publish comments NAME` once they are.
-- `SETTINGS` is read for `Category: …` and `"Altered or synthetic content": Yes`; the rest is a note for you.
+If you change `description.txt` in there, your words are kept when the folder is made again. Instagram has no schedule in its API: a Reel block
+with a later time is left out of `bin/publish run` until then, or schedule it in the app.
 
 **`bin/drive PATH`** takes any folder. It shows the list, asks y/n, and sends only what is new or changed. Hidden files, links, keys and the tool's
 own `publish/` notes stay here; nothing on Drive is deleted. `--list` only shows, `--yes` doesn't ask.
 
-An `.srt` with the same name as a video is uploaded as its captions.
-
 ## Growing the channel
 
-- On the page, "Ideas for more reach" checks titles, chapters, hashtags and captions, and says whether a hint is a platform rule, a study or a rule of thumb.
 - `bin/publish research "topic" --region IN` finds videos that beat **their own channel's** usual views, so you see what works and not only who is big.
 - `bin/publish stats` shows the second where viewers leave each of your videos, and feeds `lessons.md`.
 
 Both write to `~/Videos/_learning/`. They show what appears together, not what causes views.
 
-`bin/publish help` lists everything. Runs with upload kits (`video-maker review-publish` / `publish`) work as before.
+`bin/publish help` lists everything.

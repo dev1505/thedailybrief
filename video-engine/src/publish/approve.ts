@@ -136,7 +136,7 @@ export function reviewMarkdown(runDir: string): string {
   const out: string[] = [
     `# Review: ${slug}`,
     "",
-    `Rewritten by \`video-maker review-publish\`, \`approve\` and \`publish\`. Edit on the review page (\`node bin/video-maker review-publish ${root}\`), not here.`,
+    pj.kind === "folder" ? "Written by the upload. The texts come from description.txt: change them there, not here." : `Rewritten by \`video-maker review-publish\`, \`approve\` and \`publish\`. Edit on the review page (\`node bin/video-maker review-publish ${root}\`), not here.`,
     "",
     `- Approval: ${ver.ok ? `**approved** by ${ver.approval!.approvedBy} at ${ver.approval!.approvedAt.slice(0, 16).replace("T", " ")} UTC (expires ${ver.approval!.expiresAt.slice(0, 16).replace("T", " ")} UTC)` : ver.approval ? `**not valid** — ${ver.problems.join(" ")}` : "**not approved yet**"}`,
     `- Blocking FAILs: ${st.fails.length} · unticked items: ${st.unticked.length}`,

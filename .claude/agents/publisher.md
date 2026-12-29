@@ -11,11 +11,11 @@ Output: one file, `RUN/description.txt`, ready to copy: 3 title options for the 
 name first), the long description (hook lines, what is in it, `CHAPTERS` left as a marked gap, question for viewers, credits for every clip, picture
 and sound from the lists, hashtags), the Short's description, tags, pinned comment, and 2 thumbnail wordings of 2-4 words. No news outlets, no dates.
 Also blocks for Instagram, Facebook and Threads, and the posting times on top: content and limits in the skill's "The publishing file".
-**Use the block format in `docs/publishing-setup.md` ("A folder it understands")**, because `bin/publish` uploads from this file: `===` lines around
-each block name (WHEN TO POST, LONG VIDEO, SHORT 1, SHORT 2 …, REEL 1 for Instagram, FACEBOOK, THREADS, CREDITS). The tool skips WHEN TO POST,
+**Start from `docs/description-template.txt`** (rules: `docs/publishing-setup.md`), because `bin/youtube` publishes from this file: `===` lines around
+each heading, with its files (`YOUTUBE LONG   file: long.mp4   thumbnail: thumbnails/long.jpg`, `YOUTUBE SHORT 1   file: short-1.mp4   cover: …`, INSTAGRAM REEL 1, FACEBOOK, THREADS). The tool skips WHEN TO POST,
 FACEBOOK and THREADS: the owner posts those by hand. Every Short gets its OWN title, 1-2 teaser lines (not the long summary: raise the question the
 full video answers), `[link to the full video]`, hashtags, tags and pinned comment. The first two lines of a description repeat the title's main words.
-Each YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`). Leave out like/subscribe lines: the tool adds them. Finish with `bin/publish check NAME` once the files are in the folder: no FAIL, no "has no text".
+Each YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`). The description between its two `----` lines goes out word for word: put one like/share/subscribe line, chapters, credits and hashtags in it. Finish with `bin/youtube PATH --check` once the files are in the folder: nothing under "Fix".
 Thumbnail wordings go in your report, not in the file.
 In layer 7 you are called again with `studio times` to fill the chapters and complete the credits.
 
@@ -42,8 +42,7 @@ In layer 7 you are called again with `studio times` to fill the chapters and com
 4. Re-run `node bin/video-maker package RUN` until every kit is `PASS` or only WARNs you have read and accept;
    list accepted WARNs in your report.
 5. Report: per kit the chosen title, thumbnail, status and `needs_attention` items for the owner. Never upload,
-   schedule, comment or publish yourself. Uploads happen only when the owner runs `video-maker review-publish RUN`,
-   approves the run (review page or `video-maker approve RUN`) and then runs `video-maker publish RUN`.
+   schedule, comment or publish yourself. Uploads happen only when the owner runs `bin/youtube PATH`. Don't offer web pages for review.
 
 The owner publishes by hand from `RUN/upload/PUBLISH.md`, which `package` rewrites on every run: one page with every
 title, description, tag list, pinned comment and Instagram Reel caption in its own copy block, the files to upload,
