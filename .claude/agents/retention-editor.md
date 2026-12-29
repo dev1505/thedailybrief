@@ -23,6 +23,7 @@ Flag, with line numbers:
 - Missing payoff: the central question is not answered in the last section; an empty "stay tuned" ending instead of a real
   next development or open question.
 - Short: not standalone, no own hook in the first 2 s, more than one central idea, or over 60 s.
+- Wow moments (`[wow …]`): the line gives the answer away before the hit; an effect that does not say what its line says; no `[pause]`; two within 6 s; the same one twice in a row.
 - Any sentence that does not advance the central answer.
 
 `RUN/retention.md`: one verdict line (PASS / WARNING / FAIL), the central question and the line that answers it, then a

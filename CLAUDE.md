@@ -5,6 +5,8 @@ Any request for a video, whether a full script, a rough brief or only a topic, f
 
 1. **Clips + real sounds + pictures, in every video.** Video clips beside the words, moments where the clip's own sound takes over, scene sounds,
    and real pictures. Cut the sound from the same seconds of the same clip.
+   **Wow moments with fitting sound, in every new video:** look up the newest effects first, build at least one that no film of ours had, and give each
+   its build-up, silence, hit and pause (`video-engine/docs/wow-effects.md`).
 2. **`bin/studio` is the only way to preview and render.** `studio render` runs the gate first and refuses if anything is missing. Never go around
    it, never lower its limits to pass. Only the owner can waive a check: write their reason as `skip_<check>: …` in the script's front matter
    and say so in the final report.

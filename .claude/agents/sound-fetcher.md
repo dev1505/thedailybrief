@@ -10,4 +10,5 @@ clips later by `bin/studio sync`. Output: `RUN/sounds/<name>.wav` and `RUN/pages
 2. Then Wikimedia Commons, Freesound (CC0 and CC BY only, never NC), BigSoundBank, Mixkit, Pixabay. Real recordings only.
 3. One command per file: mono, 44100 Hz, 1.5-6 s, silence trimmed, short fades, peak under -3 dB (`ffmpeg … silenceremove, afade, alimiter`).
 4. `pages/media-sounds.md`: `name | what it is | page | author | licence | credit line`. If the licence is not written on the page, do not use it.
+5. For every `[wow …]` in the script: the built-in sounds are synthesised, so also look for one real recording of the thing itself (film strip, glass, crowd, engine).
 Nobody can listen here: check length and loudness with `ffprobe` and `volumedetect`, and say in the report that it was not heard by ear.

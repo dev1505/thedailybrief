@@ -11,6 +11,7 @@
   Full credits go in the description only. On screen: no maker or photo credits at all, only a small place name.
 - On-screen words, titles, captions and thumbnails are in English, always, even when the voice is Hinglish. Times and amounts as numbers (5:30 AM, 102 crore).
 - One dark calm background and one glow colour. Few changes, each one slow and smooth; nothing re-enters when two lines share a clip.
+  The exception is the few planned wow moments (`video-engine/docs/wow-effects.md`): big, loud, short, with silence before and calm after.
 - Never move or rename files the owner put in `images/`.
 - Privacy: never put the owner's name, email or repo URL into searches, User-Agents or forms.
 - Never upload, post or publish anything yourself (only the owner runs `video-maker publish`, after approving the run). Never clone a real person's voice.

@@ -1,0 +1,5 @@
+# effect run : the gate wants one effect in every film that no earlier film had
+assemble vanished-movie-2026-12-29
+count vanished-movie-2026-12-29
+shatter vanished-movie-2026-12-29
+filmstrip vanished-movie-2026-12-29

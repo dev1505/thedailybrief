@@ -1,0 +1,73 @@
+/**
+ * The sounds of the wow moments, synthesised here (nothing to license). Cue type "wow:<name>:<seconds>".
+ * The numbers follow measurements of professional motion films: risers get brighter and stop dead before the hit, an impact is a
+ * short transient plus a body under 150 Hz, a whoosh is noise and not a tone, ticks are 20-60 ms and dry.
+ */
+const SR = 48000, TAU = Math.PI * 2;
+type Buf = Float32Array;
+
+const noise = (seed: number) => { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2147483648) - 1; };
+/** a state-variable filter whose frequency may move with time */
+function svf(x: Buf, f: (t: number) => number, q: number, kind: "low" | "band" | "high"): Buf {
+  const o = new Float32Array(x.length); let a = 0, b = 0;
+  for (let i = 0; i < x.length; i++) {
+    const g = Math.tan((Math.PI * Math.min(SR * 0.45, f(i / SR))) / SR), k = 1 / q, h = (x[i] - (k + g) * a - b) / (1 + g * (g + k)), v = g * h + a, l = g * v + b;
+    a = g * h + v; b = g * v + l; o[i] = kind === "low" ? l : kind === "band" ? v * k : h;
+  }
+  return o;
+}
+const make = (len: number, f: (t: number, i: number) => number): Buf => { const o = new Float32Array(Math.max(1, Math.round(len * SR))); for (let i = 0; i < o.length; i++) o[i] = f(i / SR, i); return o; };
+const mix = (len: number, ...p: Array<[Buf, number, number?]>): Buf => { const o = new Float32Array(Math.round(len * SR)); for (const [x, g, at = 0] of p) { const a = Math.round(at * SR); for (let i = 0; i < x.length && a + i < o.length; i++) if (a + i >= 0) o[a + i] += x[i] * g; } return o; };
+const hiss = (len: number, seed: number) => { const n = noise(seed); return make(len, () => n()); };
+/** brings the loudest point to `peak` and takes the clicks off both ends */
+const done = (x: Buf, peak: number, tail = 0.01): Buf => { let m = 1e-9; for (const v of x) m = Math.max(m, Math.abs(v)); const e = Math.round(tail * SR); for (let i = 0; i < x.length; i++) x[i] *= (peak / m) * Math.min(1, (x.length - 1 - i) / e); return x; };
+/** a small room behind a hit: a few filtered echoes that thin out */
+const room = (x: Buf, len: number, amt: number, seed: number): Buf => { const n = noise(seed), taps: Array<[Buf, number, number]> = [], soft = svf(x, () => 1700, 0.7, "low"); for (let i = 0; i < 26; i++) { const at = 0.02 + (i / 26) ** 1.5 * len * 0.75 + 0.008 * Math.abs(n()); taps.push([soft, (amt * n()) * Math.exp((-4.2 * at) / len), at]); } return mix(len, [x, 1], ...taps); };
+
+const tick = (hz: number, seed: number): Buf => { const n = noise(seed); return make(0.045, (t) => (n() * 0.55 + Math.sin(TAU * hz * t) * 0.6) * Math.exp(-150 * t)); };
+/** grains that come faster and higher towards the end: pieces landing, a wheel spinning up */
+function grains(len: number, first: number, last: number, hz: [number, number], seed: number, slowEnd = false): Buf {
+  const o = new Float32Array(Math.round((len + 0.08) * SR)), n = noise(seed); let t = 0, k = 0;
+  while (t < len) {
+    const p = t / len, r = slowEnd ? (p < 0.6 ? p / 0.6 : 1 - (p - 0.6) / 0.4) : p, g = tick(hz[0] * (hz[1] / hz[0]) ** (r * 0.9 + 0.1 * n()), seed + ++k), a = Math.round(t * SR), v = (0.35 + 0.65 * r) * (0.7 + 0.3 * n());
+    for (let i = 0; i < g.length && a + i < o.length; i++) o[a + i] += g[i] * v;
+    t += (first * (last / first) ** r) * (1 + 0.35 * n());
+  }
+  return o;
+}
+function impact(len: number, seed: number, weight = 1): Buf {
+  let p = 0; const body = make(len, (t) => { p += (TAU * (46 + 74 * Math.exp(-14 * t))) / SR; return Math.sin(p) * (1 - Math.exp(-220 * t)) * Math.exp((-3.6 / len) * t * 1.3); });
+  let q = 0; const punch = make(0.25, (t) => { q += (TAU * (95 + 260 * Math.exp(-38 * t))) / SR; return Math.tanh(1.8 * Math.sin(q)) * Math.exp(-17 * t); });
+  const crack = svf(hiss(0.09, seed), () => 2600, 0.8, "band"); for (let i = 0; i < crack.length; i++) crack[i] *= Math.exp((-60 * i) / SR);
+  return room(mix(len, [body, 0.95 * weight], [punch, 0.6], [crack, 1.1]), len, 0.2, seed + 9);
+}
+
+export const WOW_SOUNDS: Record<string, (len: number) => Buf> = {
+  /** noise that opens up plus a climbing tone and a gate that speeds up; ends dead */
+  riser: (n) => { const air = svf(hiss(n, 11), (t) => 260 * 26 ** (t / n), 1.4, "band"); let a = 0, b = 0, g = 0; return done(make(n, (t, i) => { const p = t / n, e = p ** 2.2; a += (TAU * 110 * 4 ** p) / SR; b += (TAU * 165.4 * 4 ** p) / SR; g += (TAU * (5 + 17 * p * p)) / SR; return (air[i] * 1.5 + (Math.sin(a) + 0.7 * Math.sin(b) + 0.3 * Math.sin(2 * a)) * 0.2) * e * (0.72 + 0.28 * Math.sin(g)); }), 0.34, 0.012); },
+  swarm: (n) => done(grains(n, 0.17, 0.016, [1500, 5200], 21), 0.24),
+  reel: (n) => done(grains(n, 0.11, 0.02, [1100, 2600], 33), 0.26),
+  spin: (n) => { const air = svf(hiss(n, 41), (t) => 320 + 900 * Math.sin((Math.PI * t) / n), 1.1, "band"); let w = 0; return done(make(n, (t, i) => { const p = t / n; w += (TAU * (1.2 + 7 * p * p)) / SR; return air[i] * p ** 0.8 * (0.45 + 0.55 * Math.sin(w) ** 2); }), 0.3, 0.05); },
+  whoosh: (n) => { const pk = 0.42 * n, lo = svf(hiss(n, 51), (t) => 1500 * 0.22 ** (t / n), 0.9, "band"), sub = svf(hiss(n, 52), () => 140, 0.8, "low"); return done(make(n, (t, i) => (lo[i] + sub[i] * 1.6) * (t < pk ? (t / pk) ** 2 : Math.exp(-7 * ((t - pk) / (n - pk))))), 0.36); },
+  zip: (n) => { let p = 0; const air = svf(hiss(n, 61), (t) => 900 * 7 ** (t / n), 1.6, "band"); return done(make(n, (t, i) => { p += (TAU * 240 * 6 ** (t / n)) / SR; return (air[i] + 0.12 * Math.sin(p)) * Math.sin(Math.PI * Math.min(1, t / n) ** 1.6); }), 0.24); },
+  click: () => done(mix(0.09, [tick(2900, 71), 1], [make(0.09, (t) => Math.sin(TAU * 118 * t) * Math.exp(-48 * t)), 0.75]), 0.3),
+  thud: (n) => done(impact(Math.max(0.35, n), 81, 0.8), 0.62),
+  impact: (n) => done(impact(Math.max(0.6, n), 91), 0.92, 0.1),
+  /** one long low fall under the final hit */
+  drop: (n) => { let p = 0; return done(make(n, (t) => { p += (TAU * (34 + 62 * Math.exp((-3 * t) / n))) / SR; return Math.sin(p) * (1 - Math.exp(-60 * t)) * Math.exp((-3.4 * t) / n); }), 0.6, 0.1); },
+  /** glass bells very high up: the air after a hit */
+  shimmer: (n) => { const r = noise(101), v = Array.from({ length: 11 }, (_, i) => ({ f: [1318.5, 1568, 1975.5, 2349.3, 2637, 3136][i % 6] * (1 + 0.003 * r()), a: 0.06 * i * (1 + 0.4 * r()), g: 0.5 + 0.4 * r() })); return done(make(n, (t) => { let s = 0; for (const x of v) if (t > x.a) s += Math.sin(TAU * x.f * (t - x.a)) * x.g * Math.exp((-4.5 * (t - x.a)) / n) * Math.min(1, (t - x.a) * 90); return s; }), 0.13, 0.2); },
+  crack: (n) => { const g = grains(n, 0.09, 0.03, [2600, 5600], 111), s = svf(hiss(n, 112), () => 4200, 0.9, "band"); return done(make(n, (t, i) => g[i] + s[i] * 0.8 * Math.exp(-9 * ((t * 5.3) % 1))), 0.34); },
+  /** many small panes: inharmonic partials with random starts, over a burst of air */
+  glass: (n) => { const r = noise(121), o = new Float32Array(Math.round(n * SR)); for (let k = 0; k < 70; k++) { const at = (0.5 + 0.5 * r()) ** 2.6 * n * 0.7, f = 2100 + 2600 * (1 + r()), g = (0.3 + 0.35 * (1 + r())) * Math.exp((-2.5 * at) / n), d = 20 + 26 * (1 + r()), a = Math.floor(at * SR); for (let i = 0; a + i < o.length && i < 0.3 * SR; i++) { const t = i / SR; o[a + i] += g * Math.exp(-d * t) * (Math.sin(TAU * f * t) + 0.5 * Math.sin(TAU * f * 2.76 * t)); } } const b = svf(hiss(n, 122), (t) => 5200 * Math.exp((-1.5 * t) / n), 0.7, "band"); return done(make(n, (t, i) => o[i] * 0.3 + b[i] * 1.2 * Math.exp(-11 * t)), 0.5, 0.1); },
+  /** everything falls away */
+  scatter: (n) => { const g = grains(n, 0.018, 0.12, [4200, 1500], 131), a = svf(hiss(n, 132), (t) => 2400 * 0.2 ** (t / n), 0.8, "band"); return done(make(n, (t, i) => (g[i] * 0.7 + a[i]) * Math.min(1, t * 40) * Math.exp((-3.2 * t) / n)), 0.26, 0.05); },
+};
+
+const cache = new Map<string, Buf>();
+export function wowSound(type: string): Buf | null {
+  const [, name, len] = type.split(":"), f = WOW_SOUNDS[name];
+  if (!f) return null;
+  if (!cache.has(type)) cache.set(type, f(Math.max(0.05, Math.min(14, parseFloat(len) || 1))));
+  return cache.get(type)!;
+}

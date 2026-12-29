@@ -1,4 +1,5 @@
 import { LineSound, parseSound } from "./scenesound.js";
+import { WowMark, parseWow } from "./wow.js";
 import { isSentenceMark, markOf } from "./gapplan.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -21,6 +22,7 @@ export interface SLine {
   vs?: string[];
   mood?: Line["mood"];
   pause?: number; // seconds of silence after the line
+  wows?: WowMark[]; // "[wow assemble ~4 | 1,519 CLIPS]": a big designed effect after this line, see wow.ts
   sounds?: LineSound[]; // "[sound van-door @silver 0.7 +0.2]": a real recording from RUN/sounds/
 }
 export interface SSection {
@@ -101,6 +103,7 @@ function parseLine(raw: string): SLine {
     if ((mm = s.match(/^vs\s*:\s*(.+)$/i))) return (l.vs = mm[1].split("|").map((x) => x.trim()).filter(Boolean)), "";
     if ((mm = s.match(/^pause\s*:?\s*([\d.]+)?\s*s?$/i))) return (l.pause = mm[1] ? Math.min(26, parseFloat(mm[1])) : 0.7), "";
     if ((mm = s.match(/^sound\s*:?\s+(.+)$/i))) return (l.sounds ||= []).push(parseSound(mm[1])), "";
+    if ((mm = s.match(/^wow\s*:?\s+(.+)$/i))) return (l.wows ||= []).push(parseWow(mm[1])), "";
     if ((mm = s.match(/^(punch|hook|twist|tease|cta|body)$/i))) return (l.mood = mm[1].toLowerCase() as Line["mood"]), "";
     return m; // not a tag: keep it in the text
   });
@@ -286,6 +289,7 @@ function toLine(id: string, s0: SLine, slotOf: (n: string) => string): Line & { 
   if (s.vs?.length) out.vs = s.vs;
   if (s.pause) out.pause = s.pause;
   if (s.sounds?.length) out.sounds = s.sounds;
+  if (s.wows?.length) out.wows = s.wows;
   if (stretched.length) out.stretch = stretched;
   if (pk.pickups.length) (out as any).pickups = pk.pickups;
   if (pk.start) (out as any).pickupStart = true;

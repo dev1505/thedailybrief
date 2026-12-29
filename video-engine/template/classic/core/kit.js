@@ -2272,7 +2272,9 @@
     afterReady.forEach((f) => f());
     mascotContrast();
     settleImages();
-    window.__ready = true;
+    // [wow …] marks of the script (core/wow.js): the page is ready once their pictures and words are
+    if (window.WOW && WOW.marks.length) WOW.start().then(() => (window.__ready = true), (e) => (window.__error = "wow: " + (e && e.stack || e)));
+    else window.__ready = true;
     window.__duration = total;
     window.__seek = async (t) => {
       if (CLIPS.length) await clipsReady(t);

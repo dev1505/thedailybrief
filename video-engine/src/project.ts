@@ -1,3 +1,4 @@
+import { wowMoments } from "./wow.js";
 import * as fs from "fs";
 import * as path from "path";
 import { TEMPLATE_DIR } from "./util.js";
@@ -201,7 +202,7 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
   const theme = brief.theme?.template || "workspace";
   const themeDir = path.join(CLASSIC_DIR, "themes", theme);
   if (!fs.existsSync(themeDir)) throw new Error(`unknown original template "${theme}"`);
-  for (const f of ["engine.js", "kit.js", "base.css"]) fs.copyFileSync(path.join(CLASSIC_DIR, "core", f), path.join(dir, f));
+  for (const f of ["engine.js", "kit.js", "wow.js", "base.css"]) fs.copyFileSync(path.join(CLASSIC_DIR, "core", f), path.join(dir, f));
   // arena styles itself from theme.js and never had a theme.css
   for (const f of ["theme.js", "theme.css"]) {
     if (fs.existsSync(path.join(themeDir, f))) fs.copyFileSync(path.join(themeDir, f), path.join(dir, f));
@@ -227,7 +228,7 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
 <head><meta charset="utf-8"><title>${brief.title.replace(/</g, "&lt;")}</title>
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="theme.css"></head>
 <body class="t-${theme} fmt-${brief.format || "long"}${brief.theme?.skin ? " skin-" + brief.theme.skin : ""}${brief.format === "short" || brief.format === "reel" ? " v" : ""}"><div id="stage"></div>
-<script src="data.js"></script><script src="engine.js"></script><script src="kit.js"></script><script src="theme.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="kit.js"></script><script src="wow.js"></script>${fs.existsSync(path.join(assets, "wow.js")) ? '<script src="assets/wow.js"></script>' : ""}<script src="theme.js"></script>
 </body></html>
 `
   );
@@ -237,6 +238,6 @@ function writeClassic(dir: string, brief: Brief, tl: Timeline, audioName: string
   for (const [k, v] of Object.entries(images)) imgs[k] = { ...v, src: path.relative(dir, path.join(imagesRoot, v.src)), ...clipOf(imagesRoot, k, dir) };
   fs.writeFileSync(
     path.join(dir, "data.js"),
-    `window.__DATA = ${JSON.stringify({ brief: onScreen(brief), timeline: rel, audio: audioName, images: imgs })};\nwindow.__DATA.capture = /[?&]capture/.test(location.search);\n`
+    `window.__DATA = ${JSON.stringify({ brief: onScreen(brief), timeline: rel, audio: audioName, images: imgs, wow: wowMoments(brief, tl) })};\nwindow.__DATA.capture = /[?&]capture/.test(location.search);\n`
   );
 }

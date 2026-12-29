@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
 import { FFMPEG, sh } from "./util.js";
+import { wowSound } from "./wowsound.js";
 import { Timeline } from "./schedule.js";
 
 const RATE = 48000;
@@ -228,7 +229,8 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
         if (s) addAt(fx, c.len && c.len * RATE < s.length ? faded(s, c.len) : s, c.t, c.gain ?? 1);
         continue;
       }
-      const s = bank.get(c.type);
+      const s = c.type.startsWith("wow:") ? wowSound(c.type) : bank.get(c.type);
+      if (s && c.type.startsWith("wow:")) { addAt(fx, s, c.t, c.gain ?? 1); continue; }
       if (s) addAt(fx, s, c.t, (SFX_GAIN[c.type] ?? 0.3) * (c.gain ?? 1));
     }
   }
@@ -254,6 +256,16 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
     e = a > e ? att * e + (1 - att) * a : rel * e + (1 - rel) * a;
     env[i] = e;
   }
+  // "hush:0.4": everything but the voice stops for 0.4 s before a wow moment's hit, then the music comes back slowly under it
+  const quiet = (buf: Float32Array, back: number, all = true) => {
+    for (const c of cues) {
+      if (!c.type.startsWith("hush:")) continue;
+      const a = c.t, b = a + parseFloat(c.type.slice(5));
+      for (let i = Math.max(0, Math.floor((a - 0.06) * RATE)); i < n && i < (b + (all ? back : 0)) * RATE; i++) { const t = i / RATE; buf[i] *= t < a ? (a - t) / 0.06 : t < b ? 0 : ((t - b) / back) ** 2; }
+    }
+  };
+  if (music) quiet(music, 1.4);
+  quiet(fx, 0, false);
   const mix = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const duck = 1 - Math.min(0.55, env[i] * 4);

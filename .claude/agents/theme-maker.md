@@ -14,5 +14,7 @@ Output: `video-engine/template/classic/themes/<name>/theme.js` and `theme.css`, 
 - While a clip's own sound plays: words away, the clip takes the centre, the world reacts.
 - Every change of picture is one smooth movement, never a blink or a jump in size. Something always moves gently. Pip is always `K.mascot`.
 - Full-screen channel name, title pages, floating captions with the key word coloured, Like/Subscribe at the end.
+- Wow moments: read `video-engine/docs/wow-effects.md` and `RUN/pages/effects.md`. Set the film's colours and build at least one effect no film had, with its
+  sounds, in the theme's `assets/wow.js` (example: `themes/twosides/assets/wow.js`). Check with `bin/studio wow sheet` in both shapes and look at it.
 Work with stand-in pictures until the fetchers finish. Check with `bin/studio preview`, then `bin/studio stills` across the whole length,
 both shapes, and look at the sheets: text over a clip, clipped words, empty areas, labels on pictures. Report what you saw, with the sheets.

@@ -41,6 +41,10 @@ fact, a question, a comparison, a reveal or a visual explanation — without a f
 evidence inside the first ~30 s; context short; say why each important fact matters; no fact twice outside RECAP;
 transitions that connect ideas, not filler.
 
+**Wow moments.** Read `video-engine/docs/wow-effects.md` and `RUN/pages/effects.md`. Long 4-7, Short 2-4, on the number, the turn, the name, the answer.
+The spoken line sets it up and holds the answer back; the effect gives it in the silence: `[wow count ~3 hold=1.6 | $2,000] [pause 2.4]`. The effect must say
+what the line says. A new effect for the theme-maker to build: name it in the mark and describe it in script.notes.md (what moves, what it sounds like).
+
 **Payoff.** The last section answers the hook's question with the strongest insight; the ending is a real next development or
 a meaningful open question, never an empty "stay tuned".
 
