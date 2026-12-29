@@ -582,20 +582,20 @@
   },
   "gaps": {
     "$comment": "voice/gaps.json, built by the voice gap step (src/gaps.ts + python/tts.py perform + python/gaps.py). The pause after each mark is BUILT to lengths_ms after synthesis (natural gap cut, room tone of the planned length put in) and then measured in the audio with faster-whisper word alignment. Gate (kind sentence and scene): any gap under min_sentence_ms, or more than max_plan_diff_ms off its plan, fails the voice step; that paragraph is redone up to max_redo times, then the run stops. `[pause N]` after a line overrides its pause; a lone `~` asks for a quick pickup (pickup). colon/semicolon are the engine's older values (not plan numbers). Commas, clauses and pickups are listed but not gated (the plan gates sentence gaps).",
-    "min_sentence_ms": 300,
+    "min_sentence_ms": 600,
     "max_plan_diff_ms": 80,
     "lengths_ms": {
-      "full_stop": 400,
-      "question": 500,
-      "exclamation": 500,
-      "ellipsis": 700,
-      "scene": 900,
-      "comma": 150,
+      "full_stop": 720,
+      "question": 850,
+      "exclamation": 750,
+      "ellipsis": 900,
+      "scene": 1100,
+      "comma": 210,
       "pickup": 75,
       "pickup_min": 60,
       "pickup_max": 90,
-      "colon": 300,
-      "semicolon": 320
+      "colon": 420,
+      "semicolon": 440
     },
     "max_redo": 2,
     "align": {

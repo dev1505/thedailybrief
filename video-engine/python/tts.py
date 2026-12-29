@@ -340,13 +340,13 @@ async def local_group(group, cfg, tmp_path):
 # Delivery for every voice: the pauses are BUILT after synthesis (docs/FIX_PLAN.md "Voice: sentence gaps as a hard
 # gate"). At every sentence end, comma and clause mark the natural quiet stretch in the audio is found (gapcore:
 # where the words' timings say, the longest quiet stretch near them), then cut or filled with the voice's own room
-# tone until it is exactly the planned length (config/design-gates.json voice_gaps.lengths_ms: full stop 400 ms,
-# ? ! 500, … 700, comma 150, a `~` quick pickup 75). A punch line's tag gets the "…" beat before it and is said a
+# tone until it is exactly the planned length (config/design-gates.json gaps.lengths_ms: full stop 720 ms,
+# ? 850, ! 750, … 900, comma 210, a `~` quick pickup 75). A punch line's tag gets the "…" beat before it and is said a
 # little quicker ("Still fresh. (beat) Just a little less fresh."). gaps.py then measures the result with
-# faster-whisper word alignment; a sentence gap under 300 ms or > 80 ms off plan redoes the group with a correction
+# faster-whisper word alignment; a sentence gap under 600 ms or > 80 ms off plan redoes the group with a correction
 # (line["fix"]: sentence ordinal → ms added to the build target).
 # ---------------------------------------------------------------------------------------------------------------
-DEFAULT_TABLE = {"full_stop": 400, "question": 500, "exclamation": 500, "ellipsis": 700, "comma": 150, "colon": 300, "semicolon": 320, "pickup": 75}
+DEFAULT_TABLE = {"full_stop": 720, "question": 850, "exclamation": 750, "ellipsis": 900, "comma": 210, "colon": 420, "semicolon": 440, "pickup": 75}
 TAG_TEMPO = 1.1  # how much quicker a punch line's tag is said
 
 

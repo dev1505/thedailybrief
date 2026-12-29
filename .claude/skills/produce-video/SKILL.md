@@ -78,6 +78,8 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
   The Shorts reuse takes of the long and add only their own opening and a spoken "full video" ending.
 - **The owner's own recording** instead of the engine's voice: cut it into one wav per line, list them in a `takes.json` (words with times), and set
   `own_voice: /path/takes.json`. The words in `script.md` must be the recorded ones. Pauses come from `[pause N]` (up to 26 s).
+- **A breath between sentences.** The owner heard one sentence run into the next. The engine now leaves 0.72 s after a full stop and 0.85 s after a
+  question, and the gate refuses under 0.6 s (`min_sentence_ms`). Check the tightest gap in `gaps.md` after every preview; never lower it to save time: cut words.
 - Read all lines of all films aloud in one go before the voice is made: nothing said twice, no question asked and then asked again.
 
 ## Sharing the work

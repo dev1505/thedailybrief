@@ -20,9 +20,9 @@ const L = gapConfig().lengths_ms;
 
 test("pause lengths come from config/design-gates.json (plan numbers)", () => {
   const g = gapConfig();
-  assert.equal(g.min_sentence_ms, 300);
+  assert.equal(g.min_sentence_ms, 600);
   assert.equal(g.max_plan_diff_ms, 80);
-  assert.deepEqual([L.full_stop, L.question, L.exclamation, L.ellipsis, L.scene, L.comma], [400, 500, 500, 700, 900, 150]);
+  assert.deepEqual([L.full_stop, L.question, L.exclamation, L.ellipsis, L.scene, L.comma], [720, 850, 750, 900, 1100, 210]);
   assert.ok(L.pickup >= 60 && L.pickup <= 90);
   assert.equal(g.max_redo, 2);
   assert.ok(/^(tiny|base)/.test(g.align.model_en) && /^(tiny|base)/.test(g.align.model_hi));
@@ -50,19 +50,19 @@ test("marks: sentence ends incl. Hindi danda, ellipsis, dashes as commas, abbrev
   assert.equal(kindOf("।"), "sentence");
   assert.equal(kindOf(","), "comma");
   assert.equal(kindOf(";"), "clause");
-  assert.equal(plannedMs("।", L), 400);
-  assert.equal(plannedMs("?", L), 500);
-  assert.equal(plannedMs("…", L), 700);
-  assert.equal(plannedMs(",", L), 150);
+  assert.equal(plannedMs("।", L), 720);
+  assert.equal(plannedMs("?", L), 850);
+  assert.equal(plannedMs("…", L), 900);
+  assert.equal(plannedMs(",", L), 210);
   assert.equal(endMark("Two films. One weekend ~"), null); // the lone ~ is ignored, "weekend" has no mark
   assert.equal(endMark("It opens Friday!"), "!");
 });
 
 test("the pause after a line: [pause N] wins, then a ~ pickup, else its mark (no mark = full stop), never under the scene beat", () => {
-  assert.deepEqual(lineGap({ text: "It opens Friday." }, 0, L), { s: 0.4, kind: "sentence", mark: "." });
-  assert.deepEqual(lineGap({ text: "Why now?" }, 0, L), { s: 0.5, kind: "sentence", mark: "?" });
-  assert.deepEqual(lineGap({ text: "And then..." }, 0, L), { s: 0.7, kind: "sentence", mark: "…" });
-  assert.deepEqual(lineGap({ text: "No mark at all" }, 0, L), { s: 0.4, kind: "sentence", mark: null });
+  assert.deepEqual(lineGap({ text: "It opens Friday." }, 0, L), { s: 0.72, kind: "sentence", mark: "." });
+  assert.deepEqual(lineGap({ text: "Why now?" }, 0, L), { s: 0.85, kind: "sentence", mark: "?" });
+  assert.deepEqual(lineGap({ text: "And then..." }, 0, L), { s: 0.9, kind: "sentence", mark: "…" });
+  assert.deepEqual(lineGap({ text: "No mark at all" }, 0, L), { s: 0.72, kind: "sentence", mark: null });
   assert.equal(lineGap({ text: "It opens Friday." }, 1.0, L).s, 1.0); // a twist beat is longer
   assert.equal(lineGap({ text: "It opens Friday.", pause: 1.4 }, 0, L).s, 1.4);
   const p = lineGap({ text: "Two films", pickupEnd: true }, 0, L);
@@ -79,18 +79,18 @@ test("script: a lone ~ asks for a quick pickup and is removed from the text", ()
   assert.deepEqual(pickupMarks("It is ~huge~ now."), { text: "It is ~huge~ now.", pickups: [], start: false, end: false });
 });
 
-test("gate: a sentence gap under 300 ms or more than 80 ms off plan fails; commas are listed, not gated", () => {
+test("gate: a sentence gap under 600 ms or more than 80 ms off plan fails; commas are listed, not gated", () => {
   const row = (kind, planned, measured) => ({ key: "x", kind, line: "l", next: null, inner: true, mark: ".", planned_ms: planned, measured_ms: measured, gated: kind === "sentence" || kind === "scene" });
-  assert.deepEqual(judge(row("sentence", 400, 410)), { ok: true });
-  assert.equal(judge(row("sentence", 400, 480)).ok, true); // exactly 80 off is allowed
-  assert.equal(judge(row("sentence", 400, 481)).ok, false);
-  assert.match(judge(row("sentence", 400, 319)).why, /off plan/);
-  assert.match(judge(row("sentence", 300, 290)).why, /under 300/);
-  assert.equal(judge(row("sentence", 400, null)).ok, false);
+  assert.deepEqual(judge(row("sentence", 720, 730)), { ok: true });
+  assert.equal(judge(row("sentence", 720, 800)).ok, true); // exactly 80 off is allowed
+  assert.equal(judge(row("sentence", 720, 801)).ok, false);
+  assert.match(judge(row("sentence", 720, 639)).why, /off plan/);
+  assert.match(judge(row("sentence", 600, 590)).why, /under 600/);
+  assert.equal(judge(row("sentence", 720, null)).ok, false);
   assert.equal(judge(row("scene", 900, 700)).ok, false);
   assert.equal(judge(row("comma", 150, 20)).ok, true);
   assert.equal(judge(row("pickup", 75, 20)).ok, true);
-  const rows = [row("sentence", 400, 400), row("comma", 150, 0), { ...row("sentence", 400, 250), ok: false }].map((r) => ({ ...r, ...judge(r) }));
+  const rows = [row("sentence", 720, 720), row("comma", 150, 0), { ...row("sentence", 720, 250), ok: false }].map((r) => ({ ...r, ...judge(r) }));
   const g = gateGaps(rows);
   assert.equal(g.ok, false);
   assert.equal(g.gated, 2);
@@ -104,7 +104,7 @@ test("gapStatus (QA gate, design-check): missing file fails, measured rows are j
   fs.mkdirSync(path.join(ed, "voice"));
   const write = (rows, extra = {}) => fs.writeFileSync(path.join(ed, "voice", "gaps.json"), JSON.stringify({ ...extra, gaps: rows }));
   // the step-1 contract shape (no gated field) still works
-  write([{ kind: "sentence", line: "a", planned_ms: 400, measured_ms: 420 }, { kind: "comma", line: "b", planned_ms: 150, measured_ms: 10 }]);
+  write([{ kind: "sentence", line: "a", planned_ms: 720, measured_ms: 740 }, { kind: "comma", line: "b", planned_ms: 150, measured_ms: 10 }]);
   assert.equal(gapStatus(ed).verdict, "PASS");
   // a file that says ok but measures a 250 ms gap is judged on its numbers, never on its own verdict
   write([{ kind: "sentence", line: "a", planned_ms: 400, measured_ms: 250, ok: true, gated: true }], { verdict: "PASS" });
@@ -114,7 +114,7 @@ test("gapStatus (QA gate, design-check): missing file fails, measured rows are j
   write([{ kind: "comma", line: "a", planned_ms: 150, measured_ms: 150 }]);
   assert.equal(gapStatus(ed).verdict, "NOT-MEASURABLE");
   const tl = { duration: 3, blocks: { a: { id: "a", start: 0, end: 3, lines: [{ id: "a-0", file: "/nope.wav", clipStart: 0.1, start: 0.16, end: 1, tokens: [] }] } } };
-  write([{ kind: "sentence", line: "a", planned_ms: 400, measured_ms: 400 }], { timeline_sig: timelineSig(tl) });
+  write([{ kind: "sentence", line: "a", planned_ms: 720, measured_ms: 720 }], { timeline_sig: timelineSig(tl) });
   assert.equal(gapStatus(ed, tl).verdict, "PASS");
   const moved = JSON.parse(JSON.stringify(tl));
   moved.blocks.a.lines[0].clipStart = 0.3;
@@ -149,13 +149,13 @@ test("planning: inner sentence/comma pauses from the caption words, between-line
   const j = planJoins(tl, brief, "en");
   const by = Object.fromEntries(j.map((x) => [x.key, x]));
   assert.equal(by["hook-0#0"].kind, "comma");
-  assert.equal(by["hook-0#0"].planned_ms, 150);
+  assert.equal(by["hook-0#0"].planned_ms, 210);
   assert.equal(by["hook-0#1"].kind, "sentence");
   assert.equal(by["hook-0#1"].ordinal, 0);
-  assert.equal(by["hook-0#1"].planned_ms, 400);
+  assert.equal(by["hook-0#1"].planned_ms, 720);
   assert.equal(by["hook-0>hook-1"].planned_ms, 400);
   assert.equal(by["hook-1>sec-0"].kind, "scene");
-  assert.equal(by["hook-1>sec-0"].planned_ms, 1000); // the timeline's own 1.0 s scene gap is over 900
+  assert.equal(by["hook-1>sec-0"].planned_ms, 1100); // the timeline's own 1.0 s scene gap is under the scene minimum
   assert.ok(j.filter((x) => x.gated).every((x) => x.kind === "sentence" || x.kind === "scene"));
   // a ~ pickup after the first sentence is planned short and not gated
   brief.hook[0].pickups = [0];
