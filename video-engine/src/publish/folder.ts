@@ -13,7 +13,7 @@ import { adviceItems } from "./advice.js";
  *
  * description.txt may have one block per video (=== lines around LONG VIDEO, SHORT 1, REEL 1, CREDITS) or be one flat
  * list with "TITLE (Short 1)"; both are read. The owner's words are kept: this file only puts the parts in order and
- * adds the link to the full video, the like/share/follow/subscribe lines and the licence credits.
+ * ("----" lines around a text to copy by hand and a SETTINGS part are left out) adds the link to the full video, the like/share/follow/subscribe lines and the licence credits.
  */
 
 const VIDEO = /^(?:([a-z]+)-)?(long|short)(?:-(\d+))?\.mp4$/i;
@@ -51,7 +51,7 @@ export interface Texts {
 }
 
 const emptyPart = (): Part => ({ titles: [], description: "", chapters: "", tags: [], pinned: "", hashtags: [] });
-const FIELD = /^(TITLES?|OTHER TITLE IDEAS|OTHER TITLES|DESCRIPTION|CAPTION|CHAPTERS|TAGS|HASHTAGS|PINNED COMMENT|CREDITS|IMAGE RIGHTS|CLIPS, PICTURES AND SOUNDS)\s*(?:\(([^)]*)\))?\s*:?\s*$/;
+const FIELD = /^(TITLES?|OTHER TITLE IDEAS|OTHER TITLES|DESCRIPTION|CAPTION|CHAPTERS|TAGS|HASHTAGS|PINNED COMMENT|CREDITS|IMAGE RIGHTS|CLIPS, PICTURES AND SOUNDS|SETTINGS)\s*(?:\(([^)]*)\))?\s*:?\s*$/;
 /** blocks for the owner to post by hand: never part of an upload, and never credits */
 const BY_HAND = /when to post|posting times?|facebook|threads/i;
 const HASH_LINE = /^(#[\p{L}\p{M}\p{N}_]+[\s,]*)+$/u;
@@ -82,8 +82,17 @@ export function parseDescription(text: string): Texts {
     buf = [];
     if (!body) return;
     if (target === skipped) return;
+    if (field === "SETTINGS") return; // for the owner, never part of a text
     if (target === "credits" || /^(CREDITS|IMAGE RIGHTS|CLIPS)/.test(field)) {
-      t.credits += (t.credits ? "\n" : "") + body;
+      // hashtags under the credits belong to the video; a credit that several blocks repeat is kept once
+      const have = new Set(t.credits.split("\n").map((l) => l.trim()));
+      const keep: string[] = [];
+      for (const l of body.split("\n")) {
+        if (target !== "credits" && HASH_LINE.test(l.trim())) target.hashtags.push(...hashtagsOf(l));
+        else if (!l.trim() || !have.has(l.trim())) keep.push(l);
+      }
+      const add = keep.join("\n").trim();
+      if (add) t.credits += (t.credits ? "\n" : "") + add;
       return;
     }
     const p = target;
@@ -113,6 +122,7 @@ export function parseDescription(text: string): Texts {
       target = block === skipped ? skipped : (m[2] && pick(m[2])) || block;
       continue;
     }
+    if (/^-{4,}$/.test(l)) continue; // the lines that show what to copy by hand
     buf.push(lines[i]);
   }
   flush();
@@ -144,6 +154,8 @@ function withCta(text: string, lang: string): string {
 }
 
 const join = (...p: Array<string | null | undefined | false>) => p.filter(Boolean).map((x) => String(x).trim()).filter(Boolean).join("\n\n");
+/** the text already carries its own credits ("Credits: …"): nothing is added a second time */
+const OWN_CREDITS = /^\s*credits?\s*:/im;
 const angleSafe = (s: string) => s.replace(/</g, "‹").replace(/>/g, "›"); // YouTube refuses < and >
 
 /** credits that fit: all of them, else only those a licence asks for */
@@ -167,7 +179,7 @@ function shortDescription(p: Part, title: string, longKey: string | null, credit
   body = LINK_LINE.test(body) ? body.replace(LINK_LINE, link) : /\{\{[\w-]+\.youtube\.url\}\}/.test(body) ? body : join(body, link);
   const tags = hashtagsOf(["#Shorts", ...(p.hashtags.length ? p.hashtags : longTags.slice(0, 4))].join(" ")).slice(0, 15).join(" ");
   body = withCta(body, lang);
-  const req = credits.split("\n").filter((l) => l.trim() && needsCredit(l)).join("\n");
+  const req = OWN_CREDITS.test(body) ? "" : credits.split("\n").filter((l) => l.trim() && needsCredit(l)).join("\n");
   return angleSafe(join(body, req && creditsFor(req, bytesOf(body + tags) + 60), tags));
 }
 
@@ -185,9 +197,9 @@ export function reelCaptionFor(reel: Part | undefined, short: Part, title: strin
   return join(
     body.startsWith(head) ? "" : head,
     body,
-    hasLong && (hi ? `▶ Poora video YouTube par: ${name}` : `▶ Full video on YouTube: ${name}`),
-    /follow/i.test(own) ? "" : ask,
-    hasCredits && (hi ? "Clips aur pictures ke credits: YouTube video ki description mein." : "Clip and picture credits: in the YouTube video's description."),
+    hasLong && !/youtube/i.test(own) && (hi ? `▶ Poora video YouTube par: ${name}` : `▶ Full video on YouTube: ${name}`),
+    /follow|send this/i.test(own) ? "" : ask,
+    hasCredits && !OWN_CREDITS.test(body) && (hi ? "Clips aur pictures ke credits: YouTube video ki description mein." : "Clip and picture credits: in the YouTube video's description."),
     tags,
   );
 }
@@ -205,7 +217,9 @@ function thumbsFor(root: string, format: "long" | "short", n: number, onlyShort:
       if (format === "long" ? !s && (/long/i.test(f) || /^thumbnail\.\w+$/i.test(f)) : s && (s[1] ? Number(s[1]) === n : n === 1 || onlyShort)) out.push(path.posix.join(d, f));
     }
   }
-  return out;
+  // the plain cover the engine makes by itself comes after the film's own design
+  const auto = (x: string) => Number(/(^|\/)[a-z]+-short-cover\.jpe?g$/i.test(x));
+  return out.sort((x, y) => auto(x) - auto(y));
 }
 
 export const RIGHTS_FILE = "publish/image-rights.txt";

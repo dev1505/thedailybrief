@@ -148,6 +148,10 @@ CREDITS                becomes image-rights.txt
 ==================================================
 ```
 
+Written to be copied by hand as well: `----` lines around a text, an `OTHER TITLES` list, and a `SETTINGS` part (notes for you) are left out of the upload.
+A heading may name its file (`YOUTUBE SHORT 1   file: …`), but its first number must be the number of the Short or Reel, and only blocks that are
+posted by hand may say Facebook or Threads. A Short with its own `Credits:` (small letters) gets no second credits list. Short 2 sits beside the others as `en-short-2.mp4`.
+
 An `.srt` with the same name as a video is uploaded as its captions.
 
 ## Growing the channel

@@ -391,3 +391,15 @@ test("advice and research arithmetic", () => {
   assert.equal(outliers([10, 80].map(v), new Date()).length, 0, "two videos are no norm");
   assert.equal(drops([[0, 1], [0.2, 0.9], [0.4, 0.5], [0.6, 0.48]], 100)[0].at, 40);
 });
+
+test("a paste-by-hand description.txt: copy lines, SETTINGS and other titles stay out, each Short keeps its own credits", () => {
+  const B = "=".repeat(60);
+  const t = parseDescription(`1. YouTube long  today\n\n${B}\nYOUTUBE LONG   file: x-long.mp4\n${B}\n\nTITLE\nMain\n\nOTHER TITLES\n2. Second\n\nDESCRIPTION\n----\nText.\n\nCREDITS\n• A clip, CC BY 3.0\n\n#One\n----\n\nSETTINGS\nNot made for kids.\n\n${B}\nTHREADS   file: x-short-1.mp4\n${B}\nPOST\nby hand\n\n${B}\nYOUTUBE SHORT 1   file: x-short-1.mp4\n${B}\n\nTITLE\nShort one\n\nDESCRIPTION\n----\nMoment.\n\nCredits:\n• B clip, CC BY 4.0\n\n#Two\n----\n`);
+  assert.deepEqual(t.long.titles, ["Main", "Second"]);
+  assert.equal(t.long.description, "Text.");
+  assert.deepEqual(t.long.hashtags, ["#One"]);
+  assert.equal(t.credits, "• A clip, CC BY 3.0");
+  assert.deepEqual(t.shorts[1].titles, ["Short one"]);
+  assert.match(t.shorts[1].description, /^Moment\.\n\nCredits:\n• B clip/);
+  assert.equal(Object.keys(t.shorts).length, 1);
+});
