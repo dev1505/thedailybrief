@@ -3,3 +3,9 @@ assemble vanished-movie-2026-12-29
 count vanished-movie-2026-12-29
 shatter vanished-movie-2026-12-29
 filmstrip vanished-movie-2026-12-29
+signal voyager-whisper-2026-12-29
+lightrace voyager-whisper-2026-12-29
+count voyager-whisper-2026-12-29
+bits voyager-whisper-2026-12-29
+morph voyager-whisper-2026-12-29
+assemble voyager-whisper-2026-12-29
