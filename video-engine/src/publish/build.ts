@@ -7,6 +7,8 @@ import { reelCaption, suggestCategory } from "../publishmd.js";
 import { isOverridden, recordOverride } from "../runstate.js";
 import { freshFolder, folderItems } from "./folder.js";
 import { isFinishedFolder } from "./folder.js";
+import { parseWhen, sayWhen } from "./when.js";
+import { isDone, loadReceipt } from "./receipt.js";
 import {
   OUTPUTS,
   OutputKey,
@@ -532,9 +534,10 @@ export function fieldChecks(runDir: string, pj: PublishJson): FieldCheck[] {
         }
       }
       if (y.captions && !fs.existsSync(path.join(runDir, y.captions))) add(d, "captions", `${y.captions} is missing`);
-      if (y.publishAt) {
+      // a video that is already up keeps its old time in the file: no reason to stop the others
+      if (y.publishAt && !isDone(loadReceipt(runDir), d)) {
         const at = Date.parse(y.publishAt);
-        add(d, "schedule", isNaN(at) ? `publishAt "${y.publishAt}" is not a date` : at < Date.now() + 15 * 60000 ? "publishAt must be at least 15 minutes in the future" : y.privacy !== "private" ? "a scheduled video must be uploaded as private (set visibility to private)" : null, false, `goes public at ${y.publishAt}`);
+        add(d, "schedule", !/^\d{4}-\d\d-\d\dT/.test(y.publishAt) || isNaN(at) ? parseWhen(y.publishAt).problem || `"${y.publishAt}" is not a date` : at < Date.now() + 15 * 60000 ? `${sayWhen(y.publishAt)} is over or less than 15 minutes away: write a new PUBLISH AT time in description.txt (or NOW), or choose on the page` : y.privacy !== "private" ? "a scheduled video must be uploaded as private (set visibility to private)" : null, false, `goes public ${sayWhen(y.publishAt)}`);
       }
       if (!/^\d+$/.test(y.categoryId || "")) add(d, "category", `category "${y.categoryId}" is not a YouTube category id`);
       if (o.format === "short") {

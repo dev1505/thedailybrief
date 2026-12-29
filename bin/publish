@@ -9,4 +9,5 @@ if [ ! -f "$J" ] || [ -n "$(find "$E/src" -name '*.ts' -newer "$J" -print -quit)
   [ -d "$E/node_modules" ] || (cd "$E" && npm ci --silent)
   (cd "$E" && node_modules/.bin/tsc -p .) && touch "$J"
 fi
+[ -n "$DRIVE_PATHS" ] && J="$E/dist/publish/drivecli.js"
 exec node "$J" "$@"

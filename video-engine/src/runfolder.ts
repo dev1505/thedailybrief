@@ -156,8 +156,7 @@ export function usedPictures(work: string): string[] {
 
 /** thumbnail files of a long edition → thumbnails/<lang>-a|b|c.jpg */
 export function thumbName(ed: string, file: string): string | null {
-  // a Short / Reel has one 9:16 cover: thumbnails/en-short-cover.jpg
-  if (/-(short|reel)$/.test(ed)) return path.basename(file) === "thumbnail.jpg" ? `${ed}-cover.jpg` : null;
+  // a Short / Reel gets a designed cover (tools/poster-thumb.mjs); the engine's plain one stays in the work folder: the owner never wants it
   if (!["en", "hi"].includes(ed)) return null;
   const m = path.basename(file).match(/^thumbnail(?:-([abc]))?\.jpg$/);
   return m ? `${ed}-${m[1] || "a"}.jpg` : null;

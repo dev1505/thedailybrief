@@ -1,7 +1,6 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import * as readline from "readline";
 import { spawn, spawnSync } from "child_process";
 import { loadConfig, publishJsonPath, redact, sha256File, updateConfig } from "./config.js";
 import { Deps, realDeps } from "./http.js";
@@ -11,13 +10,16 @@ import { preflight, preflightMarkdown } from "./preflight.js";
 import { filterOnly, publishRun, publishStatus } from "./run.js";
 import { DESK_PORT, connections, finishedFolders, markByHand, sendable, serveDesk, videosRoot } from "./desk.js";
 import { postComments } from "./comment.js";
+import { ask } from "./ask.js";
+import { isFinishedFolder } from "./folder.js";
+import { deliver } from "./deliver.js";
 import { DriveClient } from "./gdrive.js";
 import { YouTubeClient, authorizeYouTube, youtubeSetup } from "./youtube.js";
 import { InstagramClient, instagramSetup, saveInstagramToken } from "./instagram.js";
 import { research, stats } from "./insights.js";
 
 const HELP = `bin/publish                        open the publishing page: review, choose platforms, "Approve and upload"
-bin/publish NAME                   the same, with that folder of ~/Videos open
+bin/publish NAME|PATH              the same, with that folder open (everywhere below NAME may be a path too)
 bin/publish list                   the finished folders and what is uploaded
 bin/publish check NAME             every check, nothing uploaded
 bin/publish run NAME [--only drive,youtube,instagram,youtube:en-short-1]
@@ -26,25 +28,24 @@ bin/publish drive [NAME …]         copy these folders (none named: all finishe
 bin/publish status NAME            links, or what failed and why
 bin/publish comments NAME          post the comments of videos that were scheduled and are public now
 bin/publish byhand NAME youtube:en-long LINK   you uploaded this one yourself: never upload it again
+bin/publish deliver RUN [NAME]     make the publishing folder of a film: ~/Videos/_deliver/NAME
 bin/publish login youtube|drive|instagram      one time (docs/publishing-setup.md)
 bin/publish test                   a tiny private upload to prove the sign-ins work, removed again
 bin/publish research "topic" [--region IN] [--days 90]   what beats its own channel in a niche → ~/Videos/_learning
 bin/publish stats [--days 90]      your own videos: where viewers leave → ~/Videos/_learning/my-videos.md`;
 
-const ask = (q: string) =>
-  new Promise<string>((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    let got = false;
-    rl.question(q, (a) => ((got = true), rl.close(), resolve(a)));
-    rl.on("close", () => !got && resolve(""));
-  });
-
+/** a name from the list (~/Videos and ~/Videos/_deliver), or the path of any finished folder */
 function folder(name?: string): string {
   const all = finishedFolders();
   if (!name) throw new Error(`which folder? ${all.map((f) => f.name).join(", ") || `none finished in ${videosRoot()}`}`);
-  const dir = path.join(videosRoot(), path.basename(path.resolve(name)));
-  if (!all.some((f) => path.join(videosRoot(), f.name) === dir)) throw new Error(`"${name}" is not a finished folder in ${videosRoot()} (it needs description.txt and en-long.mp4 or en-short-1.mp4). There are: ${all.map((f) => f.name).join(", ")}`);
-  return dir;
+  const hit = !/[\\/]/.test(name) && all.find((f) => f.name === name);
+  if (hit) return hit.dir;
+  const dir = path.resolve(name.replace(/^~(?=\/|$)/, os.homedir()));
+  if (fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+    if (isFinishedFolder(dir)) return dir;
+    throw new Error(`${dir} is not ready to publish: it needs description.txt and long.mp4 or short-1.mp4`);
+  }
+  throw new Error(`there is no finished folder "${name}". Give a path, or one of: ${all.map((f) => f.name).join(", ")}`);
 }
 
 function openBrowser(url: string) {
@@ -136,7 +137,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     case "list":
       for (const f of finishedFolders()) {
-        const dir = path.join(videosRoot(), f.name);
+        const dir = f.dir;
         buildPublish(dir);
         const pj = loadPublish(dir)!;
         const left = sendable(dir, pj);
@@ -164,7 +165,7 @@ async function main(argv: string[]): Promise<number> {
       return r.ok ? 0 : 1;
     }
     case "drive": {
-      const dirs = pos.length > 1 ? pos.slice(1).map(folder) : finishedFolders().map((f) => path.join(videosRoot(), f.name));
+      const dirs = pos.length > 1 ? pos.slice(1).map(folder) : finishedFolders().map((f) => f.dir);
       const todo: Array<{ dir: string; sha: string | null }> = [];
       for (const dir of dirs) {
         buildPublish(dir);
@@ -197,6 +198,12 @@ async function main(argv: string[]): Promise<number> {
       }
       console.log(failed.length ? `\nnot finished: ${failed.join(", ")}. Run the same command again: it continues where it stopped.` : "\nall on Drive, checksums match");
       return failed.length ? 1 : 0;
+    }
+    case "deliver": {
+      if (!a) throw new Error("bin/publish deliver RUN [NAME]");
+      const r = deliver(a.includes("/") || fs.existsSync(a) ? a : path.join(videosRoot(), a), b);
+      console.log([r.dir, ...r.files.map((f) => `   ${f}`), ...r.notes.map((n) => `note: ${n}`)].join("\n"));
+      return 0;
     }
     case "status":
       console.log(publishStatus(folder(a)));
@@ -241,8 +248,9 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
   }
-  const name = cmd ? path.basename(folder(cmd)) : "";
-  const srv = await serveDesk({ port: Number(o.port) || DESK_PORT, log: (l) => console.log(l) }).catch((e) => {
+  const dir = cmd ? folder(cmd) : null;
+  const name = dir ? path.basename(dir) : "";
+  const srv = await serveDesk({ also: dir ? [dir] : [], port: Number(o.port) || DESK_PORT, log: (l) => console.log(l) }).catch((e) => {
     throw e?.code === "EADDRINUSE" ? new Error(`the page is already open in another terminal: http://127.0.0.1:${Number(o.port) || DESK_PORT}/`) : e;
   });
   const url = srv.url + (name ? `#${encodeURIComponent(name)}` : "");

@@ -2,7 +2,8 @@
 
 ```bash
 bin/publish            # opens the page: review, choose platforms, "Approve and upload"
-bin/publish drive      # only copy the finished folders to Google Drive
+bin/publish ~/Videos/king/    # the same for one folder, wherever it is
+bin/drive ~/Videos/king/      # copy any folder, with its subfolders, to Google Drive: AiVideos/king/
 ```
 
 Nothing is uploaded before you press **Approve and upload** and confirm the list. That approval belongs to exactly the
@@ -117,13 +118,23 @@ Until it is granted, upload the YouTube videos by hand: the page has a Copy butt
 
 ## A folder it understands
 
-`~/Videos/<name>/` with `en-long.mp4`, `en-short-1.mp4`, … (`hinglish-…` works too), `thumbnails/long-A.jpg`, `thumbnails/short-1.jpg`, …,
-and `description.txt`:
+One folder per film, made by `bin/studio deliver RUN NAME` in `~/Videos/_deliver/NAME/`:
+
+```text
+long.mp4   short-1.mp4   short-2.mp4 …
+image-rights.txt
+description.txt
+thumbnails/long.jpg   thumbnails/short-1.jpg …
+```
+
+`en-long.mp4`, `hinglish-short-1.mp4`, `thumbnails/long-A.jpg` work too. If you change `description.txt` in there, your words are kept when the folder is made again.
+`description.txt`:
 
 ```text
 ==================================================
 LONG VIDEO
 ==================================================
+PUBLISH AT: 30 Dec 2026, 4:30 AM IST        or NOW
 TITLE (pick one, best first)
 1. …
 DESCRIPTION
@@ -148,9 +159,20 @@ CREDITS                becomes image-rights.txt
 ==================================================
 ```
 
-Written to be copied by hand as well: `----` lines around a text, an `OTHER TITLES` list, and a `SETTINGS` part (notes for you) are left out of the upload.
+Written to be copied by hand as well: `----` lines around a text, an `OTHER TITLES` list, and a `SETTINGS` part are left out of the upload.
 A heading may name its file (`YOUTUBE SHORT 1   file: …`), but its first number must be the number of the Short or Reel, and only blocks that are
-posted by hand may say Facebook or Threads. A Short with its own `Credits:` (small letters) gets no second credits list. Short 2 sits beside the others as `en-short-2.mp4`.
+posted by hand may say Facebook or Threads. A Short with its own `Credits:` (small letters) gets no second credits list. Short 2 sits beside the others as `short-2.mp4`.
+
+**Posting times.** `PUBLISH AT` in a YouTube block becomes YouTube's own schedule: after you approve, the video is uploaded as private with its title,
+description, tags, category and thumbnail, and YouTube makes it public at that time, also when this PC is off. IST, ET, PT, UTC or `+05:30`; no zone means IST.
+A time without a year, with the wrong weekday, in the past or less than 15 minutes away is refused, never guessed.
+- `bin/publish test` must have passed once, because Google keeps videos of a project it has not audited private, schedule or not.
+- Instagram has no schedule in its API. A Reel block with a later time is left out until then: run `bin/publish` again at that time, or schedule it in the app.
+- Comments can only be posted on public videos: `bin/publish comments NAME` once they are.
+- `SETTINGS` is read for `Category: …` and `"Altered or synthetic content": Yes`; the rest is a note for you.
+
+**`bin/drive PATH`** takes any folder. It shows the list, asks y/n, and sends only what is new or changed. Hidden files, links, keys and the tool's
+own `publish/` notes stay here; nothing on Drive is deleted. `--list` only shows, `--yes` doesn't ask.
 
 An `.srt` with the same name as a video is uploaded as its captions.
 

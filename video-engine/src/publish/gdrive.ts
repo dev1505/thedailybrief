@@ -17,7 +17,7 @@ const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 const FOLDER = "application/vnd.google-apps.folder";
 const CHUNK = 8 * 1024 * 1024;
-const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".txt": "text/plain", ".md": "text/markdown" };
+const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".txt": "text/plain", ".md": "text/markdown", ".srt": "application/x-subrip", ".json": "application/json", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".mov": "video/quicktime", ".webp": "image/webp", ".pdf": "application/pdf" };
 
 function md5(file: string): string {
   const h = crypto.createHash("md5");
@@ -62,8 +62,8 @@ export class DriveClient {
     return { id, url: `https://drive.google.com/drive/folders/${id}` };
   }
 
-  /** put one file into a folder; returns its id and whether anything had to be sent */
-  async put(runDir: string, local: string, name: string, parent: string): Promise<{ id: string; sent: boolean }> {
+  /** put one file into a folder; returns its id and whether anything had to be sent. state = where a half-sent file is remembered */
+  async put(runDir: string, local: string, name: string, parent: string, state = runDir): Promise<{ id: string; sent: boolean }> {
     const abs = path.join(runDir, local);
     const sum = md5(abs);
     const old = await this.find(name, parent);
@@ -71,7 +71,7 @@ export class DriveClient {
     const size = fs.statSync(abs).size;
     const type = TYPES[path.extname(abs).toLowerCase()] || "application/octet-stream";
     const skey = `drive:${local}`;
-    const saved = loadSessions(runDir)[skey];
+    const saved = loadSessions(state)[skey];
     let url: string | null = saved?.md5 === sum && saved?.parent === parent ? saved.url : null;
     let query = !!url;
     let offset = 0;
@@ -86,7 +86,7 @@ export class DriveClient {
             url = r.headers.get("location");
             if (!url) throw new HttpError(r.status, "no upload session URL", "Drive upload");
             offset = 0;
-            saveSession(runDir, skey, { url, md5: sum, parent });
+            saveSession(state, skey, { url, md5: sum, parent });
           }
           const ask = query;
           query = false;
@@ -110,7 +110,7 @@ export class DriveClient {
     } finally {
       fs.closeSync(fd);
     }
-    saveSession(runDir, skey, null);
+    saveSession(state, skey, null);
     const got = (await this.json("GET", `${API}/files/${id}?fields=md5Checksum`, "check")).md5Checksum;
     if (got !== sum) throw new Error(`Drive's copy of ${name} differs from the file here (checksum): run it again`);
     return { id: id!, sent: true };

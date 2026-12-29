@@ -4,6 +4,7 @@ import * as path from "path";
 import { appendRunLog, markStage } from "../runstate.js";
 import { approvedPath, bytesOf, loadConfig, manualOnly, publishJsonPath, readJson, sha256File, writeJsonAtomic, writeTextAtomic } from "./config.js";
 import { PublishJson, destinationsOf, filesToUpload, loadPublish, reviewState } from "./build.js";
+import { sayWhen } from "./when.js";
 import { loadReceipt, latest } from "./receipt.js";
 
 /**
@@ -113,7 +114,7 @@ export function approvalSummary(runDir: string): string {
     const o = (pj.outputs as any)[key];
     const f = path.join(root, o.file);
     if (plat === "youtube")
-      out.push(`| YouTube ${key} | "${o.youtube.title}" · ${o.youtube.publishAt ? `scheduled ${o.youtube.publishAt}` : o.youtube.privacy} · ${o.file} (${mb(sizeOf(f))})${o.youtube.thumbnail ? ` · thumbnail ${o.youtube.thumbnail}` : ""} |`);
+      out.push(`| YouTube ${key} | "${o.youtube.title}" · ${o.youtube.publishAt ? `scheduled ${sayWhen(o.youtube.publishAt)}` : o.youtube.privacy} · ${o.file} (${mb(sizeOf(f))})${o.youtube.thumbnail ? ` · thumbnail ${o.youtube.thumbnail}` : ""} |`);
     else out.push(`| Instagram Reel ${key} | ${o.file} (${mb(sizeOf(f))}) · caption ${[...(o.instagram.caption || "")].length} chars · share to feed ${o.instagram.shareToFeed ? "on" : "off"}${o.instagram.trialReel ? " · trial reel" : ""} |`);
   }
   const blockers = approvalBlockers(root, pj);
@@ -154,7 +155,7 @@ export function reviewMarkdown(runDir: string): string {
     }
     const [plat, key] = d.split(":");
     const o = (pj.outputs as any)[key];
-    if (plat === "youtube") out.push(`| YouTube ${key} | ${String(o.youtube.title).replace(/\|/g, "\\|")} | ${o.youtube.publishAt ? `scheduled ${o.youtube.publishAt}` : o.youtube.privacy} | \`${o.file}\` (${mb(sizeOf(path.join(root, o.file)))}) | ${state} |`);
+    if (plat === "youtube") out.push(`| YouTube ${key} | ${String(o.youtube.title).replace(/\|/g, "\\|")} | ${o.youtube.publishAt ? `scheduled ${sayWhen(o.youtube.publishAt)}` : o.youtube.privacy} | \`${o.file}\` (${mb(sizeOf(path.join(root, o.file)))}) | ${state} |`);
     else out.push(`| Instagram Reel ${key} | caption ${[...(o.instagram.caption || "")].length}/2200 chars | ${o.instagram.trialReel ? "trial reel" : "public"} | \`${o.file}\` | ${state} |`);
   }
   out.push("");

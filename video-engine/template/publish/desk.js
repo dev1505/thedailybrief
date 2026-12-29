@@ -17,7 +17,7 @@ function el(tag, attrs = {}, ...kids) {
 }
 const at = (p) => (p in edits ? edits[p] : p.split(".").reduce((a, k) => a?.[k], S.publish));
 const mb = (n) => (n == null ? "missing" : n > 1e8 ? `${Math.round(n / 1048576)} MB` : `${(n / 1048576).toFixed(1)} MB`);
-const nameOf = (k) => (/long/.test(k) ? "Full video" : `Short ${/short-(\d+)/.exec(k)?.[1] || ""}`.trim()) + (/^en-/.test(k) ? "" : ` (${k.split("-")[0]})`);
+const nameOf = (k) => (/long/.test(k) ? "Full video" : `Short ${/short-(\d+)/.exec(k)?.[1] || ""}`.trim()) + (/^(en-|long|short)/.test(k) ? "" : ` (${k.split("-")[0]})`);
 const destName = (d) => (d === "drive" ? "Google Drive" : `${{ youtube: "YouTube", instagram: "Instagram", comment: "Comment" }[d.split(":")[0]]}: ${nameOf(d.split(":")[1])}`);
 const media = (rel) => "/media/" + [S.name, ...rel.split("/")].map(encodeURIComponent).join("/");
 const isDone = (d) => S.receipt[d]?.status === "done";
@@ -172,7 +172,7 @@ function card(k, o) {
     o.format === "short" && [
       el("h3", { textContent: "Instagram Reel" }),
       field("Caption (the first line is the title)", g + "caption", { big: true, lock: glock, count: (v) => { const h = (v.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).length; return [`${len(v)}/2200 · ${h}/5 hashtags`, len(v) > 2200 || h > 5]; } }),
-      el("p", { className: "quiet", textContent: "Goes out right away when you upload: Instagram's API has no schedule. The cover is the chosen thumbnail." }),
+      el("p", { className: "quiet", textContent: `Goes out right away when you upload: Instagram's API has no schedule.${at(g + "enabled") ? "" : " Switched off now; if description.txt plans it for later, it switches on by itself when that time has come."} The cover is the chosen thumbnail.` }),
       !glock && byHand(`instagram:${k}`)],
   );
   return el("section", {}, el("h2", { textContent: nameOf(k) }), el("div", { className: "two" },
@@ -238,7 +238,7 @@ $("folder").addEventListener("change", attempt(async (e) => { const n = e.target
 addEventListener("beforeunload", (e) => { if (Object.keys(edits).length) e.preventDefault(); });
 attempt(async () => {
   const f = await api("/api/folders");
-  if (!f.folders.length) return fail(`No finished video in ${f.root}. A folder needs description.txt and en-long.mp4 or en-short-1.mp4.`);
+  if (!f.folders.length) return fail(`No finished video in ${f.root}. A folder needs description.txt and long.mp4 or short-1.mp4.`);
   $("folder").replaceChildren(...f.folders.map((x) => el("option", { value: x.name, textContent: x.name })));
   const want = decodeURIComponent(location.hash.slice(1));
   await load(f.folders.some((x) => x.name === want) ? want : f.folders[0].name);

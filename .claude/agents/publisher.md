@@ -15,7 +15,7 @@ Also blocks for Instagram, Facebook and Threads, and the posting times on top: c
 each block name (WHEN TO POST, LONG VIDEO, SHORT 1, SHORT 2 …, REEL 1 for Instagram, FACEBOOK, THREADS, CREDITS). The tool skips WHEN TO POST,
 FACEBOOK and THREADS: the owner posts those by hand. Every Short gets its OWN title, 1-2 teaser lines (not the long summary: raise the question the
 full video answers), `[link to the full video]`, hashtags, tags and pinned comment. The first two lines of a description repeat the title's main words.
-Leave out like/subscribe lines: the tool adds them. Finish with `bin/publish check NAME` once the files are in the folder: no FAIL, no "has no text".
+Each YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`). Leave out like/subscribe lines: the tool adds them. Finish with `bin/publish check NAME` once the files are in the folder: no FAIL, no "has no text".
 Thumbnail wordings go in your report, not in the file.
 In layer 7 you are called again with `studio times` to fill the chapters and complete the credits.
 

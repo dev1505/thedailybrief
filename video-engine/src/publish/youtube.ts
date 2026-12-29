@@ -5,6 +5,7 @@ import * as crypto from "crypto";
 import { PublishConfig, readSecret, redact, updateConfig, writeSecret } from "./config.js";
 import { Deps, AuthError, HttpError, NotSetUp, QuotaError, checkAbort, readBody, retryable, withRetry } from "./http.js";
 import { PublishJson } from "./build.js";
+import { sayWhen } from "./when.js";
 import { ReceiptEntry, appendReceipt, latest, loadReceipt, loadSessions, saveSession, urlOf } from "./receipt.js";
 
 /**
@@ -340,7 +341,7 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
     steps.push("live");
   }
   mark("done", "live");
-  deps.log(`  ${dest}: done ${youtubeUrl(videoId!, short)}${y.publishAt ? ` (goes public at ${y.publishAt})` : ` (${y.privacy})`}`);
+  deps.log(`  ${dest}: done ${youtubeUrl(videoId!, short)}${y.publishAt ? ` (goes public ${sayWhen(y.publishAt)})` : ` (${y.privacy})`}`);
   return { status: "done" };
 }
 

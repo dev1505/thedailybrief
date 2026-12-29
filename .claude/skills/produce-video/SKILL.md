@@ -34,7 +34,7 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 | **5 Sync** | see below | you; `render-runner` (haiku) runs the commands | `studio gate` passes for both |
 | **6 Render** | `studio render RUN short`, then `long` | `render-runner` (haiku), in the background | two files |
 | **7 Check** | `studio check`; look at every sheet; thumbnails A/B and the Short's; description with chapters from `studio times` | `qa-reviewer` (opus), you decide | nothing left to fix |
-| **8 Deliver** | `bin/publish check NAME` shows no FAIL; tell the owner to run `bin/publish NAME`; report; commit and push code; update memory with new feedback | you | see the end |
+| **8 Deliver** | `bin/studio deliver RUN NAME` makes the one publishing folder; `bin/publish check NAME` shows no FAIL apart from missing sign-ins; tell the owner `bin/publish NAME` and `bin/drive PATH`; report; commit and push code; update memory with new feedback | you | see the end |
 
 ### Layer 5, sync: the exact order
 1. `studio preview RUN long`, then `short`: voice and timing.
@@ -117,11 +117,23 @@ One file with everything the owner needs to post, in this order:
 2. **One ready-to-paste block per platform**, with the file and cover to use: YouTube long, YouTube Short, Instagram Reel, Facebook, Threads.
    Written for each platform, not copied. Required credits (CC BY and the like) in every one of them.
    Block names between `===` lines as in `docs/publishing-setup.md` ("A folder it understands"): `bin/publish` uploads from this file.
+   Every YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`): the tool schedules YouTube from it. Same times as in the plan on top.
+   Files are called `long.mp4`, `short-1.mp4`, `thumbnails/long.jpg`, `thumbnails/short-1.jpg`.
+3. `RUN/image-rights.txt`: every clip, picture, sound and font of all the films and thumbnails, with licence and link.
 
 Limits, counted with a script: YouTube title 100, description 5,000, tags 500 characters. Instagram 2,200 characters and 5 hashtags; links can't be tapped.
 Threads 500 characters and 1 topic; link and credits in the first reply. Facebook: short text, link in the first comment.
 
 **News films:** search the news again just before the long render, not only after it. A line such as "no more strikes are planned" is old within hours.
+
+## Thumbnails
+
+Someone who knows nothing must understand the story from the thumbnail alone. The model is KING: poster + "WHY SRK REMOVED A SCENE" + what he did.
+- The subject itself, big and cut out (the film's poster; without rights to it, something everybody recognises, such as a fan's costume). Name it in words too.
+- A full headline: who or what, and what happened. "1 PERSON. 5 DAYS. / AI DEMON SLAYER MOVIE / SONY TOOK IT DOWN", not "THEN IT VANISHED".
+- No empty areas, a heavy readable font, readable at phone size, in the film's own world. One finished design per video.
+- Tool: `bin/studio small node video-engine/tools/poster-thumb.mjs RUN pages/thumbs.json` → `long.jpg`, `short-1.jpg` …
+- Never the engine's plain automatic cover. `deliver` refuses a video without its own thumbnail.
 
 ## The report
 

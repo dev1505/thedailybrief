@@ -12,6 +12,7 @@ import { postComments } from "./comment.js";
 import { YouTubeClient, youtubeSetup } from "./youtube.js";
 import { instagramSetup } from "./instagram.js";
 import { isFinishedFolder } from "./folder.js";
+import { deliveredTo } from "./deliver.js";
 import { outputHints } from "./advice.js";
 import { readBody, sendFile } from "./review.js";
 
@@ -26,15 +27,17 @@ const TEMPLATE = path.resolve(__dirname, "..", "..", "template", "publish");
 export const DESK_PORT = 8765;
 export const videosRoot = () => path.resolve(process.env.DAILY_BRIEF_RUNS_DIR || path.join(os.homedir(), "Videos"));
 
-export function finishedFolders(root = videosRoot()): Array<{ name: string; changed: number }> {
-  if (!fs.existsSync(root)) return [];
-  return fs
-    .readdirSync(root)
-    .filter((n) => !/^[._]/.test(n))
-    .map((n) => path.join(root, n))
-    .filter((d) => fs.statSync(d, { throwIfNoEntry: false })?.isDirectory() && isFinishedFolder(d))
+export interface Finished { name: string; dir: string; changed: number }
+
+/** finished folders in ~/Videos and ~/Videos/_deliver, plus those opened by path. A working folder makes way for its publishing folder */
+export function finishedFolders(root = videosRoot(), also: string[] = []): Finished[] {
+  const inside = (d: string) => (fs.existsSync(d) ? fs.readdirSync(d).filter((n) => !/^[._]/.test(n)).map((n) => path.join(d, n)) : []);
+  const seen = new Set<string>();
+  return [...also, ...inside(path.join(root, "_deliver")), ...inside(root)]
+    .filter((d) => fs.statSync(d, { throwIfNoEntry: false })?.isDirectory() && isFinishedFolder(d) && (also.includes(d) || !deliveredTo(d)))
+    .filter((d) => !seen.has(path.basename(d)) && seen.add(path.basename(d)))
     // the newest video decides, so opening an old folder does not move it to the top
-    .map((d) => ({ name: path.basename(d), changed: Math.max(...fs.readdirSync(d).concat(fs.existsSync(path.join(d, "video")) ? fs.readdirSync(path.join(d, "video")).map((f) => `video/${f}`) : []).filter((f) => f.endsWith(".mp4")).map((f) => fs.statSync(path.join(d, f)).mtimeMs), 0) }))
+    .map((d) => ({ name: path.basename(d), dir: d, changed: Math.max(...["", "video"].filter((x) => fs.existsSync(path.join(d, x))).flatMap((x) => fs.readdirSync(path.join(d, x)).filter((f) => f.endsWith(".mp4")).map((f) => fs.statSync(path.join(d, x, f)).mtimeMs)), 0) }))
     .sort((a, b) => b.changed - a.changed);
 }
 
@@ -95,14 +98,14 @@ export function markByHand(root: string, dest: string, url: string): void {
 
 export interface Job { folder: string; running: boolean; lines: string[]; ok: boolean | null; summary: string }
 
-export function serveDesk(opts: { port?: number; root?: string; deps?: Partial<Deps>; noLock?: boolean; log?: (l: string) => void } = {}): Promise<{ url: string; port: number; busy: () => boolean; close: () => Promise<void> }> {
+export function serveDesk(opts: { port?: number; root?: string; also?: string[]; deps?: Partial<Deps>; noLock?: boolean; log?: (l: string) => void } = {}): Promise<{ url: string; port: number; busy: () => boolean; close: () => Promise<void> }> {
   const base = opts.root || videosRoot();
   let job: Job | null = null;
   let abort: { requested: boolean } | null = null;
   const dirOf = (name: string): string => {
-    const f = finishedFolders(base).find((x) => x.name === name);
+    const f = finishedFolders(base, opts.also).find((x) => x.name === name);
     if (!f) throw new Error(`no finished folder called "${name}" in ${base}`);
-    return path.join(base, f.name);
+    return f.dir;
   };
   const json = (res: http.ServerResponse, code: number, data: unknown) => res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }).end(JSON.stringify(data));
   const fresh = (root: string) => {
@@ -148,7 +151,7 @@ export function serveDesk(opts: { port?: number; root?: string; deps?: Partial<D
       if (req.method === "GET") {
         const page: Record<string, [string, string]> = { "/": ["index.html", "text/html"], "/desk.css": ["desk.css", "text/css"], "/desk.js": ["desk.js", "text/javascript"] };
         if (page[u.pathname]) return void res.writeHead(200, { "Content-Type": `${page[u.pathname][1]}; charset=utf-8`, "Cache-Control": "no-store" }).end(fs.readFileSync(path.join(TEMPLATE, page[u.pathname][0])));
-        if (u.pathname === "/api/folders") return void json(res, 200, { folders: finishedFolders(base), root: base });
+        if (u.pathname === "/api/folders") return void json(res, 200, { folders: finishedFolders(base, opts.also), root: base });
         if (u.pathname === "/api/state") return void json(res, 200, fresh(dirOf(u.searchParams.get("folder") || "")));
         if (u.pathname === "/api/job") return void json(res, 200, job);
         if (u.pathname.startsWith("/media/")) {

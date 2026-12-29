@@ -1,0 +1,4 @@
+#!/bin/bash
+# drive: copy any folder to your private Google Drive.   bin/drive ~/Videos/king/
+# --list shows what would be sent, --yes skips the question. First time: bin/publish login drive (docs/publishing-setup.md)
+DRIVE_PATHS=1 exec "$(dirname "$(readlink -f "$0")")/publish" "$@"

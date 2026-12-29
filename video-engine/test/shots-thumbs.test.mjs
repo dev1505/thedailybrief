@@ -183,9 +183,9 @@ test("thumb concepts: 3+ people with sharp pictures make a lineup; a hook with A
   assert.equal(accentWord("0 RIVALS LEFT"), "0");
 });
 
-test("run folder: the Short's cover is exported as thumbnails/<edition>-cover.jpg", () => {
+test("run folder: the plain Short cover is never handed to the owner", () => {
   const { thumbName } = require("../dist/runfolder.js");
-  assert.equal(thumbName("en-short", "thumbnail.jpg"), "en-short-cover.jpg");
+  assert.equal(thumbName("en-short", "thumbnail.jpg"), null);
   assert.equal(thumbName("en", "thumbnail-b.jpg"), "en-b.jpg");
   assert.equal(thumbName("en-short", "thumbnail-b.jpg"), null);
 });

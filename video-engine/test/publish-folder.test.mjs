@@ -403,3 +403,107 @@ test("a paste-by-hand description.txt: copy lines, SETTINGS and other titles sta
   assert.match(t.shorts[1].description, /^Moment\.\n\nCredits:\n• B clip/);
   assert.equal(Object.keys(t.shorts).length, 1);
 });
+
+test("posting times: read exactly, or refused; never guessed", () => {
+  const { parseWhen, sayWhen } = require("../dist/publish/when.js");
+  for (const [t, iso] of [
+    ["30 Dec 2026, 4:30 AM IST", "2026-12-29T23:00:00.000Z"], ["Wed 30 Dec 2026 4:30 AM IST (6:00 PM ET Tuesday)", "2026-12-29T23:00:00.000Z"], ["2026-12-30 04:30", "2026-12-29T23:00:00.000Z"],
+    ["December 29, 2026 6 PM ET", "2026-12-29T23:00:00.000Z"], ["1 Jul 2027 6:00 PM ET", "2027-07-01T22:00:00.000Z"], ["2026-12-30T04:30:00+05:30", "2026-12-29T23:00:00.000Z"], ["2026-12-29T23:00:00Z", "2026-12-29T23:00:00.000Z"],
+    ["30 Dec 2026 12:15 AM IST", "2026-12-29T18:45:00.000Z"], ["2026-12-29 18:00 UTC-5", "2026-12-29T23:00:00.000Z"],
+  ]) assert.deepEqual(parseWhen(t), { iso, problem: null }, t);
+  for (const t of ["", "NOW", "now, as soon as it is approved"]) assert.deepEqual(parseWhen(t), { iso: null, problem: null });
+  for (const t of ["tomorrow 4:30 AM", "30 Dec, 4:30 AM IST", "30 Dec 2026", "31 Feb 2027 4:30 AM", "Thursday 30 Dec 2026 4:30 AM", "30 Dec 2026 16:30 PM", "30 Dec 2026 4:30 AM CEST"]) assert.ok(parseWhen(t).problem, t);
+  assert.match(sayWhen("2026-12-29T23:00:00.000Z"), /^Wed 30 Dec 2026, 4:30 am IST$/i);
+});
+
+const DAY = 864e5;
+const block = (n, t) => `${"=".repeat(50)}\n${n}\n${"=".repeat(50)}\n${t}\n\n`;
+const planned = (long, short, reel) => block("YOUTUBE LONG   file: long.mp4", `PUBLISH AT: ${long}\n\nTITLE\nThe long one\n\nDESCRIPTION\nLong words\n\nPINNED COMMENT\nHi\n\nSETTINGS\nCategory: Education. Not made for kids.`) + block("YOUTUBE SHORT 1   file: short-1.mp4", `PUBLISH AT\n${short}\n\nTITLE\nThe short one\n\nDESCRIPTION\nShort words`) + block("INSTAGRAM REEL 1", `PUBLISH AT: ${reel}\n\nCAPTION\nReel words`) + block("YOUTUBE SHORT 2", "TITLE\nSecond short\n\nDESCRIPTION\nMore words");
+/** a publishing folder as bin/studio deliver makes it */
+const publishing = (text) => {
+  const run = newRun(), root = tmp("pf-del-");
+  fs.mkdirSync(path.join(run, "video"));
+  for (const [a, b] of [["en-long.mp4", "en-long.mp4"], ["en-short-1.mp4", "en-short.mp4"], ["en-short-2.mp4", "en-short-2.mp4"]]) fs.renameSync(path.join(run, a), path.join(run, "video", b));
+  fs.renameSync(path.join(run, "thumbnails", "long-A.jpg"), path.join(run, "thumbnails", "long.jpg"));
+  fs.writeFileSync(path.join(run, "thumbnails", "en-short-cover.jpg"), "plain");
+  fs.writeFileSync(path.join(run, "description.txt"), text);
+  fs.writeFileSync(path.join(run, "image-rights.txt"), "Clip by A, CC BY 4.0\n");
+  return { run, root, ...require("../dist/publish/deliver.js").deliver(run, "king", root) };
+};
+
+test("the publishing folder: long, shorts, rights, thumbnails, description and nothing else; newer words are never lost", () => {
+  const { deliver } = require("../dist/publish/deliver.js");
+  const { finishedFolders } = require("../dist/publish/desk.js");
+  const { run, root, dir } = publishing(planned("NOW", "NOW", "NOW"));
+  assert.deepEqual(fs.readdirSync(dir).sort(), ["description.txt", "image-rights.txt", "long.mp4", "short-1.mp4", "short-2.mp4", "thumbnails"]);
+  assert.deepEqual(fs.readdirSync(path.join(dir, "thumbnails")).sort(), ["long.jpg", "short-1.jpg", "short-2.jpg"]);
+  assert.deepEqual(finishedFolders(path.dirname(run)).map((f) => f.name), [], "the working folder makes way for it");
+  fs.writeFileSync(path.join(dir, "description.txt"), "owner's words");
+  fs.utimesSync(path.join(dir, "description.txt"), new Date(), new Date(Date.now() + 5000));
+  assert.match(deliver(run, "king", root).notes[0], /kept/);
+  assert.equal(fs.readFileSync(path.join(run, "description.txt"), "utf-8"), "owner's words");
+  fs.rmSync(path.join(run, "thumbnails", "short-2.jpg"));
+  assert.throws(() => deliver(run, "king", root), /short-2\.jpg/);
+});
+
+test("times in description.txt: long and Short are scheduled with their own texts; a Reel planned for later waits", async () => {
+  const at = (ms) => new Date(Date.now() + ms).toISOString();
+  const { dir } = publishing(planned(at(DAY), at(2 * DAY), at(2 * DAY)));
+  const { w, deps } = world();
+  const p = buildPublish(dir).publish;
+  assert.deepEqual([p.outputs.long.youtube.categoryId, p.outputs["short-1"].youtube.privacy, p.outputs["short-1"].instagram.enabled], ["27", "private", false]);
+  assert.ok(p.review.items.some((i) => /Reel is planned/.test(i.text)));
+  const r = await go(dir, deps, ["youtube:long", "youtube:short-1"]);
+  assert.ok(r.ok, r.summary);
+  const [[id, long], [, short]] = Object.entries(w.videos);
+  assert.deepEqual([long.snippet.title, long.status.privacyStatus, short.snippet.title, short.status.privacyStatus], ["The long one", "private", "The short one", "private"]);
+  assert.ok(Date.parse(long.status.publishAt) < Date.parse(short.status.publishAt));
+  assert.ok(short.snippet.description.includes(`watch?v=${id}`));
+  assert.deepEqual([w.comments.length, w.reels.length], [0, 0]);
+});
+
+test("a time that is over or unreadable stops everything; an uploaded video's old time stops nothing", () => {
+  const past = new Date(Date.now() - 3600e3).toISOString(), later = new Date(Date.now() + DAY).toISOString();
+  for (const t of [past, "tomorrow evening"]) {
+    const { dir } = publishing(planned(t, later, "NOW"));
+    buildPublish(dir);
+    assert.throws(() => approve(dir, { typedSlug: "king" }), /schedule/);
+    markByHand(dir, "youtube:long", "https://youtu.be/abcdefghijk");
+    buildPublish(dir);
+    approve(dir, { typedSlug: "king" });
+  }
+});
+
+test("scheduling needs the proof that Google lets the project publish", async () => {
+  const later = new Date(Date.now() + DAY).toISOString();
+  const { dir } = publishing(planned(later, later, "NOW"));
+  const { w, deps } = world();
+  fs.writeFileSync(path.join(HOME, "publish.config.json"), JSON.stringify({ youtube: { channelId: "UCright" } }));
+  const r = await go(dir, deps, ["youtube:long"]);
+  assert.match(r.summary, /bin\/publish test/);
+  assert.equal(Object.keys(w.videos).length, 0);
+});
+
+test("bin/drive PATH: the whole folder with subfolders, no secrets, once, only after a yes", async () => {
+  const { driveMain, planFolder } = require("../dist/publish/drivecli.js");
+  const dir = path.join(tmp("pf-any-"), "king");
+  fs.mkdirSync(path.join(dir, "thumbnails", "old"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "publish"));
+  for (const f of ["long.mp4", "thumbnails/long.jpg", "thumbnails/old/a.jpg", "publish/receipt.json", ".env", "my-token.json"]) fs.writeFileSync(path.join(dir, f), f);
+  fs.symlinkSync("/etc", path.join(dir, "link"));
+  assert.deepEqual(planFolder(dir + "/").files.map((f) => f.rel).sort(), ["long.mp4", "thumbnails/long.jpg", "thumbnails/old/a.jpg"]);
+  assert.throws(() => planFolder(os.homedir()), /too much/);
+  assert.throws(() => planFolder("/"), /too much/);
+  assert.throws(() => planFolder(path.join(dir, "nope")), /no folder/);
+  const { w, deps } = world();
+  const before = fs.readdirSync(dir).sort();
+  assert.equal(await driveMain([dir], { deps, ask: async () => "" }), 1);
+  assert.equal(Object.keys(w.drive).length, 1, "no answer, nothing sent");
+  assert.equal(await driveMain([dir], { deps, ask: async () => "y" }), 0);
+  assert.deepEqual(Object.values(w.drive).map((f) => f.name).filter(Boolean).sort(), ["AiVideos", "a.jpg", "king", "long.jpg", "long.mp4", "old", "thumbnails"]);
+  fs.writeFileSync(path.join(dir, "long.mp4"), "changed");
+  const n = w.calls.length;
+  assert.equal(await driveMain([dir, "--yes"], { deps }), 0);
+  assert.equal(w.calls.slice(n).filter((c) => /^PUT .*session/.test(c)).length, 1, "only the changed file goes again");
+  assert.deepEqual(fs.readdirSync(dir).sort(), before, "nothing is left in the folder");
+});

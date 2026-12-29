@@ -31,6 +31,8 @@ export function orderDestinations(dests: string[]): string[] {
 
 export interface PublishConfig {
   approvedBy?: string;
+  /** the zone of posting times without one, and of every time shown; default Asia/Kolkata */
+  timezone?: string;
   /** used in descriptions and captions of finished folders */
   channel?: { name?: string; instagramHandle?: string; youtubeUrl?: string; cta?: string; ctaHinglish?: string; ctaInstagram?: string };
   /** the starting choices for every new finished folder ("make this my default" on the page) */

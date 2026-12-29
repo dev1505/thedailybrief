@@ -4,7 +4,7 @@ import { loadConfig, redact } from "./config.js";
 import { Deps, NotSetUp } from "./http.js";
 import { computeItems, fieldChecks, loadPublish, destinationsOf, untickedItems } from "./build.js";
 import { verifyApproval } from "./approve.js";
-import { youtubeSetup, YouTubeClient } from "./youtube.js";
+import { LOCKED, youtubeSetup, YouTubeClient } from "./youtube.js";
 import { instagramSetup, InstagramClient } from "./instagram.js";
 import { driveSetup, driveFree, driveFiles } from "./drive.js";
 import { gdriveCheck } from "./gdrive.js";
@@ -115,6 +115,10 @@ export async function preflight(runDir: string, opts: { destinations?: string[];
         add("Tokens", "YouTube", "FAIL", redact(e instanceof Error ? e.message : e));
       }
     }
+    // a locked project would leave a scheduled video private for good, without any error to see
+    const later = yt.filter((d) => pj.outputs[d.split(":")[1]]!.youtube.publishAt);
+    if (pj.kind === "folder" && later.length && config.youtube?.publicAllowed !== true)
+      add("Schedule", "YouTube", "FAIL", config.youtube?.publicAllowed === false ? `scheduled videos would never go public: ${LOCKED}` : "run bin/publish test once first: it shows whether Google lets this project publish. Without that, a scheduled video could stay private without a word");
     const max = config.youtube?.maxUploadsPerDay ?? 100;
     const used = youtubeUploadsLast24h(root, now);
     add("Quota", "YouTube", used + yt.length > max ? "FAIL" : "PASS", `${used} upload(s) in the last 24 h + ${yt.length} now, limit ${max}/day (videos.insert upload bucket)`);

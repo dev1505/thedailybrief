@@ -3,13 +3,16 @@ import * as path from "path";
 import { bytesOf, loadConfig, readJson, publishJsonPath, writeTextAtomic } from "./config.js";
 import type { PublishJson, OutputEntry, ReviewItem } from "./build.js";
 import { adviceItems } from "./advice.js";
+import { parseWhen, sayWhen } from "./when.js";
+import { latest, loadReceipt } from "./receipt.js";
 
 /**
  * A finished video folder, as every production leaves it in ~/Videos/<name>/:
  *
- *   en-long.mp4  en-short-1.mp4  en-short-2.mp4 …      (or the same files in video/)
- *   thumbnails/long-A.jpg  thumbnails/short-1.jpg      (or thumbnail-long.jpg, thumbnail-short-1.jpg beside the videos)
- *   description.txt                                    titles, descriptions, chapters, tags, pinned comments, credits
+ *   long.mp4  short-1.mp4  short-2.mp4 …               (or en-long.mp4, hinglish-short-1.mp4 …, also in video/)
+ *   thumbnails/long.jpg  thumbnails/short-1.jpg        (or long-A.jpg …, or thumbnail-long.jpg beside the videos)
+ *   image-rights.txt                                   (without it, it is written from the credits)
+ *   description.txt                                    titles, descriptions, chapters, tags, comments, credits, posting times
  *
  * description.txt may have one block per video (=== lines around LONG VIDEO, SHORT 1, REEL 1, CREDITS) or be one flat
  * list with "TITLE (Short 1)"; both are read. The owner's words are kept: this file only puts the parts in order and
@@ -42,6 +45,9 @@ export interface Part {
   tags: string[];
   pinned: string;
   hashtags: string[];
+  /** the posting time as written (PUBLISH AT) */
+  publishAt: string;
+  settings: string;
 }
 export interface Texts {
   long: Part;
@@ -50,8 +56,8 @@ export interface Texts {
   credits: string;
 }
 
-const emptyPart = (): Part => ({ titles: [], description: "", chapters: "", tags: [], pinned: "", hashtags: [] });
-const FIELD = /^(TITLES?|OTHER TITLE IDEAS|OTHER TITLES|DESCRIPTION|CAPTION|CHAPTERS|TAGS|HASHTAGS|PINNED COMMENT|CREDITS|IMAGE RIGHTS|CLIPS, PICTURES AND SOUNDS|SETTINGS)\s*(?:\(([^)]*)\))?\s*:?\s*$/;
+const emptyPart = (): Part => ({ titles: [], description: "", chapters: "", tags: [], pinned: "", hashtags: [], publishAt: "", settings: "" });
+const FIELD = /^(TITLES?|OTHER TITLE IDEAS|OTHER TITLES|DESCRIPTION|CAPTION|CHAPTERS|TAGS|HASHTAGS|PINNED COMMENT|CREDITS|IMAGE RIGHTS|CLIPS, PICTURES AND SOUNDS|SETTINGS|PUBLISH AT)\s*(?:\(([^)]*)\))?\s*:?\s*$/;
 /** blocks for the owner to post by hand: never part of an upload, and never credits */
 const BY_HAND = /when to post|posting times?|facebook|threads/i;
 const HASH_LINE = /^(#[\p{L}\p{M}\p{N}_]+[\s,]*)+$/u;
@@ -82,7 +88,11 @@ export function parseDescription(text: string): Texts {
     buf = [];
     if (!body) return;
     if (target === skipped) return;
-    if (field === "SETTINGS") return; // for the owner, never part of a text
+    if (field === "SETTINGS" || field === "PUBLISH AT") {
+      // never part of a text
+      if (target !== "credits") target[field === "SETTINGS" ? "settings" : "publishAt"] = body;
+      return;
+    }
     if (target === "credits" || /^(CREDITS|IMAGE RIGHTS|CLIPS)/.test(field)) {
       // hashtags under the credits belong to the video; a credit that several blocks repeat is kept once
       const have = new Set(t.credits.split("\n").map((l) => l.trim()));
@@ -113,6 +123,15 @@ export function parseDescription(text: string): Texts {
       block = target = BY_HAND.test(lines[i + 1]) ? skipped : pick(lines[i + 1]) || "credits";
       field = target === "credits" ? "CREDITS" : "";
       i += 2;
+      continue;
+    }
+    // the time may stand on the same line: "PUBLISH AT: 30 Dec 2026, 4:30 AM IST"
+    const w = /^PUBLISH AT\s*:?\s+(\S.*)$/.exec(l);
+    if (w) {
+      flush();
+      if (block !== skipped && block !== "credits") block.publishAt = w[1];
+      field = "";
+      buf = [];
       continue;
     }
     const m = FIELD.exec(l);
@@ -206,6 +225,12 @@ export function reelCaptionFor(reel: Part | undefined, short: Part, title: strin
 
 /* ---------------- publish.json for a finished folder ---------------- */
 
+const CATEGORY: Array<[RegExp, string]> = [[/entertainment/i, "24"], [/news/i, "25"], [/people|blogs/i, "22"], [/education/i, "27"], [/science|tech/i, "28"], [/sport/i, "17"], [/film|animation/i, "1"], [/travel/i, "19"], [/music/i, "10"], [/gaming/i, "20"]];
+const categoryOf = (settings: string): string | null => {
+  const name = /\bcategory:\s*([^.\n]+)/i.exec(settings)?.[1];
+  return (name && CATEGORY.find(([re]) => re.test(name))?.[1]) || null;
+};
+
 function thumbsFor(root: string, format: "long" | "short", n: number, onlyShort: boolean): string[] {
   const out: string[] = [];
   for (const d of ["thumbnails", ""]) {
@@ -213,13 +238,12 @@ function thumbsFor(root: string, format: "long" | "short", n: number, onlyShort:
     if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) continue;
     for (const f of fs.readdirSync(abs).sort()) {
       if (!/\.(jpe?g|png)$/i.test(f) || (!d && !/^thumb/i.test(f))) continue;
+      if (/^[a-z]+-short-cover\./i.test(f)) continue; // the plain cover the engine once made by itself: the owner never wants it
       const s = /short(?:[-_ ]?(\d+))?/i.exec(f);
       if (format === "long" ? !s && (/long/i.test(f) || /^thumbnail\.\w+$/i.test(f)) : s && (s[1] ? Number(s[1]) === n : n === 1 || onlyShort)) out.push(path.posix.join(d, f));
     }
   }
-  // the plain cover the engine makes by itself comes after the film's own design
-  const auto = (x: string) => Number(/(^|\/)[a-z]+-short-cover\.jpe?g$/i.test(x));
-  return out.sort((x, y) => auto(x) - auto(y));
+  return out;
 }
 
 export const RIGHTS_FILE = "publish/image-rights.txt";
@@ -238,7 +262,7 @@ export function freshFolder(root: string): PublishJson {
   const outputs: Record<string, OutputEntry> = {};
   const parsed = videos.map((file) => {
     const m = VIDEO.exec(path.basename(file))!;
-    return { file, key: path.basename(file).replace(/\.mp4$/i, ""), lang: (m[1] || "en").toLowerCase(), format: m[2].toLowerCase() as "long" | "short", n: Number(m[3] || 1) };
+    return { file, key: path.basename(file).replace(/\.mp4$/i, ""), lang: /^([a-z]{2}|hindi|hinglish)$/i.test(m[1] || "") ? m[1].toLowerCase() : "en", format: m[2].toLowerCase() as "long" | "short", n: Number(m[3] || 1) };
   });
   const shortCount = parsed.filter((v) => v.format === "short").length;
   const captions = (v: { file: string; key: string }) => [`${v.file.replace(/\.mp4$/i, ".srt")}`, `captions/${v.key}.srt`].find((c) => fs.existsSync(path.join(root, c))) || null;
@@ -252,6 +276,10 @@ export function freshFolder(root: string): PublishJson {
     const lang = isHindi(v.lang) ? "hi" : v.lang === "en" ? "en" : v.lang.slice(0, 2);
     const thumbs = thumbsFor(root, v.format, v.n, shortCount === 1);
     thumbs.forEach((x) => seenThumbs.add(x));
+    const when = parseWhen(p.publishAt);
+    const reelWhen = parseWhen(t.reels[v.n]?.publishAt || "");
+    // Instagram cannot be scheduled: a Reel planned for later stays switched off until its time has come
+    const reelLater = !!reelWhen.problem || (!!reelWhen.iso && Date.parse(reelWhen.iso) > Date.now());
     const cover = thumbs.find((x) => /\.jpe?g$/i.test(x)) || null;
     drive.push({ local: v.file, remote: path.basename(v.file) });
     outputs[v.key] = {
@@ -266,13 +294,14 @@ export function freshFolder(root: string): PublishJson {
         titleOptions: p.titles,
         description: isShort ? shortDescription(p, title, long?.key || null, t.credits, v.lang, t.long.hashtags) : longDescription(p, t.credits, v.lang),
         tags: p.tags.length ? p.tags : t.long.tags,
-        categoryId: def.categoryId || "24",
+        categoryId: categoryOf(p.settings) || def.categoryId || "24",
         defaultLanguage: lang,
         defaultAudioLanguage: lang,
         selfDeclaredMadeForKids: false,
-        containsSyntheticMedia: false,
-        privacy: def.privacy || "public",
-        publishAt: null,
+        containsSyntheticMedia: /synthetic[^:\n]*:\s*yes\b/i.test(p.settings),
+        // an unreadable time stays as written, and the checks refuse it: never public by mistake
+        privacy: when.iso || when.problem ? "private" : def.privacy || "public",
+        publishAt: when.iso || (when.problem ? p.publishAt.trim() : null),
         thumbnail: thumbs[0] || null,
         thumbnailOptions: thumbs,
         captions: captions(v),
@@ -280,7 +309,7 @@ export function freshFolder(root: string): PublishJson {
         pinnedComment: p.pinned,
       },
       instagram: isShort
-        ? { enabled: def.instagram !== false, caption: reelCaptionFor(t.reels[v.n], p, title, v.lang, !!long, !!t.credits, t.long.hashtags), coverFile: cover, coverUrl: null, thumbOffsetMs: 1000, shareToFeed: true, collaborators: [], trialReel: false }
+        ? { enabled: def.instagram !== false && !reelLater, caption: reelCaptionFor(t.reels[v.n], p, title, v.lang, !!long, !!t.credits, t.long.hashtags), coverFile: cover, coverUrl: null, thumbOffsetMs: 1000, shareToFeed: true, collaborators: [], trialReel: false }
         : { enabled: false },
     };
   }
@@ -310,6 +339,13 @@ export function folderItems(root: string, pj: PublishJson): Array<{ level: Revie
     if (!o) continue;
     const n = Number(/short-(\d+)/.exec(k)?.[1] || 1);
     if (o.format === "short" && o.youtube.enabled && !t.shorts[n]?.description && !pj.edited.includes(`outputs.${k}.youtube.description`)) out.push({ level: "WARNING", source: k, text: "description.txt has no text for this Short, so a plain one was filled in: write one or two lines that make people want the full video" });
+    const reel = o.format === "short" ? t.reels[n]?.publishAt || "" : "";
+    const rw = parseWhen(reel);
+    if (reel && !o.instagram.enabled && latest(loadReceipt(root), `instagram:${k}`)?.status !== "done" && (rw.problem || (rw.iso && Date.parse(rw.iso) > Date.now())))
+      out.push({ level: "WARNING", source: k, text: rw.problem || `the Instagram Reel is planned for ${sayWhen(rw.iso!)}. Instagram's API has no schedule, so the Reel is left out now: run this again at that time, or schedule it in the Instagram app` });
+    const long = Object.entries(pj.outputs).find(([, x]) => x?.format === "long" && x.language === o.language)?.[1];
+    if (o.format === "short" && o.youtube.enabled && long?.youtube.enabled && long.youtube.publishAt && Date.parse(o.youtube.publishAt || new Date().toISOString()) < Date.parse(long.youtube.publishAt))
+      out.push({ level: "WARNING", source: k, text: `goes public before the full video (${sayWhen(long.youtube.publishAt)}): its link would not work until then` });
     if (o.youtube.enabled && !o.youtube.thumbnail) out.push({ level: "WARNING", source: k, text: "no thumbnail chosen: YouTube will pick a frame" });
     if (o.youtube.enabled && !o.youtube.pinnedComment) out.push({ level: "WARNING", source: k, text: "no comment to post and pin" });
   }
