@@ -40,7 +40,7 @@ Pause = hold + about 0.8. The line's own words stay readable as a caption.
 | `slam` | a short hard sentence, one word per beat |
 
 `bin/studio wow list` shows them and in how many films each was used. See and hear one without a film:
-`bin/studio wow sheet /tmp/a.jpg --short --theme goldline --run RUN "signal | pic 30"`, `… wow clip /tmp/a.mp4 "count | $2,000"`.
+`bin/studio wow sheet /tmp/a.jpg --short --theme onewindow --run RUN "pane | pic 30 | WORD"`, `… wow clip /tmp/a.mp4 "count | $2,000"`.
 
 ## A new one for every film
 

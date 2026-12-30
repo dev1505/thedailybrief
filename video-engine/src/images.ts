@@ -86,8 +86,8 @@ function staleWish(s: ImageSlot, m: any): boolean {
   return !!m.want && m.want !== wish(s);
 }
 
-/** "Line (state: flat)": a scene the theme draws itself (goldline). There is no picture to look for */
-export const drawnSlot = (s: { label?: string }) => /^(?:scene \d+: *)?line\b[^.]*\((?:state|then|big):/i.test(String(s.label || ""));
+/** "House (state: dark)" or "Line (state: flat)": a scene the theme draws itself. There is no picture to look for */
+export const drawnSlot = (s: { label?: string }) => /^(?:scene \d+: *)?(?:line|house)\b[^.]*\((?:state|then|big):/i.test(String(s.label || ""));
 
 export function resolveImages(root: string, brief: Brief, opts: { auto: boolean; refresh: boolean; allowWeb: boolean; ownerDir?: string | null }) {
   const imgDir = path.join(root, "images");

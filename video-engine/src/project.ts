@@ -28,9 +28,6 @@ const FONTS: Array<[string, string, string]> = [
   // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
-  // the goldline theme: Jost (after the 1920s German sans that also travelled on the Moon plaque) and Martian Mono for its small telemetry notes (both OFL)
-  ["Jost", "jost.woff2", "100 900"],
-  ["MartianMono", "martianmono.woff2", "100 800"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

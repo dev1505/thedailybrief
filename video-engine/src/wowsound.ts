@@ -43,6 +43,12 @@ function impact(len: number, seed: number, weight = 1): Buf {
   return room(mix(len, [body, 0.95 * weight], [punch, 0.6], [crack, 1.1]), len, 0.2, seed + 9);
 }
 
+/** voices without words: noise in the bands of open vowels, each band breathing on its own */
+function crowd(n: number, seed: number, bright: number): Buf {
+  const F: Array<[number, number, number]> = [[310, 3.2, 1], [560, 4, 0.9], [840, 4.5, 0.6 * bright], [1240, 5, 0.42 * bright], [2300, 4, 0.14 * bright]], B = F.map(([f, q], i) => svf(hiss(n, seed + i), (t) => f * (1 + 0.07 * Math.sin(TAU * (0.35 + 0.13 * i) * t + i * 2)), q, "band"));
+  return make(n, (t, i) => { let s = 0; F.forEach(([, , g], k) => (s += B[k][i] * g * (0.62 + 0.38 * Math.sin(TAU * (0.9 + 0.37 * k) * t + k * 1.7) * Math.sin(TAU * 0.31 * t + k)))); return s * Math.min(1, t * 1.6); });
+}
+
 export const WOW_SOUNDS: Record<string, (len: number) => Buf> = {
   /** noise that opens up plus a climbing tone and a gate that speeds up; ends dead */
   riser: (n) => { const air = svf(hiss(n, 11), (t) => 260 * 26 ** (t / n), 1.4, "band"); let a = 0, b = 0, g = 0; return done(make(n, (t, i) => { const p = t / n, e = p ** 2.2; a += (TAU * 110 * 4 ** p) / SR; b += (TAU * 165.4 * 4 ** p) / SR; g += (TAU * (5 + 17 * p * p)) / SR; return (air[i] * 1.5 + (Math.sin(a) + 0.7 * Math.sin(b) + 0.3 * Math.sin(2 * a)) * 0.2) * e * (0.72 + 0.28 * Math.sin(g)); }), 0.34, 0.012); },
@@ -71,6 +77,18 @@ export const WOW_SOUNDS: Record<string, (len: number) => Buf> = {
   clunk: (n) => done(mix(Math.max(0.5, n), [impact(Math.max(0.5, n), 161, 1.1), 0.8], [make(0.5, (t) => (Math.sin(TAU * 412 * t) + 0.7 * Math.sin(TAU * 667 * t) + 0.5 * Math.sin(TAU * 1083 * t)) * Math.exp(-13 * t)), 0.34], [tick(1200, 162), 0.9], [tick(800, 163), 0.8, 0.028]), 0.86, 0.08),
   /** almost nothing: a very low, very wide breath, for the way through the dark */
   void: (n) => { const a = svf(hiss(n, 171), (t) => 210 - 90 * (t / n), 0.9, "low"); let p = 0; return done(make(n, (t, i) => { p += (TAU * 41) / SR; return (a[i] * 1.5 + 0.25 * Math.sin(p)) * Math.sin(Math.PI * Math.min(1, (t / n) * 1.02)) ** 0.6; }), 0.2, 0.05); },
+  /** an old light switch, and the room behind it */
+  lamp: (n) => done(mix(Math.max(0.3, n), [tick(1500, 181), 0.8], [tick(820, 182), 1, 0.021], [make(0.12, (t) => Math.sin(TAU * 165 * t) * Math.exp(-42 * t)), 0.6, 0.021], [make(Math.max(0.3, n), (t) => (Math.sin(TAU * 220 * t) + 0.6 * Math.sin(TAU * 330 * t)) * Math.min(1, t * 14) * Math.exp((-4 * t) / n)), 0.07, 0.03]), 0.3, 0.05),
+  /** a light goes on and it is warm: an open chord that swells out of the hit */
+  bloom: (n) => { const v: Array<[number, number]> = [[110, 0.8], [164.8, 0.7], [220, 0.8], [277.2, 0.55], [329.6, 0.6], [440, 0.4], [554.4, 0.3], [659.3, 0.26], [987.8, 0.1]]; return done(make(n, (t) => { let s = 0; v.forEach(([f, g], i) => { const q = Math.max(0, t - 0.018 * i); s += g * (Math.sin(TAU * f * 1.0012 * q) + Math.sin(TAU * f * 0.9988 * q) + 0.22 * Math.sin(TAU * 2 * f * q)) * (1 - Math.exp(-9 * q)) * Math.exp((-(1.6 + 0.25 * i) * q) / n); }); return s; }), 0.36, 0.3); },
+  /** a tall heavy sheet of glass slides on its rail: weight, friction that slows down, a faint ring of the sheet itself; ends dead */
+  sheet: (n) => { const w = hiss(n, 191), low = svf(w, (t) => 150 - 50 * (t / n), 0.8, "low"), fr = svf(hiss(n, 192), (t) => 520 - 190 * (t / n), 1.3, "band"), g1 = svf(w, () => 1180, 38, "band"), g2 = svf(w, () => 2210, 46, "band"); let a = 0, k = 0; const r = noise(193); return done(make(n, (t, i) => { const p = t / n; a += (TAU * lerp(15, 6, p)) / SR; if (i % 1400 === 0) k = 0.75 + 0.25 * r(); return (low[i] * 2.6 * (0.8 + 0.2 * Math.sin(a * 0.5)) + fr[i] * (0.5 + 0.5 * Math.sin(a) ** 2) * k * 0.9 + (g1[i] + 0.7 * g2[i]) * 1.5 * p) * Math.min(1, t * 2.6) * (0.55 + 0.45 * Math.sin(Math.PI * p) ** 0.5); }), 0.42, 0.03); },
+  /** the sheet locks: a deep thud, and thick glass that hums for a moment (nothing breaks) */
+  lock: (n) => done(mix(Math.max(0.8, n), [impact(Math.max(0.8, n), 201, 1.2), 0.9], [make(Math.max(0.8, n), (t) => (Math.sin(TAU * 311 * t) + 0.55 * Math.sin(TAU * 739 * t) * Math.exp(-5 * t) + 0.35 * Math.sin(TAU * 1307 * t) * Math.exp(-9 * t)) * Math.exp(-4.2 * t)), 0.2], [tick(640, 202), 0.9], [tick(1000, 203), 0.6, 0.034]), 0.9, 0.1),
+  /** many people far below, no words */
+  murmur: (n) => done(crowd(n, 211, 1), 0.13, 0.05),
+  /** the same people, heard through thick glass */
+  muffled: (n) => done(svf(svf(crowd(n, 211, 0.6), () => 330, 0.7, "low"), () => 420, 0.7, "low"), 0.12, 0.2),
 };
 
 const cache = new Map<string, Buf>();

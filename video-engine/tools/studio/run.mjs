@@ -5,7 +5,7 @@ const pageOf = (f) => `${WORK}/${f === "short" ? "en-short" : "en"}/`, has = (p)
 const md = read(`${RUN}/script.md`), front = Object.fromEntries((md.match(/^---\n([\s\S]*?)\n---/)?.[1] || "").split("\n").map((l) => l.match(/^(\w+):\s*(.*)$/)).filter(Boolean).map((m) => [m[1], m[2].trim()])); if (!(parseFloat(front.clip_sound) > 0)) delete front.clip_sound; // "clip_sound: 0" means off
 const body = md.replace(/^---\n[\s\S]*?\n---/, ""), cutS = body.search(/^# SHORT/m), cutI = body.search(/^# IMAGES/m), end = cutI < 0 ? body.length : cutI, partOf = (f) => (f === "short" ? (cutS < 0 ? "" : body.slice(cutS, end)) : body.slice(0, cutS < 0 ? end : cutS));
 /** "60. Line (state: flat)" is drawn by the theme itself: it needs no file, and it never counts as a picture */
-const isDrawn = (n) => new RegExp(`^${n}\\. *line\\b[^.\\n]*\\((?:state|then|big):`, "im").test(md);
+const isDrawn = (n) => new RegExp(`^${n}\\. *(?:line|house)\\b[^.\\n]*\\((?:state|then|big):`, "im").test(md);
 const slotsOf = (f) => [...new Set([...partOf(f).replace(/<!--[\s\S]*?-->/g, "").matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(/\s*,\s*/)))], isVid = (n) => has(`${RUN}/images/${n}.mp4`), isPic = (n) => ["jpg", "jpeg", "png", "webp"].some((e) => has(`${RUN}/images/${n}.${e}`));
 // a second Short lives in RUN-s2 (own script.md and pages/, everything else linked to RUN) and shares RUN's look
 const base = (n) => n.replace(/-s\d$/, ""), LEDGER = path.join(ENG, "config/used-looks.txt"), usedBy = (t) => read(LEDGER).split("\n").map((l) => l.trim().split(/\s+/)).filter((l) => l[0] === t && base(l[1] || "") !== base(N)).map((l) => l[1] || "an earlier video");
