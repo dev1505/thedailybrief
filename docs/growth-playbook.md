@@ -65,3 +65,13 @@ lined up with audiences. So: not a penalty, but a viewer who came for a dog shou
 
 Two or three days later (analytics lag that long): `bin/publish stats`. Open the video at the listed seconds: what was on screen, what was said? Write one lesson in
 `~/Videos/_learning/next-script-notes.md`. A new topic word goes into `~/Videos/_learning/lanes.txt`.
+
+## Check the potential first (owner, 30 December 2026: "no random posting")
+
+Before a film is made, and again before it is posted: the numbers of similar videos of the last days, small channels (under 20,000 subscribers) apart.
+Show the owner: median, best, how old the wave is, our own median for that topic group, and a plain yes or no. Never call a posting time or gap a rule without numbers.
+
+- Speed decides. Salman birthday Shorts by age: posted 3-4 days ago median 27,000 views, 2-3 days 10,000, 1-2 days 3,300, last day 1,400 (the most-viewed search results; older ones also had longer to collect views). News Short within 24 hours of the event.
+- The Short is the test, the long follows if it works. Long videos of channels under 10,000 subscribers on this topic: median 23 views. Ours: 78.
+- The gap between long and Short made no visible difference on our channel (3 minutes to 2 hours: 979 to 1,897 views).
+- Our nine KING Shorts: median 1,205. AI, science and space Shorts of the same days: 59 to 171.
