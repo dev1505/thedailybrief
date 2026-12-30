@@ -12,6 +12,15 @@ import { learn } from "../analytics.js";
  *   stats             the owner's videos: where viewers leave, and the numbers for `learn`
  * Patterns are reported as "seen together", never as a cause.
  */
+/** ~/Videos/_learning/lanes.txt: "topic group = word, word, …" matched as whole words in the title; the first line that fits wins */
+export function laneOf(title: string, lanes: string): string {
+  const flat = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
+  for (const l of lanes.split("\n")) {
+    const m = /^\s*([^#=][^=]*?)\s*=\s*(.+)$/.exec(l);
+    if (m && m[2].split(",").some((w) => w.trim() && flat(title).includes(flat(w)))) return m[1];
+  }
+  return "?";
+}
 const API = "https://www.googleapis.com/youtube/v3";
 const REPORTS = "https://youtubeanalytics.googleapis.com/v2/reports";
 
@@ -122,7 +131,7 @@ export async function stats(cfg: PublishConfig, deps: Deps, opts: { days?: numbe
   const now = deps.now();
   const end = now.toISOString().slice(0, 10);
   const start = new Date(now.getTime() - (opts.days || 90) * 86400e3).toISOString().slice(0, 10);
-  const list = await uploads(c, me.id);
+  const list = await uploads(c, me.id, 300);
   if (!list.length) return { file: "", summary: `"${me.title}" has no videos yet` };
   const ask = async (p: Record<string, string>) => {
     try {
@@ -152,13 +161,25 @@ export async function stats(cfg: PublishConfig, deps: Deps, opts: { days?: numbe
     lines.push(`| [${cell(v.title)}](https://youtu.be/${v.id}) | ${r[0]} | ${r[3].toFixed(0)}% (${clock(r[2])} of ${clock(v.seconds)}) | ${r[4]} | ${r[7]} |`);
   }
   lines.push("", "## Where viewers leave", "", "The biggest losses between two points. Open the video there: what was on screen, what was said?", "");
-  for (const v of list.filter((x) => (rows.get(x.id)?.[0] || 0) >= 50).slice(0, 10)) {
-    const j = await ask({ metrics: "audienceWatchRatio", dimensions: "elapsedVideoTimeRatio", filters: `video==${v.id}` });
-    const curve = ((j?.rows || []) as any[]).map((r) => [Number(r[0]), Number(r[1])] as [number, number]);
+  const curves: Array<{ v: Vid; curve: Array<[number, number]> }> = [];
+  const seen = list.filter((x) => (rows.get(x.id)?.[0] || 0) >= 50).slice(0, 40);
+  for (let i = 0; i < seen.length; i += 6)
+    curves.push(...(await Promise.all(seen.slice(i, i + 6).map(async (v) => ({ v, curve: (((await ask({ metrics: "audienceWatchRatio", dimensions: "elapsedVideoTimeRatio", filters: `video==${v.id}` }))?.rows || []) as any[]).map((r) => [Number(r[0]), Number(r[1])] as [number, number]) })))));
+  for (const { v, curve } of curves.slice(0, 12)) {
     if (curve.length < 10) continue;
     const at30 = v.seconds > 40 ? curve.find((p) => p[0] * v.seconds >= 30) : null;
     lines.push(`- **${v.title}**: ${at30 ? `${Math.round(at30[1] * 100)}% still there at 0:30. ` : ""}${drops(curve, v.seconds).map((d) => `[${clock(d.at)}](https://youtu.be/${v.id}?t=${Math.max(0, Math.floor(d.at) - 3)}) loses ${(d.lost * 100).toFixed(1)}%`).join(", ") || "no sharp drop"}`);
   }
+  const marks = [3, 5, 10, 15, 20, 25, 30, 60];
+  lines.push("", "## The opening: how many are still there", "", "The average of the videos with 50 views or more, each counted once. A Short can be over 100%: it loops.", "", `| | Videos | ${marks.map((t) => `${t} s`).join(" | ")} |`, `|---|---|${marks.map(() => "---|").join("")}`);
+  for (const short of [false, true]) {
+    const g = curves.filter((x) => x.curve.length >= 10 && x.v.seconds <= 90 === short);
+    if (g.length) lines.push(`| ${short ? "Shorts" : "Long"} | ${g.length} | ${marks.map((t) => { const a = g.filter((x) => x.v.seconds > t).map((x) => x.curve.find((p) => p[0] * x.v.seconds >= t)?.[1] || 0); return a.length ? `${Math.round((100 * a.reduce((p, q) => p + q, 0)) / a.length)}%` : "-"; }).join(" | ")} |`);
+  }
+  const lf = path.join(learningDir(), "lanes.txt"), lanes = fs.existsSync(lf) ? fs.readFileSync(lf, "utf8") : "", by = new Map<string, Vid[]>();
+  for (const v of list.filter((x) => rows.has(x.id))) { const k = `${laneOf(v.title, lanes)} | ${v.seconds <= 90 ? "Shorts" : "Long"}`; by.set(k, [...(by.get(k) || []), v]); }
+  lines.push("", "## By topic group", "", "Under 5 videos in a row is too few to decide on.", "", "| Group | | Videos | Middle views | Middle watched | New subscribers per 1,000 views |", "|---|---|---|---|---|---|");
+  for (const [k, g] of [...by].sort((a, b) => median(b[1].map((v) => rows.get(v.id)![0])) - median(a[1].map((v) => rows.get(v.id)![0])))) { const sum = (n: number) => g.reduce((a, v) => a + rows.get(v.id)![n], 0); lines.push(`| ${k} | ${g.length} | ${Math.round(median(g.map((v) => rows.get(v.id)![0])))} | ${Math.round(median(g.map((v) => rows.get(v.id)![3])))}% | ${sum(0) ? ((1000 * sum(4)) / sum(0)).toFixed(1) : "-"} |`); }
   const l = learn(csvFile, learningDir());
   lines.push("", "## Patterns across videos", "", l.ok ? `See ${l.file}` : l.summary, "", "Impressions and click-through rate are not in this API: they are in Studio → Analytics → Reach.", "");
   const file = path.join(learningDir(), "my-videos.md");

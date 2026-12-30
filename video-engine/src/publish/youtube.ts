@@ -99,11 +99,17 @@ export class YouTubeClient {
     return { id: c.id, title: c.snippet?.title || "" };
   }
 
-  /** the channel's newest uploads (its "UU…" playlist) */
+  /** the channel's newest uploads (its "UU…" playlist), 50 a page */
   async recentUploads(channelId: string, max = 50): Promise<Array<{ id: string; title: string }>> {
-    const r = await this.call("GET", `${API}/playlistItems?part=snippet&maxResults=${max}&playlistId=UU${channelId.slice(2)}`, { what: "recent uploads", okStatus: [404] });
-    if (r.status === 404) return []; // a channel without uploads has no such playlist
-    return (((await r.json()) as any).items || []).map((i: any) => ({ id: String(i.snippet?.resourceId?.videoId || ""), title: String(i.snippet?.title || "") }));
+    const out: Array<{ id: string; title: string }> = [];
+    for (let page = ""; ; ) {
+      const r = await this.call("GET", `${API}/playlistItems?part=snippet&maxResults=${Math.min(50, max - out.length)}&playlistId=UU${channelId.slice(2)}${page ? `&pageToken=${page}` : ""}`, { what: "recent uploads", okStatus: [404] });
+      if (r.status === 404) return []; // a channel without uploads has no such playlist
+      const j = (await r.json()) as any;
+      out.push(...(j.items || []).map((i: any) => ({ id: String(i.snippet?.resourceId?.videoId || ""), title: String(i.snippet?.title || "") })));
+      page = j.nextPageToken || "";
+      if (!page || out.length >= max) return out;
+    }
   }
 }
 

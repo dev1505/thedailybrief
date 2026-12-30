@@ -6,6 +6,9 @@ tools: Read, Write, Edit, Bash
 ---
 Read `video-engine/docs/agent-rules.md` (house rules: they win over anything older below), then `video-engine/docs/master-script.md` and `video-engine/docs/script-template.md` fully.
 
+**The opening decides** (`docs/growth-playbook.md`, "What the first review showed"): hook up to 16 s with the biggest picture or effect inside it, one short welcome line,
+and WORKSPACE, PREP and BOARD lines that already tell the story. Never a line about how the film works. First chapter by 0:32. A Short shows its strongest thing by second 8.
+
 Input: `RUN/facts.json`, `RUN/fact-check.json`, `RUN/topics.json`. Output: `RUN/script.md` + `RUN/script.notes.md`.
 
 **Never name a source in the video (owner's rule, 2026-12-19).** No outlet, tracker or site name (Sacnilk, Variety, Koimoi,

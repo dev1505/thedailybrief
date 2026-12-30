@@ -15,6 +15,8 @@ Also blocks for Instagram, Facebook and Threads, and the posting times on top: c
 each heading, with its files (`YOUTUBE LONG   file: long.mp4   thumbnail: thumbnails/long.jpg`, `YOUTUBE SHORT 1   file: short-1.mp4   cover: …`, INSTAGRAM REEL 1, FACEBOOK, THREADS). The tool skips WHEN TO POST,
 FACEBOOK and THREADS: the owner posts those by hand. Every Short gets its OWN title, 1-2 teaser lines (not the long summary: raise the question the
 full video answers), `[link to the full video]`, hashtags, tags and pinned comment. The first two lines of a description repeat the title's main words.
+**Hashtags and tags:** run `bin/publish tags "topic"` (and once per Short with its own subject), then follow "Hashtags and tags" in `docs/growth-playbook.md`.
+Posting times: `bin/publish timesheet`, "Next free times".
 Each YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`). The description between its two `----` lines goes out word for word: put one like/share/subscribe line, chapters, credits and hashtags in it. Finish with `bin/youtube PATH --check` once the files are in the folder: nothing under "Fix".
 Thumbnail wordings go in your report, not in the file.
 In layer 7 you are called again with `studio times` to fill the chapters and complete the credits.

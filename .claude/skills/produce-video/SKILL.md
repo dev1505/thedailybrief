@@ -27,7 +27,7 @@ All commands: `bin/studio` (run it alone for the list). Lost or resumed? `bin/st
 
 | Layer | What happens | Who (model) | Done when |
 | --- | --- | --- | --- |
-| **1 Intake** | `studio pc`; route; `studio new`; look at anything supplied | you | run folder exists |
+| **1 Intake** | `studio pc`; `bin/publish timesheet` + `stats` (`docs/growth-playbook.md`): topic group, free time, last lesson; route; `studio new`; look at anything supplied | you | run folder exists, posting times chosen |
 | **2 Research** | facts with sources, newest first, what people already know | `trend-scout`, `knowledge-gap`, `researcher`, `fact-checker` (sonnet) | `facts.json`, nothing doubtful left unmarked |
 | **3 Script** | one story, one question; every line says what is seen and heard | `script-writer` (fable), `retention-editor` (sonnet) | `script.md` with the `# IMAGES` list |
 | **4 Collect + design** | four or five at once | `clip-fetcher` (sonnet), `image-puller` (sonnet), `sound-fetcher` (haiku), `theme-maker` (opus), `publisher` for title and description text (sonnet) | every number has a file; you join the three lists into `pages/media.md`; new theme |
@@ -81,7 +81,9 @@ Between the moments the calm rules stay: one clip at a time, slow changes, few c
 - **Thumbnails** show the star large and clearly in all of them, with 3-5 words that make people click. Pick a title font with character.
 - Two Shorts for one film: `studio short2 RUN` makes `RUN-s2` with its own `script.md`; the two share no clip.
 - Clip lengths: a line needs its spoken time + about 1 s; the LAST line of a chapter about + 2.5 s, of hook, workspace and prep about + 3.5 s. Put the longest clip last.
-- Always write `# WORKSPACE`, `# PREP` and `# BOARD`: the engine fills missing ones with stock lines.
+- Always write `# WORKSPACE`, `# PREP` and `# BOARD`: the engine fills missing ones with stock lines. **They tell the story, never explain the film**
+  ("when the line moves…", "every fact was checked"): the numbers show viewers leaving there. Hook up to 16 s with a big moment in it, one short welcome
+  line on the name card, first chapter by 0:32 (gate check `open`). In a Short: the strongest thing by second 8.
 - **Every Short ends with "watch the full video"**, spoken, and as a button for at least 2.5 s: `short_full: Watch the full video | on our channel` in the
   front matter (gate check `full`). The owner's newest rule; only the Christmas and New Year films are excepted (`ending: open`).
 - **The crowd is heard.** `clip_sound: 0.12` keeps the clip's own sound quiet under a voice; every main clip also gets 4-8 s with no voice at all, at full level.
@@ -137,6 +139,9 @@ One file with everything the owner needs to post, in this order:
    Every YouTube and Instagram block starts with `PUBLISH AT: 30 Dec 2026, 4:30 AM IST` (or `NOW`; no line = public right away): YouTube is scheduled from it. Same times as in the plan on top.
    Files are called `long.mp4`, `short-1.mp4`, `thumbnails/long.jpg`, `thumbnails/short-1.jpg`.
 3. `RUN/image-rights.txt`: every clip, picture, sound and font of all the films and thumbnails, with licence and link.
+
+**Hashtags and tags come from `bin/publish tags "topic"`**, every time: 8-12 hashtags about the subject (best three first, `#Shorts` last), 18-25 tags close to
+500 characters. **Times come from `bin/publish timesheet`.** Rules and reasons: `docs/growth-playbook.md`.
 
 Limits, counted with a script: YouTube title 100, description 5,000, tags 500 characters. Instagram 2,200 characters and 5 hashtags; links can't be tapped.
 Threads 500 characters and 1 topic; link and credits in the first reply. Facebook: short text, link in the first comment.

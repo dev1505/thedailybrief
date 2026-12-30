@@ -6,7 +6,9 @@ tools: Read, Write, Bash
 ---
 Read `video-engine/docs/agent-rules.md` first.
 
-1. Ask for nothing you can't get: if the owner gave no CSV, run `node bin/video-maker learn` (no argument). It prints
+0. First `bin/publish stats --days 90`: it reads the channel directly (no CSV needed) and writes `my-videos.md` with the opening, the drops and the topic groups.
+   A CSV is only needed for impressions and click rate.
+1. Ask for nothing you can't get: if the owner gave no CSV and the sign-in fails, run `node bin/video-maker learn` (no argument). It prints
    where to export from in YouTube Studio (Analytics → Advanced mode → Content → Export current view → CSV →
    `Table data.csv`) and rebuilds lessons from stored history if there is any. Report the steps and stop.
 2. With a CSV: `node bin/video-maker learn "<path>/Table data.csv"` (keep the export's folder name: it holds the date

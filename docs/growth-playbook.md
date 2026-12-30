@@ -1,0 +1,50 @@
+# Growth playbook: decide with numbers, for every film
+
+A good film is half of it. The other half: the topic, the first 30 seconds, title and cover, tags, and when it goes out.
+Numbers live in `~/Videos/_learning/` (not in this repo). First review: 30 Dec 2026, channel 15 days old, 62 videos.
+
+## Before a film
+
+1. `bin/publish timesheet`: what went out last, what is coming, the next free times. The film's `PUBLISH AT` lines come from here.
+2. `bin/publish stats`: read "The opening" and "By topic group" in `my-videos.md`.
+3. `bin/publish research "topic" --days 45`: does the topic carry small channels now? Ignore channels whose usual is under 100 views, they distort the "times".
+4. `bin/publish tags "topic"`: hashtags, tags and real searches. Once for the film, once for a Short with its own subject.
+
+## What the first review showed, and what we do
+
+| Seen | Decision |
+| --- | --- |
+| Long videos: about 4 of 5 viewers are there at 5 s, under half at 25 s, 4 of 10 at 30 s. After 30 s the loss is slow | The first 30 seconds are the most important work of a film |
+| Every film had the same middle: 20 s of hook, the name card, then 10-15 s explaining the film itself ("when the line moves…"). The story began at 0:40 | Hook up to 16 s. Card and welcome in one short line. `# WORKSPACE`, `# PREP`, `# BOARD` already tell the story. First chapter by 0:32. Gate check `open` |
+| Shorts: everybody is there at 5 s, half at 15-20 s | The strongest picture or fact by second 8, and a new one by second 15. No set-up between them |
+| Shorts bring 4 of 5 views; about 50 s was watched best | Keep 45-52 s. Longer only if every second is needed |
+| Animal stories: fewest films, most new subscribers per view, watched longest. Bollywood: most views, few subscribers, nearly all from India | Main line: true stories with a heart (animals, people, comebacks; a space story counts when it is told as a rescue). Bollywood for real events only, as its own block of days |
+| 16 long videos and 19 Shorts in one week, up to 7 in a day, six topic groups. The newest long videos outside Bollywood and animals got under 10 views | One film a week or two: 1 long, then its Shorts on the following days. 48 h between long videos, 24 h between Shorts, 48 h before another topic group |
+| A third of the videos had no tags; the channel page still promised stock news | Tags and hashtags on every video; the channel page says what we make |
+| Small channels that broke out: one big subject on the cover, 2-5 large words, a title that names a known thing and leaves one question open | See "Title and cover" |
+
+Small samples, no proof of cause. Look again after 10 more films, change one thing at a time.
+
+**Is mixing topics bad?** YouTube's Todd Beaupré (Creator Insider, 1 Sep 2026): the system does not look for one category per channel, but channels should be
+lined up with audiences. So: not a penalty, but a viewer who came for a dog should find the next thing they like. That is why topics come in blocks.
+
+## Title and cover
+
+- The known name in the first 40 characters (phones cut there), then the open question. Under 60 characters.
+- The cover says something the title doesn't. One big subject, a face or eyes where there are any. Readable at 320 pixels wide: make it that small and look.
+- Test in Studio (A/B, up to 3), it can't be done from here. Impressions and click rate are only in Studio > Analytics > Reach: ask the owner for that export now and then.
+
+## Hashtags and tags
+
+- **YouTube description:** 8-12 hashtags in the last line, all about the subject. The best three first: up to three are shown above the title. `#Shorts` last.
+  No `#viral #trending #fyp`: YouTube asks for hashtags that are about the video, can remove a video for others, and ignores all of them above 60.
+- **Tags field:** 18-25 tags, up to 500 characters: full names, other spellings, whole searches people type. YouTube says tags play a minimal role; title, cover and
+  description matter more. So: always filled, never the thing that takes the time. No tag lists inside the description, that is against its spam rules.
+- **Description:** the first two lines hold the main search words in a normal sentence.
+- **Instagram** 5 hashtags, **Threads** 1 topic, **Facebook** 3-5.
+- No year in hashtags or tags unless the owner asks for dates.
+
+## After a film
+
+Two or three days later (analytics lag that long): `bin/publish stats`. Open the video at the listed seconds: what was on screen, what was said? Write one lesson in
+`~/Videos/_learning/next-script-notes.md`. A new topic word goes into `~/Videos/_learning/lanes.txt`.

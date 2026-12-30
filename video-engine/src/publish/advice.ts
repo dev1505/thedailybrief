@@ -66,6 +66,12 @@ export function outputHints(pj: PublishJson, key: string, duration?: number | nu
   if (key3.length && !hit.length) add("idea", "rule of thumb", `the first two description lines share no word with the title: say ${key3.slice(0, 3).join(", ")} there, it is what search shows`);
   const tags = (y.description.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).length;
   if (tags > 60) add("fix", "platform", `${tags} hashtags: YouTube ignores all of them above 60`);
+  const hash = (y.description.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).map((x) => x.slice(1).toLowerCase());
+  if (hash.length < 6) add("idea", "rule of thumb", `${hash.length} hashtags: 8 to 12 about the subject (bin/publish tags "topic" lists what well-watched videos use)`);
+  else if (hash.length > 15 && hash.length <= 60) add("idea", "rule of thumb", `${hash.length} hashtags: more than 15 reads as spam`);
+  if (hash.length && /^(viral|trending|fyp|shorts?)$/.test(hash[0])) add("idea", "platform", `#${hash[0]} comes first: YouTube shows up to three hashtags above the title, let them name the subject`);
+  const tagChars = (y.tags || []).join(",").length;
+  if (tagChars < 250) add("idea", "rule of thumb", `tags use ${tagChars} of 500 characters: add names, spellings and searches (they matter little, but cost nothing)`);
   if (o.format === "long") {
     const c = chapterProblems(y.description, duration);
     if (c.length) add("fix", "platform", `chapters: ${c.join("; ")}`);

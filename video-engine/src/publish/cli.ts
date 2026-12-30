@@ -17,6 +17,7 @@ import { DriveClient } from "./gdrive.js";
 import { YouTubeClient, authorizeYouTube, youtubeSetup } from "./youtube.js";
 import { InstagramClient, instagramSetup, saveInstagramToken } from "./instagram.js";
 import { research, stats } from "./insights.js";
+import { tags, timesheet } from "./growth.js";
 
 const HELP = `YouTube: bin/youtube PATH publishes what the folder's description.txt says (bin/youtube --help). The rest is here;
 NAME is a folder from the list, or any path.
@@ -33,6 +34,8 @@ bin/publish deliver RUN [NAME]     make the publishing folder of a film: ~/Video
 bin/publish login youtube|drive|instagram      one time (docs/publishing-setup.md)
 bin/publish test                   a tiny private upload to prove the sign-ins work, removed again
 bin/publish research "topic" [--region IN] [--days 90]   what beats its own channel in a niche → ~/Videos/_learning
+bin/publish tags "topic" [--region IN]   hashtags, tags and searches of well-watched videos on this topic → ~/Videos/_learning
+bin/publish timesheet              what went out when, what is planned, the next free times → ~/Videos/_learning/timesheet.md
 bin/publish stats [--days 90]      your own videos: where viewers leave → ~/Videos/_learning/my-videos.md`;
 
 /** a name from the list (~/Videos and ~/Videos/_deliver), or the path of any finished folder */
@@ -236,6 +239,17 @@ async function main(argv: string[]): Promise<number> {
       if (!a) throw new Error('bin/publish research "topic"');
       const r = await research(a, config, deps, { region: o.region, days: Number(o.days) || undefined, lang: o.lang });
       console.log(`${r.summary}\n\nreport: ${r.file}`);
+      return 0;
+    }
+    case "tags": {
+      if (!a) throw new Error('bin/publish tags "topic"');
+      const r = await tags(a, config, deps, { region: o.region, days: Number(o.days) || undefined });
+      console.log(`${r.summary}\n\nreport: ${r.file}`);
+      return 0;
+    }
+    case "timesheet": {
+      const r = await timesheet(config, deps);
+      console.log(`${r.summary}\nfile: ${r.file}`);
       return 0;
     }
     case "stats": {

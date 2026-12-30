@@ -188,6 +188,9 @@ own `publish/` notes stay here; nothing on Drive is deleted. `--list` only shows
 - `bin/publish research "topic" --region IN` finds videos that beat **their own channel's** usual views, so you see what works and not only who is big.
 - `bin/publish stats` shows the second where viewers leave each of your videos, and feeds `lessons.md`.
 
-Both write to `~/Videos/_learning/`. They show what appears together, not what causes views.
+- `bin/publish tags "topic"` lists the hashtags, tags and searches of well-watched videos on a topic.
+- `bin/publish timesheet` shows what went out when, what is planned, and the next free times.
+
+How we use them: [growth-playbook.md](growth-playbook.md). All of them write to `~/Videos/_learning/`. They show what appears together, not what causes views.
 
 `bin/publish help` lists everything.

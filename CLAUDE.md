@@ -18,4 +18,6 @@ Any request for a video, whether a full script, a rough brief or only a topic, f
 6. Don't stop to ask for approval between layers unless the owner asked to see something first. Never upload:
    the owner reviews `description.txt` and runs `bin/youtube PATH` (`docs/publishing-setup.md`). No web pages for reviewing or publishing: the owner doesn't want them.
    Hand over ONE folder per film: `bin/studio deliver RUN NAME` (long, shorts, image rights, thumbnails, description). `bin/drive PATH` is for the owner to run too.
-7. Commit and push code after each piece of work. Never commit run folders, footage, sounds or secrets.
+7. **Reach is part of the job** (`docs/growth-playbook.md`): before every film `bin/publish timesheet`, `stats`, `research` and `tags`; the numbers decide topic,
+   opening, tags and posting time. The story begins by 0:32 (gate check `open`). After every film: timesheet again.
+8. Commit and push code after each piece of work. Never commit run folders, footage, sounds or secrets.
