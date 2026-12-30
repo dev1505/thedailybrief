@@ -58,7 +58,7 @@ Read `video-engine/docs/wow-effects.md` first. It touches every layer:
    titles). Write 3-6 ideas with links in `RUN/pages/effects.md`: what moves, what it sounds like, which line of this film it fits. Ideas only: never copy a work or its files.
 2. **Script:** write towards the moments. The line sets it up, holds back the answer, then `[wow …] [pause …]`. Long 4-7, Short 2-4.
 3. **Collect:** the real sound of the thing (strip, glass, crowd, engine), and pictures large enough to fill the screen.
-4. **Design:** the theme-maker builds at least one effect no film had, from this film's own world, in the theme's `assets/wow.js`, and sets the film's colours there.
+4. **Design:** the theme-maker builds every effect new, from the real thing in the story (no dots, sparks or particle bursts, no cut-out people), in the theme's `assets/wow.js`, and sets the film's colours there.
 5. **Sync:** `studio wow sheet` and `clip` for each effect, then stills in the build-up, at the hit and in the payoff.
 6. **Check:** the gate's `wow`, `wownew`, `wowair`; at every hit look at the frames and at the loudness (rise, silence, hit, fade).
 
@@ -123,7 +123,7 @@ Between the moments the calm rules stay: one clip at a time, slow changes, few c
 | every clip on screen | 4 s | 4 s |
 | wow moments / kinds | 4 / 3 | 2 / 2 |
 
-Plus: one effect no earlier film had, quiet around every hit, every number has a file, licences written down, facts file, a theme no other video used, no clip that runs out, runs backwards or comes back
+Plus: no effect that any earlier film had, quiet around every hit, every number has a file, licences written down, facts file, a theme no other video used, no clip that runs out, runs backwards or comes back
 later, own sounds cut from the clip on screen, voice gaps, music matches the length, stills made after the last change to script, clips or theme.
 Only the owner can waive a check (`skip_<name>: their reason` in the front matter); report it.
 

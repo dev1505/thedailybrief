@@ -26,25 +26,26 @@ Pause = hold + about 0.8. The line's own words stay readable as a caption.
 - The voice sets it up without giving the answer ("cost about this much"), the hit gives it. Never the same effect twice in a row.
 - One colour world from the film's theme, never a rainbow. Never over a clip that is meant to be watched, never two things at once.
 
-## Effects
+## Never the same effect in two films
 
-| Name | Good for |
-| --- | --- |
-| `assemble` | many small things become one word or picture |
-| `morph` | A turns into B turns into C |
-| `shatter` | something ends, breaks, is taken away; the second word stands behind it |
-| `glass` | one thing with several states |
-| `count` | an amount, a price, a score |
-| `orbit` | one picture chosen from many |
-| `dive` | through years, places, names |
-| `slam` | a short hard sentence, one word per beat |
+The owner, 30 December 2026: "effects used in video are same as that of voyager, that fire and dot blast effect, I have also told you not to use same things
+repeatedly". So:
 
-`bin/studio wow list` shows them and in how many films each was used. See and hear one without a film:
-`bin/studio wow sheet /tmp/a.jpg --short --theme onewindow --run RUN "pane | pic 30 | WORD"`, `… wow clip /tmp/a.mp4 "count | $2,000"`.
+- **Every** effect of a film is new, not only one of them. `studio gate` (`wownew`) refuses any name in `config/used-wows.txt`. A new name for an old
+  picture is the same thing again.
+- Used up for good: anything where dots, sparks, embers or particles fly together or burst apart (`morph`, `assemble`, `slam` with sparks). Two films had it; to
+  a viewer it is one effect. The ready-made ones in `core/wow.js` are there to learn from, not to use.
+- Best source: the real thing in the story, moved in a way that says the line. The balcony film (`slidingglass`): a real pane slides across his balcony and the
+  bulletproof one stands behind it; letters climb over the real railing and fall asleep; the lamps in the photo go on one by one and he stands there; the
+  crowd plays inside the words; the camera rises through the ceiling to his parents. Real footage and real photos, full screen, sharp.
+- Never a cut-out person on a drawn background, never fake glass on a photo: "looking like if we photoshopped it in a cheap manner".
 
-## A new one for every film
+`bin/studio wow list` shows the effects and in how many films each was used. See and hear one without a film:
+`bin/studio wow sheet /tmp/a.jpg --short --theme slidingglass --run RUN "glassdoor | clip 130 | pic 131 | WORD"`, `… wow clip /tmp/a.mp4 "…"`.
 
-`studio gate` refuses a film without an effect no earlier film had (`config/used-wows.txt`). The theme-maker builds it in the theme's own
+## Building them
+
+The theme-maker builds them in the theme's own
 `assets/wow.js`; the newest theme is the example. The file starts with the film's colours: `WOW.look({bg, lo, mid, hi, ink, accent, font, weight, light})`,
 light = `pool`, `halo`, `beams` or `none`. Then:
 
@@ -55,6 +56,7 @@ light = `pool`, `halo`, `beams` or `none`. Then:
 - `w`: `args, from, hush, hit, to`. `t` = film time, `x = t - w.hit`. Everything is a pure function of `t`: no clock, no `Math.random` (use `G.hash`).
 - `G`: `thing` (word or picture), `text`, `plane`, `cut` + `pieces` (particles), `pane` + `shards`, `glass`, `flow`, `sparks`, `program` + `use` (own shaders), `V` (upright).
 - `blur` = pictures mixed into one frame for true motion blur: 16-18 for fast things, else a ghost row appears.
+- `clip N` / `pic N` as arguments: the newest theme's `source()` turns a clip of the film or a photo into a live full-screen texture; ask for the clip frame at `G.lightU().T`.
 - Start from the film's own world (film strips for a film about film, tickets, waves, thread, ink), not from "a cool effect".
 
 Sounds: `riser swarm reel spin whoosh zip click thud impact drop shimmer crack glass scatter`. All synthesised, so no licence. A real recorded

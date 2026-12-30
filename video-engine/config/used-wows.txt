@@ -1,4 +1,4 @@
-# effect run : the gate wants one effect in every film that no earlier film had
+# effect run : the gate refuses an effect that an earlier film had
 assemble vanished-movie-2026-12-29
 count vanished-movie-2026-12-29
 shatter vanished-movie-2026-12-29
@@ -9,8 +9,8 @@ count voyager-whisper-2026-12-29
 bits voyager-whisper-2026-12-29
 morph voyager-whisper-2026-12-29
 assemble voyager-whisper-2026-12-29
-pane salman-balcony-2026-12-30
-windows salman-balcony-2026-12-30
-morph salman-balcony-2026-12-30
-slam salman-balcony-2026-12-30
-assemble salman-balcony-2026-12-30
+glassdoor salman-balcony-2026-12-30
+asleep salman-balcony-2026-12-30
+switchon salman-balcony-2026-12-30
+inside salman-balcony-2026-12-30
+upstairs salman-balcony-2026-12-30

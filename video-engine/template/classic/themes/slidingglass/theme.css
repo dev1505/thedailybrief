@@ -1,0 +1,23 @@
+/* Sliding glass: real pictures edge to edge, words on dark plum beside or below them, one amber. Archivo (OFL): ArchivoVar. */
+:root { --bg: #1a0c2a; --ink: #fff8ee; --hook-bg: #1a0c2a; --hi: #ffb03b; }
+html, body, #stage { background: #1a0c2a; }
+body { color: var(--ink); }
+.sg-v, .sg-v #stage { width: 1080px; height: 1920px; }
+.sg-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.sg-txt { position: absolute; inset: 0; z-index: 10; }
+.cw { display: inline-block; background: none; }
+.sg-cap { position: absolute; font-variant-numeric: lining-nums; }
+.sg-cap .tx { font: 800 92px/1.06 ArchivoVar; font-stretch: 92%; letter-spacing: -.022em; text-wrap: balance; }
+.sg-cap .em { font-weight: 900; }
+.sg-cap.low { text-align: center; } .sg-cap.low .tx { text-shadow: 0 2px 20px rgba(26, 12, 42, .9); }
+.sg-cap.wide { text-align: center; } .sg-cap.wide .tx { font: 650 46px/1.22 ArchivoVar; font-stretch: 100%; letter-spacing: 0; text-shadow: 0 2px 18px #1a0c2a, 0 0 4px #1a0c2a; } .sg-cap.wide .em { font-weight: 650; }
+.sg-big { position: absolute; left: 0; width: 1920px; text-align: center; font: 900 300px/.94 ArchivoVar; letter-spacing: -.02em; white-space: nowrap; color: #fff8ee; }
+.sg-big div { overflow: hidden; padding: .02em 0 .04em; } .sg-big span { display: inline-block; } .sg-big .b { color: #ffb03b; }
+.sg-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.sg-host .m-halo { background: radial-gradient(circle at 50% 38%, #fffaf2, #ffe2b4 82%) !important; box-shadow: 0 6px 30px rgba(10, 3, 18, .5) !important; }
+.sg-host .m-ring { border-color: #ffb03b; } .sg-host .m-emote { background: #fff3df !important; color: #a3271c !important; }
+.sg-btn { position: absolute; display: flex; align-items: center; justify-content: center; gap: 26px; height: 190px; border-radius: 26px; background: #ffb03b; color: #1a0c2a; font: 900 92px/1 ArchivoVar; letter-spacing: -.01em; }
+.sg-btn.red { background: #ff3b2f; color: #fff8ee; } .sg-btn svg { flex: none; width: 104px; height: 104px; }
+.sg-full { position: absolute; left: 60px; top: 1346px; width: 960px; height: 216px; z-index: 22; box-sizing: border-box; display: flex; align-items: center; gap: 34px; padding: 0 40px 0 30px; border-radius: 28px; background: #ffb03b; color: #1a0c2a; }
+.sg-full i { flex: none; width: 152px; height: 152px; border-radius: 20px; background: #1a0c2a; color: #ffb03b; display: grid; place-items: center; } .sg-full svg { width: 92px; height: 92px; margin-left: 8px; }
+.sg-full b { display: block; font: 900 66px/1.25 ArchivoVar; letter-spacing: -.02em; } .sg-full em { display: block; margin-top: 10px; font: 700 42px/1.35 ArchivoVar; font-style: normal; }

@@ -2,10 +2,11 @@
 /**
  * A quiet score written to fit one video, synthesised here, so there is no licence to clear.
  *
- *   node tools/story-bed.mjs TIMELINE.json OUT.wav --style santoor|womb [--rest LINE_ID,LINE_ID]
+ *   node tools/story-bed.mjs TIMELINE.json OUT.wav --style santoor|womb [--rest LINE_ID,LINE_ID] [--levels 0.8,0.5,…] [--open t0-t1,…]
  *
  * santoor: hammered-string plucks over a tanpura-like drone with a soft hand-drum pulse (curious, light)
  * womb:    slow warm pads, round bell notes and a low heartbeat (tender, wondering)
+ * --levels: one number (0 quiet … 1 full) per chapter. --open: the music steps far back while a clip's own sound is heard.
  * The music thins out in every pause of a --rest line, changes colour with each chapter and resolves at the end.
  */
 import fs from "node:fs";
@@ -42,6 +43,13 @@ if (!womb) {
 }
 // a small room, then level and fades
 const D1 = Math.floor(0.097 * SR), D2 = Math.floor(0.173 * SR); for (let i = D2; i < N; i++) buf[i] += 0.16 * buf[i - D1] + 0.13 * buf[i - D2];
+const LV = opt("levels", "").split(",").filter(Boolean).map(Number), open = opt("open", "").split(",").filter(Boolean).map((x) => x.split("-").map(Number));
+if (LV.length || open.length) {
+  const marks = [{ t: 0, v: LV[0] ?? 1 }, ...Object.entries(tl.blocks).filter(([k]) => /^sec-\d+$/.test(k)).sort((a, b) => a[1].start - b[1].start).map(([, b], i) => ({ t: b.start, v: LV[i] ?? 1 }))], G = new Float32Array(N).fill(1), S = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  for (let i = 0, k = 0; i < N; i++) { const t = i / SR; while (k + 1 < marks.length && marks[k + 1].t <= t) k++; const a = marks[Math.max(0, k - 1)].v; G[i] = 0.35 + 0.65 * (a + (marks[k].v - a) * S((t - marks[k].t) / 4)); }
+  for (const [a, b] of open) for (let i = Math.max(0, Math.floor((a - 0.4) * SR)); i < Math.min(N, (b + 0.8) * SR); i++) { const t = i / SR; G[i] *= 1 - 0.68 * S((t - a + 0.4) / 0.6) * S((b + 0.8 - t) / 0.9); }
+  for (let i = 0; i < N; i++) buf[i] *= G[i];
+}
 let pk = 0; for (const v of buf) pk = Math.max(pk, Math.abs(v)); const o = Buffer.alloc(44 + N * 2); o.write("RIFF", 0); o.writeUInt32LE(36 + N * 2, 4); o.write("WAVEfmt ", 8); o.writeUInt32LE(16, 16); o.writeUInt16LE(1, 20); o.writeUInt16LE(1, 22); o.writeUInt32LE(SR, 24); o.writeUInt32LE(SR * 2, 28); o.writeUInt16LE(2, 32); o.writeUInt16LE(16, 34); o.write("data", 36); o.writeUInt32LE(N * 2, 40);
 for (let i = 0; i < N; i++) { const t = i / SR, f = Math.min(1, t / 0.8) * Math.min(1, Math.max(0, (dur - t) / 1.2)); o.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round((buf[i] / pk) * 0.8 * f * 32767))), 44 + i * 2); }
 fs.writeFileSync(out, o); console.log(out, dur.toFixed(1) + "s");
