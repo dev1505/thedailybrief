@@ -28,6 +28,23 @@ Small samples, no proof of cause. Look again after 10 more films, change one thi
 **Is mixing topics bad?** YouTube's Todd Beaupré (Creator Insider, 1 Sep 2026): the system does not look for one category per channel, but channels should be
 lined up with audiences. So: not a penalty, but a viewer who came for a dog should find the next thing they like. That is why topics come in blocks.
 
+## The owner's checklist (30 Dec 2026), for every film
+
+| Point | How we do it |
+| --- | --- |
+| Packaging | Cover: strong contrast, one clear focus, few words that ADD to the title, never repeat it. (Older rule: the story must be clear from the cover alone. Both hold: name the person large, 3-6 strong words.) Title: open question or clear promise, always true |
+| Test covers | Deliver up to three covers for the long film where the pictures allow it; the owner runs Studio's "Test & compare" |
+| First 30 seconds | Show at once that this is the video they clicked, say what is at stake, no long channel intro |
+| A new stimulus every 5-10 s | A new clip, place, real sound, large word or effect. Clips still stay 4 s or longer |
+| Open loop | One question at the start, answered at the end; small answers on the way |
+| Strong ending | No "in conclusion", no "that's it". The answer, then straight to the question or the full video |
+| Comments | One easy question (A or B, a name, a yes or no) in the film and in the pinned comment. The owner answers and hearts comments in the first hours |
+| Community posts | Text for one poll in `description.txt` when there is a gap between uploads |
+| Shorts as a funnel | Every Short: "Related video" set to its full film (by hand in Studio) |
+| Search | The words people type stand in the first half of the title and are spoken once |
+| Binge | End screen, pinned comment and playlist lead to one fitting next video |
+| After every upload | Look at the retention curve, note the seconds where people left, change that next time |
+
 ## Title and cover
 
 - The known name in the first 40 characters (phones cut there), then the open question. Under 60 characters.
