@@ -128,9 +128,9 @@ window.IRON = (() => {
           c+=nc*1.6*nb*beams(ro,rd,min(t,tf),h2(gl_FragCoord.xy+sd1*7.7));o=vec4(c,shine);}`);
       const NC = [I.EM[0] * 0.9 + 0.02, I.EM[1], I.EM[2]], view = (tot) => (tot * FL) / 985;
       return { blur: 8, draw(t, x) {
-        const nB = w.hush - w.from, gl2 = s5(pr(t, w.from - 0.1, w.from + nB * 0.60)), tremble = pr(t, w.from + nB * 0.72, w.hush) * (x < 0 ? 1 : 0) * (t < w.hush ? 1 : 1 - sm(pr(t, w.hush, w.hush + 0.1))), dark = 1 - sm(pr(t, w.from + nB * 0.6, w.hush)), hush = sm(pr(t, w.hush, w.hit)), cl = x > 0 ? close(x) : 0, gold = x > LOCK - 0.12 ? 0.1 + 13 * I.sm((x - LOCK + 0.12) / 0.75) : 0;
-        const D1 = view(full.w), D2 = view(left.w) * 1.055, wide = [0, 1.7, D1], near = [full.P[0] - 2.2, 0.9, 5.6];
-        let ro = [lerp(near[0], 0, gl2), lerp(near[1], wide[1], gl2), near[2] * Math.pow(D1 / near[2], gl2)], yaw = lerp(0.92, 0, s5(pr(t, w.from - 0.1, w.from + nB * 0.57))), pitch = lerp(0.2, 0, gl2); if (x > 0) { const e = s5(pr(x, 0.35, 1.35)); ro = [0, 1.7, lerp(D1, D2, e) - 0.35 * Math.max(0, x)]; } else ro[2] -= 0.5 * hush;
+        const nB = w.hush - w.from, gl2 = s5(pr(t, w.from - 0.35, w.from + nB * 0.46)), tremble = pr(t, w.from + nB * 0.72, w.hush) * (x < 0 ? 1 : 0) * (t < w.hush ? 1 : 1 - sm(pr(t, w.hush, w.hush + 0.1))), dark = 1 - sm(pr(t, w.from + nB * 0.6, w.hush)), hush = sm(pr(t, w.hush, w.hit)), cl = x > 0 ? close(x) : 0, gold = x > LOCK - 0.12 ? 0.1 + 13 * I.sm((x - LOCK + 0.12) / 0.75) : 0;
+        const D1 = view(full.w), D2 = view(left.w) * 1.055, wide = [0, 1.7, D1], near = [full.P[0] - 1.2, 1.0, 8.5];
+        let ro = [lerp(near[0], 0, gl2), lerp(near[1], wide[1], gl2), near[2] * Math.pow(D1 / near[2], gl2)], yaw = lerp(0.7, 0, s5(pr(t, w.from - 0.35, w.from + nB * 0.44))), pitch = lerp(0.2, 0, gl2); if (x > 0) { const e = s5(pr(x, 0.35, 1.35)); ro = [0, 1.7, lerp(D1, D2, e) - 0.35 * Math.max(0, x)]; } else ro[2] -= 0.5 * hush;
         const jolt = x > LOCK ? Math.exp(-16 * (x - LOCK)) * Math.sin((x - LOCK) * 90) * 0.05 : 0, L = new Float32Array(32), Q = new Float32Array(32), rp = [x - 0.03, x - 0.03 - GAP];
         for (let k = 0; k < n; k++) { let px = full.P[k], y = 0, on = 1, tilt = 0, roll = 0, lit = 1; if (gone(k)) { const j = k - at0, d = x > 0 ? sink(x, j) : 0, f = Math.max(0, x - j * GAP); y = -d; tilt = -Math.min(0.5, 0.5 * f + 0.9 * f * f); roll = (j ? -1 : 1) * Math.min(0.16, 0.34 * f); lit = 1 + 0.5 * (1 - dark); px += tremble * 0.05 * Math.sin(t * 87 + k * 2) ; roll += tremble * 0.007 * Math.sin(t * 71 + k); y -= tremble * 0.05 * (0.5 + 0.5 * Math.sin(t * 63 + k * 3)); if (d > 7.5) on = 0; } else { px = lerp(px, left.P[k], cl) + jolt * (k < at0 ? 1 : -1); } L.set([px, y, wd[k], on], k * 4); Q.set([tilt, roll, lit, 0], k * 4); }
         const gx = (left.P[at0 - 1] + left.P[at0 + two.length]) / 2, cy = 905, lamp = (lerp(1, 0.40, hush) + (x > 0 ? 0.6 * sm(x / 0.5) : 0)) * 0.8, lpx = W / 2 + Math.tan(-yaw) * FL, lp = [clamp(lpx, -700, 1800), cy - 335];
@@ -152,9 +152,9 @@ window.IRON = (() => {
       const N = rows.length, top = ROLEY + PITCH * N + 2.2, tw = Math.round(TW * PXM), th = Math.round(top * PXM), SERIF = { font: "Cinzel", weight: 800 }, yy = (m) => (top - m) * PXM;
       const c = I.canvas(tw, th, (g) => { g.textAlign = "center"; g.fillStyle = "#fff"; const put = (s, o, y, hMax, wMax) => { I.face(g, 100, o); const wd = g.measureText(s).width - (o.track || 0) * 100, z = Math.min((hMax * PXM) / 0.7, ((wMax * PXM) / wd) * 100); I.face(g, z, o); g.fillText(s, tw / 2 + ((o.track || 0) * z) / 2, yy(y)); return (z * 0.7) / PXM; };
         put(last, { ...SERIF, weight: 900 }, ROLEY, 0.62, 7.3);
-        rows.forEach(([role, name], i) => { const y = ROLEY + PITCH * (N - i); put(role, { ...SERIF, track: 0.12 }, y + 0.42, 0.34, 6.6); I.face(g, 100, SERIF); const cap = Math.min(0.62, ((7.3 * PXM) / g.measureText(name).width) * 0.7 * 100 / PXM); if (cap < 0.46 && / & /.test(name)) { const [a, b] = name.split(/ & /); put(a + " &", SERIF, y - 0.42, 0.5, 7.3); put(b, SERIF, y - 1.1, 0.5, 7.3); } else put(name, SERIF, y - 0.55, 0.62, 7.3); }); });
+        rows.forEach(([role, name], i) => { const y = ROLEY + PITCH * (N - i); put(role, { ...SERIF, track: 0.12 }, y + 0.42, 0.44, 7.2); I.face(g, 100, SERIF); const cap = Math.min(0.62, ((7.3 * PXM) / g.measureText(name).width) * 0.7 * 100 / PXM); if (cap < 0.46 && / & /.test(name)) { const [a, b] = name.split(/ & /); put(a + " &", SERIF, y - 0.42, 0.5, 7.3); put(b, SERIF, y - 1.1, 0.5, 7.3); } else put(name, SERIF, y - 0.55, 0.62, 7.3); }); });
       const q = I.smooth(I.distance(c, 1), 2, 1), D = new Float32Array(q.d.length); for (let i = 0; i < D.length; i++) D[i] = clamp(q.d[i] / PXM, -0.5, 0.5); const tx = I.mkTex(gl, tw, th, gl.R16F, gl.RED, gl.FLOAT, D);
-      G.program("ic_wall", G.FULL, I.LIB + `in vec2 uv;out vec4 o;uniform sampler2D sd;uniform vec3 ro,ld;uniform vec2 yp,jit,sz;uniform vec4 sl;uniform float fl,cy,key,sd1,open,gold,nT,rim;uniform vec3 nc;
+      G.program("ic_wall", G.FULL, I.LIB + `in vec2 uv;out vec4 o;uniform sampler2D sd;uniform vec3 ro,ld;uniform vec2 yp,jit,sz;uniform vec4 sl;uniform float fl,cy,key,sd1,open,gold,nT,rim,dk;uniform vec3 nc;
         const float TH=.75;const vec3 LB=vec3(-.13,-.40,.905);
         float dt(vec2 p){vec2 u=vec2(p.x/sz.x+.5,1.-p.y/sz.y);return (u.x<.002||u.x>.998||u.y<.001||u.y>.999)?.5:texture(sd,u).r;}
         float slotD(vec2 p){vec2 d=abs(p-sl.xy)-sl.zw;return max(d.x,d.y);}
@@ -187,7 +187,7 @@ window.IRON = (() => {
             float bm=beamAt(p);c+=vec3(1.,.58,.22)*bm*open*(.012+.16*n1*n1+.05*pow(n2,3.))*(1.-.7*joint);sh=0.;}
           // the light hangs in the haze
           float s=0.;if(open>.001){float T0=min(t,ro.z*1.6),d_=T0/30.,x=d_*h2(gl_FragCoord.xy+sd1*7.7);for(int i=0;i<30;i++){vec3 p=ro+rd*x;if(p.z<7.){vec2 a_=(p.xy-sl.xy-vec2(0.,1.1))/(p.z+2.2);float sk=.25+1.5*smoothstep(.3,.75,vn(vec2(a_.x*9.+3.,nT*.12))*.6+vn(vec2(a_.x*23.,a_.y*2.-nT*.2))*.4);s+=beamAt(p)*sk*(.35+1.2*fog3(p*.9+vec3(nT*.12,nT*.05,-nT*.25)))/(1.+p.z*.34);}x+=d_;}s*=d_;}
-          c+=vec3(1.,.56,.21)*s*.105*open;o=vec4(c,sh);}`);
+          c+=vec3(1.,.56,.21)*s*.105*open;c*=1.-dk*smoothstep(1230.,1400.,(1.-uv.y)*${H}.);o=vec4(c,sh);}`);
       const n = w.hush - w.from, stop = w.hush - STOP, dist = Math.min(PITCH * N + 0.6, 17), Y1 = 2.75;
       // the way still to go: fast, then slower and slower like a machine without power, with a flutter in its speed
       const way = (t) => { const p = pr(t, w.from - 0.2, stop), q = 1 - p; return dist * (Math.pow(q, 1.9) + 0.012 * Math.sin(p * 46) * q * (1 - q) * 2); };
@@ -195,7 +195,7 @@ window.IRON = (() => {
         const hush = sm(pr(t, w.hush, w.hit)), open = x > 0 ? (() => { const p = clamp((x - 0.05) / 0.5, 0, 1); return p * p * (1.6 - 0.6 * p); })() : 0, rim = x > 0 ? Math.exp(-7 * x) * Math.min(1, x * 40) : 0, back = s5(pr(x, 0.0, 1.5)), key = (1 - 0.72 * hush) * (x > 0 ? lerp(0.28, 0.13, sm(x / 0.25)) / 0.28 : 1) * (0.55 + 0.45 * sm(pr(t, w.from, w.from + 0.5)));
         const y = Y1 + way(t) - 0.25 * back, ro = [lerp(-2.5, -1.7, back) - 0.03 * Math.max(0, x), y, lerp(9.1, 10.4, back) - 0.10 * Math.max(0, x - 1.2)], tx0 = -0.28, yaw = Math.atan2(tx0 - ro[0], ro[2]);
         const a = 2.55 + 0.25 * Math.sin(t * 0.6), k = 0.42, ld = [Math.cos(a) * Math.cos(k), Math.sin(a) * Math.cos(k), Math.sin(k)], lp = [540, 900];
-        I.film(G, { t, ray: 0, lp, vig: 0.5 }, () => { G.use("ic_wall", { ...I.nth(G, t), sd: tx, ro, ld, yp: [yaw, 0], sz: [TW, top], sl: [0, SLOT.y, SLOT.w / 2, SLOT.h / 2], fl: 1270, cy: 860, key, open, gold: open * 1.4, rim, nT: t, nc: [I.EM[0] + 0.02, I.EM[1], I.EM[2]] }); G.full(); });
+        I.film(G, { t, ray: 0, lp, vig: 0.5 }, () => { G.use("ic_wall", { ...I.nth(G, t), sd: tx, ro, ld, yp: [yaw, 0], sz: [TW, top], sl: [0, SLOT.y, SLOT.w / 2, SLOT.h / 2], fl: 1270, cy: 860, key, open, gold: open * 1.4, rim, dk: 0.94 * (1 - sm(pr(t, w.hush, w.hit))), nT: t, nc: [I.EM[0] + 0.02, I.EM[1], I.EM[2]] }); G.full(); });
       } };
     } });
 })();
@@ -339,7 +339,7 @@ window.IRON = (() => {
     async make(w, G) {
       const { gl } = I.kit(G), A = take(11, { w: [7, 10], step: [30, 42], high: 50 }), B = take(47, { w: [5, 7.5], step: [26, 34], high: 86 });
       const D = new Float32Array(MX * MZ * 2); for (let i = 0; i < MX * MZ; i++) { D[i * 2] = A[i]; D[i * 2 + 1] = B[i]; } gl.getExtension("OES_texture_float_linear"); const tx = I.mkTex(gl, MX, MZ, gl.RG16F, gl.RG, gl.FLOAT, D);
-      const lines = I.label(G, w.args[0] || "RECORDED AGAIN", { w: 1010, h: 160, weight: 900, stretch: "expanded" });
+      const lines = I.label(G, w.args[0] || "RECORDED AGAIN", { w: 890, h: 150, weight: 900, stretch: "expanded" });
       G.program("ic_land", G.FULL, I.LIB + `in vec2 uv;out vec4 o;uniform sampler2D hm;uniform vec3 ro,ld;uniform vec2 yp,jit;uniform float fl,cy,sd1,front,on,nT,moon,rise;
         vec2 two(vec2 p){return texture(hm,vec2(p.x/${(MX * SX).toFixed(1)}+.5,-p.y/${(MZ * SZ).toFixed(1)})).rg;}
         float nov(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){float v=1.-abs(vn(p)*2.-1.);s+=a*v*v;p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.48;}return s;}

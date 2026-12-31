@@ -18,3 +18,7 @@ eightcut king-eight-cuts-2026-12-31
 stepout king-eight-cuts-2026-12-31
 divein king-eight-cuts-2026-12-31
 cleave king-eight-cuts-2026-12-31
+unmask doom-voice-2027-01-01
+twoletters doom-voice-2027-01-01
+overdub doom-voice-2027-01-01
+noname doom-voice-2027-01-01

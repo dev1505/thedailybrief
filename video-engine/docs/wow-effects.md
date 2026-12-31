@@ -39,11 +39,11 @@ repeatedly". So:
   bulletproof one stands behind it; letters climb over the real railing and fall asleep; the lamps in the photo go on one by one and he stands there; the
   crowd plays inside the words; the camera rises through the ceiling to his parents. Real footage and real photos, full screen, sharp.
 - More than an editor can do (the owner on the balcony film, 31 December 2026: "so simple that it could have even been made with the simple video editor"): real depth, a camera that
-  moves through the scene, a subject that leaves its frame, a picture that is physically cut (`bladecards`). A pane, a fade or a slide alone is not a wow moment.
+  moves through the scene, a subject that leaves its frame, a picture that is physically cut (the KING cards film), a mask that opens in pieces, letters of stone pulled out of a word (`ironchoir`). A pane, a fade or a slide alone is not a wow moment.
 - Never a cut-out person on a drawn background, never fake glass on a photo: "looking like if we photoshopped it in a cheap manner".
 
 `bin/studio wow list` shows the effects and in how many films each was used. See and hear one without a film:
-`bin/studio wow sheet /tmp/a.jpg --short --theme bladecards --run RUN "cleave | 3:17 | 3:08 | pic 110"`, `… wow clip /tmp/a.mp4 "…"`.
+`bin/studio wow sheet /tmp/a.jpg --short --theme ironchoir --run RUN "twoletters | LATVERIA | ER | DOOM'S COUNTRY | HIS COUNTRY"`, `… wow clip /tmp/a.mp4 "…"`.
 
 ## Building them
 
