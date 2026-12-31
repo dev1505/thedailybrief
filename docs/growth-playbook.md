@@ -86,3 +86,13 @@ Show the owner: median, best, how old the wave is, our own median for that topic
 - **Angles die within days:** Aryan Khan in KING had 71 % over 10,000 on 27 Dec, 5 % on 30 Dec. Test the angle on yesterday's uploads, not on the week.
 - **Topic, share over 10,000:** KING cut scenes 12 % (30 Dec: 4 of 17), KING in general 4-7 %, animal rescue 3 %, Salman 2 %, 12 grapes 2 %, New Year from space 0 %.
 - Our own Shorts: 94 % of views from the Shorts feed, 59 % from India, most of them on the first day.
+
+### Topics for a worldwide audience (measured 31 December 2026, 1:33 PM IST)
+
+Newest-first samples, Shorts up to 90 s, 1 to 4 days old, channels under 10,000 subscribers: median views, share over 10,000.
+
+- Avengers Doomsday 8,349, 40 % (many are 6-second film clips; 20-90 s and 1-2 days old: 1,762, 13 %; "ending explained" alone 1,196, 6 %). KING the same way: 1,570, 19 %; 1-2 days old 968, 4 %.
+- Harry Potter's new Snape 1,329, 17 %. Clint Eastwood 1,301, 11 %. Plane facts 1,260, 13 % (only 16 videos). Eastwood's plane crash 862, 13 % (only 15).
+- Dog rescue 469, 0 %. Chess 257, 8 %. Pope's puppy 111, 0 % (the big church channels take it). "Survived against all odds" 39, 0 %. "Mystery solved" 20, 0 %. A 99-year-old graduate 7.
+- A known name plus a person nobody noticed beat the explainers in single cases: "The Hotel Worker Behind Doctor Doom's Accent" 24,498 views in two days on 2,830 subscribers. The same story elsewhere: 1,522.
+- The search quota of our key resets at 1:30 PM IST. Popular charts and video numbers still work without it.
