@@ -339,7 +339,8 @@ export async function publishYouTube(runDir: string, key: string, pj: PublishJso
 
   // 6. go live (or keep private with publishAt)
   if (!done("live")) {
-    const status: any = { privacyStatus: y.publishAt ? "private" : y.privacy, selfDeclaredMadeForKids: !!y.selfDeclaredMadeForKids, containsSyntheticMedia: !!y.containsSyntheticMedia };
+    // videos.update resets what is left out: without these two, embedding and the public like count are switched off
+    const status: any = { embeddable: true, publicStatsViewable: true, privacyStatus: y.publishAt ? "private" : y.privacy, selfDeclaredMadeForKids: !!y.selfDeclaredMadeForKids, containsSyntheticMedia: !!y.containsSyntheticMedia };
     if (y.publishAt) status.publishAt = new Date(y.publishAt).toISOString();
     if (status.privacyStatus !== "private" || status.publishAt || earlier)
       await withRetry(deps, `${dest} go live`, () => client.call("PUT", `${API}/videos?part=${earlier ? "snippet,status" : "status"}`, { json: { id: videoId, ...(earlier ? { snippet } : {}), status }, what: "videos.update" }), onRetry);
