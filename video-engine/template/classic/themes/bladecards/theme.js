@@ -1,0 +1,96 @@
+/* Blade cards: the KING film (9:16). Real footage on top, its lower edge cut slanted by a blade; below it the cream face of a playing card with very heavy, narrow words
+   that land one by one, a few at a time, as large as they fit. A page changes with one cut: a blade runs across the whole screen and the two halves slide apart.
+   IMAGES list: (h: 800) height of the picture, so that small footage is never blown up | (full) the page belongs to a full-screen moment: only its plain colour is shown |
+   (bg: red|dark|cream) that colour | (tag: 2:55 gone) a small card with a time is thrown onto the picture at the word "gone" |
+   (split: 0.13 0.83) two people of one wide shot side by side, a blade cut between them | (x: 0.5) (y: 0.35) the point that must stay in view */
+(async () => {
+  const { anim, set, hook, clamp, lerp } = E, { B, T, total, h, esc, IMG } = K, W = 1080, H = 1920, CREAM = "#f8ecd4", BLACK = "#14060a", RED = "#c8102e", stage = K.$("#stage"); if (!K.VERTICAL) throw new Error("blade cards are upright only"); document.body.classList.add("bc-v");
+  const S01 = (p) => ((p = clamp(p, 0, 1)), p * p * (3 - 2 * p)), sm = (t, a, b) => S01((t - a) / (b - a || 1e-6)), out4 = (p) => 1 - (1 - clamp(p, 0, 1)) ** 4, io = (p) => ((p = clamp(p, 0, 1)), p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2), hash = (i, k = 1) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  await Promise.all(["900 90px ArchivoVar", "800 40px ArchivoVar", "700 40px ArchivoVar"].map((f) => document.fonts.load(f, "Aa8:").catch(() => null)));
+  const mk = (cls, z) => { const c = h("canvas", cls + " qa-skip see-through", stage); c.width = W; c.height = H; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; return x; }, off = () => { const e = document.createElement("canvas"); e.width = W; e.height = H; const x = e.getContext("2d"); x.imageSmoothingQuality = "high"; return x; };
+  const c0 = mk("bc-cv"), top = mk("bc-top"), A = off(), N = off(), M = off();
+  /* the paper of the card: cream with a fine grain and a softly darker rim */
+  const paper = off(); { const g = paper; g.fillStyle = CREAM; g.fillRect(0, 0, W, H); const d = g.getImageData(0, 0, W, H), D = d.data; let s = 7; for (let i = 0; i < D.length; i += 4) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const v = ((s >>> 24) - 128) * 0.045; D[i] += v; D[i + 1] += v; D[i + 2] += v; } g.putImageData(d, 0, 0); }
+
+  /* ================= pictures and what their labels say ================= */
+  const PIC = {}, META = {}, SLOT = {};
+  await Promise.all(Object.keys(IMG).map((s) => new Promise((ok) => { const im = new Image(); im.onload = () => { PIC[s] = im; ok(); }; im.onerror = ok; im.src = IMG[s].src; })));
+  (function walk(o, d) { if (!o || typeof o !== "object" || d > 7) return; if (Array.isArray(o)) return o.forEach((x) => walk(x, d + 1)); if (typeof o.id === "string" && o.slot != null) SLOT[o.id] = [].concat(o.slot).map(String); for (const k of Object.keys(o)) if (k !== "images" && o[k] && typeof o[k] === "object") walk(o[k], d + 1); })(B, 0);
+  const metaOf = (s) => (META[s] ||= (() => { const l = String((B.images && B.images[s] && B.images[s].label) || ""), g = (k) => { const m = new RegExp(`\\(${k}: ([^)]+)\\)`).exec(l); return m ? m[1].trim() : ""; }, n = (k, d) => (g(k) === "" ? d : +g(k)); return { full: /\(full\)/.test(l), bg: g("bg") || "dark", tag: g("tag"), split: g("split") ? g("split").split(/\s+/).map(Number) : null, h: n("h", 1200), x: n("x", 0.5), y: n("y", 0.35) }; })());
+  const isClip = (s) => K.isClip(s), lenOf = (s) => (isClip(s) ? IMG[s].clip.n / (IMG[s].clip.fps || 30) : Infinity);
+  const strip = (w) => String(w).toLowerCase().replace(/[^\p{L}\p{N}:]/gu, "");
+  const TK = {}, tk = (l) => (TK[l.id] ||= l.tokens.flatMap((k) => { const w = k.w.split(/\s+/).filter(Boolean), n = w.reduce((a, x) => a + x.length + 1, 0); let a = 0; return w.map((x) => { const s = k.s + ((k.e - k.s) * a) / n; a += x.length + 1; return { w: x, s, e: k.s + ((k.e - k.s) * a) / n, em: k.em }; }); }));
+
+  /* ================= the story as pages ================= */
+  const P = [], WM = (window.WOW && WOW.marks) || []; let prevEnd = -1; const free = Object.keys(PIC);
+  const L = [T("hook"), ...B.sections.map((_, i) => T(`sec-${i}`)), T("outro")].filter(Boolean).flatMap((b) => b.lines), LASTL = L[L.length - 1];
+  L.forEach((l) => { const s = (SLOT[l.id] || K.lineSlots(l.id).map(String)).find((x) => PIC[x]), last = P[P.length - 1]; if (last && (!s || last.slot === s)) last.lines.push(l); else P.push({ slot: s || free[0], m: metaOf(s || free[0]), lines: [l], pref: l.start - 0.42, lo: prevEnd + 0.02, hi: l.start - 0.12 }); prevEnd = l.end; });
+  const CUT = 0.62; P.forEach((q, i) => { const w = i && WM.find((w) => w.hit > P[i - 1].lines[P[i - 1].lines.length - 1].end && w.to < q.lines[0].start); q.under = !!w; q.d = i && !w ? CUT : 0.001; q.in = i && !w ? 0.1 : 0; q.out = i && !w ? CUT * 0.92 : 0; if (w) q.pref = q.lo = q.hi = w.to - 0.1; });
+  const b = P.map((q, i) => (i ? clamp(q.pref, q.lo, Math.max(q.lo, q.hi)) : -2)), show = (i) => (i < P.length - 1 ? b[i + 1] + P[i + 1].out : total) - (i ? b[i] + P[i].in : 0), lim = (i, x) => clamp(x, P[i].lo, Math.max(P[i].lo, P[i].hi));
+  for (let n = 0; n < 900; n++) for (let i = 0; i < P.length - 1; i++) { const clip = isClip(P[i].slot), over = clip ? show(i) - lenOf(P[i].slot) - 0.02 : 0, less = (clip ? Math.min(4.1, lenOf(P[i].slot)) : 1.5) - show(i); if (over > 0.001) { const x = i ? lim(i, b[i] + over * 0.7) : b[0], d = x - b[i]; b[i] = x; b[i + 1] = lim(i + 1, b[i + 1] - Math.max(0, over - d) - over * 0.15); } else if (less > 0.001 && i) { b[i] = lim(i, b[i] - less * 0.5); b[i + 1] = lim(i + 1, b[i + 1] + less * 0.5); } }
+  const ANG = [0, -0.34, 0.42, -1.05, 0.3, -0.5, 1.12, -0.28, 0.46, -0.9, 0.36, -0.4, 0.8], AT = [0, 1010, 900, 960, 1060, 880, 960, 1100, 940, 960, 1020, 900, 980];
+  P.forEach((q, i) => { q.i = i; q.t = i ? b[i] : -9; q.t1 = i < P.length - 1 ? b[i + 1] : total + 9; q.clip = isClip(q.slot); q.slant = (i % 2 ? 1 : -1) * 52; q.ang = ANG[i % ANG.length]; q.at = AT[i % AT.length]; if (q.clip) K.useClip(q.slot, i ? q.t + q.in : 0, Math.min(total + 1, q.t1 + (P[i + 1] ? P[i + 1].out : 0)), true); if (i && !q.under) { E.cue(q.t - 0.02, "wow:slice:0.55", 0.5); } });
+  window.__pages = P.map((q, i) => ({ kind: q.m.full ? "field" : "pic", slot: q.slot, t: +q.t.toFixed(2), show: +show(i).toFixed(2), len: +lenOf(q.slot).toFixed(2), under: q.under }));
+  const pageAt = (t) => { let k = P.length - 1; while (k > 0 && P[k].t > t) k--; return k; };
+
+  /* ================= words: a few at a time, every row as wide as the card ================= */
+  const F = (g, z) => { g.font = `900 ${z}px ArchivoVar`; g.fontStretch = "condensed"; g.letterSpacing = `${(-0.012 * z).toFixed(2)}px`; g.wordSpacing = `${(0.03 * z).toFixed(2)}px`; }, wide = (s) => { F(M, 100); return M.measureText(s).width; };
+  function setChunk(k, box) { // every way to break the words into 1-3 rows; the best is the largest one that keeps the stressed words together on a row of their own
+    const ws = k.k, n = ws.length; let best = null;
+    for (let m = 0; m < 1 << (n - 1); m++) { const R = [[ws[0]]]; for (let i = 1; i < n; i++) (m >> (i - 1)) & 1 ? R.push([ws[i]]) : R[R.length - 1].push(ws[i]); if (R.length > 3) continue; const rows = R.map((r) => { const s = r.map((x) => x.u).join(" "), w = wide(s); return { r, w, z: Math.min(box.max, (box.w / w) * 100) }; }), hh = rows.reduce((a, r) => a + r.z * 0.79 + 18, -18), f = Math.min(1, box.h / hh), mixd = R.filter((r) => r.some((x) => x.em) && r.some((x) => !x.em)).length, split = Math.max(0, R.filter((r) => r.some((x) => x.em)).length - 1); const zs = rows.map((r) => r.z * f), score = Math.min(...zs) * 1.1 + zs.reduce((a, z) => a + z, 0) / zs.length - mixd * 40 - split * 26 - (Math.max(...zs) / Math.min(...zs) > 2.6 ? 40 : 0); if (!best || score > best.score) best = { score, rows, f }; }
+    const rows = best.rows.map((r) => { const z = r.z * best.f; let x = 0; const sp = wide("A A") - wide("AA"), items = r.r.map((q) => { const o = { q, x: (x * z) / 100 }; x += wide(q.u) + sp; return o; }); return { z, items, w: ((x - sp) * z) / 100 }; }), hh = rows.reduce((a, r) => a + r.z * 0.79 + 18 * best.f, -18 * best.f); let y = box.y + (box.h - hh) * box.v; rows.forEach((r) => { r.top = y; r.base = y + r.z * 0.735; y += r.z * 0.79 + 18 * best.f; }); return rows;
+  }
+  const CH = []; L.forEach((l) => { const q = P.find((p) => p.lines.includes(l)), ws = tk(l).map((k) => ({ ...k, u: k.w.replace(/["“”]/g, "").replace(/[.,]$/g, "").toUpperCase() })), out = [[]]; ws.forEach((k, i) => { const c = out[out.length - 1]; c.push(k); if (i === ws.length - 1) return; const left = ws.length - i - 1, n = c.reduce((a, x) => a + x.u.length + 1, 0), nx = ws[i + 1]; if (/[.?!,]$/.test(k.w) || (n >= 13 && left > 1) || (c.length >= 4 && left > 1) || (nx.em && !k.em && c.length > 1 && n + ws.slice(i + 1).reduce((a, x) => a + x.u.length + 1, 0) > 20)) out.push([]); });
+    const w = WM.find((w) => Math.abs(w.hit - l.end) < 1.2 && w.hit > l.end), full = q.m.full, box = full ? { x: 64, w: 952, y: { eightcut: 1085, stepout: 1640, divein: 1290, cleave: 1290 }[w?.name] || 1290, h: { eightcut: 400, stepout: 190 }[w?.name] || 330, max: 300, v: 0.5 } : { x: 64, w: 952, y: q.m.h + 96, h: Math.min(1610, q.m.h + 690) - q.m.h - 96, max: 330, v: 0.42 };
+    out.forEach((k, i) => CH.push({ l, q, k, w, box, i, last: i === out.length - 1, a: k[0].s - 0.1, z: out[i + 1] ? out[i + 1][0].s - 0.1 : w ? w.hush + 0.06 : 1e9 })); });
+  CH.forEach((c, i) => { c.rows = setChunk(c, c.box); const n = CH[i + 1]; if (c.z > 1e8) c.z = n && n.q === c.q ? n.a : c.q.t1 + 9; });
+  const FULLT = B.full ? (() => { const w = tk(LASTL), k = w.findIndex((x) => /^full/i.test(strip(x.w))); return Math.min(k >= 0 ? w[Math.max(0, k - 2)].s : LASTL.end + 0.1, total - 3.2); })() : Infinity;
+  const INK = (q, w) => (q.m.full ? ({ stepout: ["#fff6e4", BLACK], cleave: [BLACK, RED] }[w?.name] || ["#fff6e4", "#ff4a3a"]) : [BLACK, RED]);
+  function words(g, q, t) { for (const c of CH) { if (c.q !== q || t < c.a - 0.02 || t > c.z) continue; if (c.z > 1e8 && t > FULLT) continue; const end = c.l === LASTL ? Math.min(c.z, FULLT) : c.z, [ink, em] = INK(q, c.w), go = clamp((t - end + 0.11) / 0.11, 0, 1); if (go >= 1) continue;
+    g.textAlign = "left"; g.textBaseline = "alphabetic"; if (c.w?.name === "eightcut") { g.shadowColor = "rgba(20,6,10,.85)"; g.shadowBlur = 34; }
+    c.rows.forEach((r) => { F(g, r.z); const x0 = c.box.x + (c.box.w - r.w) / 2; r.items.forEach((o) => { const y = (t - o.q.s + 0.1) / 0.24; if (y <= 0) return; const e = out4(y), dy = (1 - e) * r.z * 0.86 - go * go * r.z * 0.9, tilt = (1 - e) * 0.10; g.save(); g.beginPath(); g.rect(0, r.top - r.z * 0.05, W, r.z * 0.9); g.clip(); g.translate(x0 + o.x, r.base + dy); g.rotate(tilt); g.fillStyle = o.q.em ? em : ink; g.fillText(o.q.u, 0, 0); g.restore(); }); }); g.shadowColor = "transparent"; g.shadowBlur = 0; } }
+
+  /* ================= one page, drawn whole ================= */
+  const field = { red: RED, dark: BLACK, cream: CREAM }, frameOf = (q, t) => (q.clip && K.clipFrame(q.slot, t)) || PIC[q.slot];
+  const suit = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y + s * 0.5); g.bezierCurveTo(x - s * 0.95, y - s * 0.12, x - s * 0.42, y - s * 0.72, x, y - s * 0.22); g.bezierCurveTo(x + s * 0.42, y - s * 0.72, x + s * 0.95, y - s * 0.12, x, y + s * 0.5); g.fill(); };
+  const TAGS = P.map((q) => { if (!q.m.tag) return null; const [a, w] = q.m.tag.split(/\s+/), ks = q.lines.flatMap(tk), k = (w && ks.find((x) => strip(x.w) === strip(w))) || ks[ks.length - 1]; const t = k.s + 0.05; E.cue(t + 0.3, "wow:click:0.09", 0.5); E.cue(t, "wow:flutter:0.36", 0.55); return { s: a, t, side: q.i % 2 }; });
+  function scene(g, q, t) {
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; if (q.m.full) { const w = WM.find((w) => q.lines.some((l) => l.id === w.line)); if (w?.name === "eightcut") { const im = PIC[q.slot], s = H / im.height; g.drawImage(im, (W - im.width * s) / 2, 0, im.width * s, H); } else { g.fillStyle = field[q.m.bg]; if (q.m.bg === "cream") g.drawImage(paper.canvas, 0, 0); else g.fillRect(0, 0, W, H); } words(g, q, t); return; }
+    g.drawImage(paper.canvas, 0, 0); const ph = q.m.h, sl = q.slant, im = frameOf(q, t), iw = im.width || im.naturalWidth, ih = im.height || im.naturalHeight, edge = () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, ph + sl); g.lineTo(0, ph - sl); g.closePath(); };
+    const cover = (bx, bw, fx) => { const hh = ph + Math.abs(sl), s = Math.max(bw / iw, hh / ih), x = bx + clamp(bw / 2 - fx * iw * s, bw - iw * s, 0), y = clamp(hh * 0.42 - q.m.y * ih * s, hh - ih * s, 0); g.drawImage(im, x, y, iw * s, ih * s); };
+    g.save(); edge(); g.clip();
+    if (q.m.split) { /* one wide shot, two people: the middle is cut away, and on the last stressed word the halves drift apart */
+      const l = q.lines[q.lines.length - 1], k = tk(l).find((x) => x.em) || tk(l)[0], gap = 9 + 96 * io((t - k.s) / 1.1), hh = ph + 60; g.fillStyle = RED; g.fillRect(0, 0, W, hh); [[-1, q.m.split[0]], [1, q.m.split[1]]].forEach(([d, fx]) => { g.save(); g.translate(d * gap, 0); g.beginPath(); const u = 620, v = 460; if (d < 0) { g.moveTo(-200, 0); g.lineTo(u, 0); g.lineTo(v, hh); g.lineTo(-200, hh); } else { g.moveTo(W + 200, 0); g.lineTo(u, 0); g.lineTo(v, hh); g.lineTo(W + 200, hh); } g.clip(); const s = hh / ih, cx = d < 0 ? 270 : 810, wd = 620; g.drawImage(im, clamp(fx * iw - wd / s / 2, 0, iw - wd / s), 0, wd / s, ih, d < 0 ? cx - 270 : cx - 350, 0, wd, hh); g.restore(); }); }
+    else cover(0, W, q.m.x);
+    { const G = g.createLinearGradient(0, ph - 120, 0, ph + 60); G.addColorStop(0, "rgba(20,6,10,0)"); G.addColorStop(1, "rgba(20,6,10,.35)"); g.fillStyle = G; g.fillRect(0, ph - 120, W, 240); } g.restore();
+    /* the slanted edge: the steel of the blade, then a red line */
+    g.lineCap = "butt"; for (const [o, w, c] of [[7, 15, RED], [-2, 3, "#fff6e4"]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-5, ph - sl + o); g.lineTo(W + 5, ph + sl + o); g.stroke(); }
+    const tg = TAGS[q.i]; if (tg && t > tg.t) { const p = out4((t - tg.t) / 0.42), cw = 236, ch = 316, x = lerp(W + 260, 188, p), y = lerp(ph - 700, ph - 215, p), r = lerp(2.6, -0.13, p); g.save(); g.translate(x, y); g.rotate(r); g.shadowColor = "rgba(20,6,10,.55)"; g.shadowBlur = 38; g.shadowOffsetY = 14; g.fillStyle = CREAM; g.beginPath(); g.roundRect(-cw / 2, -ch / 2, cw, ch, 24); g.fill(); g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetY = 0; g.strokeStyle = "rgba(200,16,46,.55)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-cw / 2 + 13, -ch / 2 + 13, cw - 26, ch - 26, 14); g.stroke(); g.fillStyle = RED; F(g, 118); g.textAlign = "center"; g.fillText(tg.s, 0, 12); suit(g, 0, 78, 56); F(g, 40); g.fillStyle = BLACK; g.fillText("CUT", 0, -88); g.restore(); }
+    words(g, q, t); g.fillStyle = "rgba(20,6,10,.62)"; g.font = "800 34px ArchivoVar"; g.fontStretch = "normal"; g.letterSpacing = "0px"; g.wordSpacing = "0px"; g.textAlign = "left"; g.fillText(B.channel, 178, 1726);
+  }
+
+  /* ================= the cut from page to page ================= */
+  function cutTo(g, q, p) { // A holds the old page, N the new one
+    const s = lerp(1.07, 1, out4(p)); g.drawImage(N.canvas, (W - W * s) / 2, (H - H * s) / 2, W * s, H * s); const e = io((p - 0.16) / 0.8), dim = 0.5 * (1 - S01((p - 0.2) / 0.6)); if (dim > 0.01) { g.fillStyle = `rgba(20,6,10,${dim})`; g.fillRect(0, 0, W, H); }
+    const ca = Math.cos(q.ang), sa = Math.sin(q.ang), nx = -sa, ny = ca, far = 2600; if (e < 1) for (const d of [-1, 1]) { const push = d * e * 1750, slip = d * (24 * S01((p - 0.1) / 0.12) + e * 330), rot = d * e * 0.16; g.save(); g.translate(540 + nx * push + ca * slip, q.at + ny * push + sa * slip); g.rotate(rot); g.save(); g.rotate(q.ang); g.shadowColor = "rgba(20,6,10,.6)"; g.shadowBlur = 50; g.beginPath(); g.rect(-far, d < 0 ? -far : 0, far * 2, far); g.restore(); g.save(); g.clip(); g.drawImage(A.canvas, -540, -q.at); g.restore(); g.save(); g.rotate(q.ang); g.fillStyle = RED; g.fillRect(-far, d < 0 ? -9 : 0, far * 2, 9); g.fillStyle = "rgba(255,248,232,.9)"; g.fillRect(-far, d < 0 ? -12 : 9, far * 2, 3); g.restore(); g.restore(); }
+  }
+  function blade(g, q, p) { // the steel itself: one bright thin wedge that runs the whole line in a tenth of a second
+    const a = clamp(p / 0.2, 0, 1), k = 1 - S01((p - 0.2) / 0.16); if (p <= 0 || k <= 0) return; g.save(); g.translate(540, q.at); g.rotate(q.ang); if (q.i % 2) g.scale(-1, 1); const x1 = lerp(-1500, 1500, a), x0 = Math.max(-1500, x1 - 1900), G = g.createLinearGradient(x0, 0, x1, 0); G.addColorStop(0, "rgba(255,255,255,0)"); G.addColorStop(0.7, `rgba(255,250,240,${0.85 * k})`); G.addColorStop(1, `rgba(255,255,255,${k})`); g.fillStyle = G; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x1 - 90, -13 * k); g.lineTo(x1, 0); g.lineTo(x1 - 90, 13 * k); g.closePath(); g.fill(); g.restore(); }
+
+  /* ================= Pip and the button ================= */
+  const pipW = h("div", "bc-pipw", stage), host = K.mascot(pipW, { size: 300 }); host.el.classList.add("bc-host"); host.place(-0.02, 0.001, 104, 1712, 0.4); if (LASTL) host.react(LASTL.start + 0.5, "love", { hold: 1.8 });
+  if (FULLT < Infinity) { const pt = String(B.full).split("|").map((s) => s.trim()), el = h("div", "bc-full", stage, `<i><svg viewBox="0 0 24 24"><path d="M6.5 3.8v16.4L20.5 12z" fill="currentColor"/></svg></i><div><b>${esc(pt[0])}</b>${pt[1] ? `<em>${esc(pt[1])}</em>` : ""}</div>`); set(el, { visibility: "hidden", opacity: 0 }, 0); set(el, { visibility: "visible" }, FULLT); anim(el, [{ opacity: 0 }, { opacity: 1 }], FULLT, 0.15, { ease: "out", fill: "forwards" }); anim(el, [{ transform: "translateY(150px) scale(.92)" }, { transform: "translateY(0) scale(1)" }], FULLT, 0.5, { ease: "out", fill: "forwards" }); E.cue(FULLT + 0.05, "wow:click:0.09", 0.7); }
+
+  /* ================= every frame ================= */
+  const pipOn = (q) => !q.m.full; let pv = null;
+  function frame(t) {
+    const k = pageAt(t), q = P[k], p = k ? (t - q.t) / q.d : 2; c0.globalAlpha = 1;
+    if (p < 1) { scene(A, P[k - 1], t); scene(N, q, t); const n = 5; for (let i = 0; i < n; i++) { M.globalAlpha = 1; cutTo(M, q, clamp(p + ((i + 0.5) / n - 0.5) * (0.6 / 30 / q.d), 0, 1)); c0.globalAlpha = 1 / (i + 1); c0.drawImage(M.canvas, 0, 0); } c0.globalAlpha = 1; blade(c0, q, p); }
+    else scene(c0, q, t);
+    /* Pip belongs to the card pages only: he is away while a full-screen moment has the page */
+    const v = p < 1 ? pipOn(q) && pipOn(P[k - 1]) : pipOn(q); if (v !== pv) { pipW.style.visibility = v ? "visible" : "hidden"; pv = v; }
+    /* a full-screen moment lies above the page: the words go on above it, in the same place */
+    const w = WM.find((w) => t >= w.from && t < w.hush + 0.3); top.canvas.style.display = w ? "block" : "none"; if (w) { top.clearRect(0, 0, W, H); if (q.m.full && p >= 1) words(top, q, t); }
+  }
+  await K.ready(); await E.frame(); hook(frame); K.finalize();
+})().catch((e) => { window.__error = String(e && e.stack ? e.stack : e); console.error(e); });
