@@ -10,6 +10,8 @@ Any request for a video, whether a full script, a rough brief or only a topic, f
 2. **`bin/studio` is the only way to preview and render.** `studio render` runs the gate first and refuses if anything is missing. Never go around
    it, never lower its limits to pass. Only the owner can waive a check: write their reason as `skip_<check>: …` in the script's front matter
    and say so in the final report.
+   **Pip lives in every video** (big, flies along with the story, turns into what is named, plays a part in the big moments: `video-engine/docs/live-pip.md`), and **the bottom 450 px of
+   every Short and its thumbnail stay free** of words, channel name and Pip. Gate checks `pip` and `bottom`: never waive them yourself.
 3. **Script given:** keep the owner's words; skip topic hunting and script writing; check the claims. **Only a topic given:** do those layers too.
 4. **Split the work between subagents, in parallel,** each on the model named in its file: haiku for running and collecting, sonnet for
    research and footage, opus for design and review, fable for the story and script. Pass no other model. The owner has asked for this:

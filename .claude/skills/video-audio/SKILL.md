@@ -52,6 +52,8 @@ like that. Meta/label lines ("Next: rapid fire", "Released: …") become natural
   (`cue: "twist"`), `tease` (`cue: "next"`, "Up next…"), `cta` (outro). A line can force one with `mood`.
 - **Prosody per mood** (`MOODS`): rate %, pitch Hz on top of the edition's base rate. Hook slower and lower,
   twist slowest, teasers/CTA brighter. Tune here.
+- **Since 31 Dec 2026 the English default is `turbo`** (Chatterbox Turbo on this PC, `setup-chatterbox.sh`, provider `chatterbox`, whole paragraphs at a time,
+  calm, never sped up: the owner's choice). Ava and jean are only the fallbacks. The lines below describe the voices before it.
 - **Base voice + rate per language** (`VOICE_PROFILES`): en = **`ava`** (edge Multilingual; local **`jean`** is the fallback) 0% long /
   +3% short (local voices get a further base of `BRIEF_TTS_RATE`, default `-3%`: jean is ~195 wpm natural);
   hi = `hi-IN-MadhurNeural` +2% long / +8% short. Shorts land ~170–180 words/min, long ~150–160.
@@ -90,6 +92,7 @@ like that. Meta/label lines ("Next: rapid fire", "Released: …") become natural
   there is none), never digital silence. **Punch lines** (`mood: punch`): the tag after the last inner breath gets
   at least the "…" beat and is said `TAG_TEMPO` (1.1×) faster. Same rules in `python/gapcore.py` (audio) and
   `src/gapplan.ts` (plan), so the speaker and the checker agree.
+  A quiet stretch under 60 ms is the closed mouth of a t, k or p, never a pause: word timings can be 0.2 s off, and a comma once landed inside "coun-try".
 - **Voice gaps gate** (`src/gaps.ts → voiceWithGaps`, in `pipeline.ts` before any page/render): after synthesis
   `python/gaps.py` (venv `video-engine/python/.venv`, `requirements-align.txt`, faster-whisper **CPU int8, 2
   threads, nice 10**) times every word: English `base.en` (better word edges than tiny, still ~real-time÷10 on
@@ -175,6 +178,7 @@ The mascot's own reactions (pop, chime, blip, morph) come from the page and are 
   (Devanagari-safe), longest phrase first, one pass; a capitalised display matches that case or ALL CAPS, a
   lower-case one any case. A line's `[say: …]` text goes through it too.
 - Add a word only after hearing it said wrong; `status: "seed"` = not yet confirmed by ear, set `"ok"` once it is.
+  Chatterbox: `voice_worker.py` listens to every take and wants to HEAR the display word, not the respelling; it tries up to 7 takes for that.
   **Seed entries are OFF**: the voice ignores them until they are `"ok"`. To try them, render with `BRIEF_PRONUNCIATION_SEEDS=1`, listen, then set `"ok"` or delete the entry.
   For Hindi, `hi.json` wins over `python/hinglish_lexicon.json` and the run's `pronounce.json` (applied earlier).
 - The voice cache keys on the spoken text, so editing an entry re-speaks only the groups whose lines use it

@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
 import { allLines, Brief, Line } from "./brief.js";
-import { alignTokens, Clip, Token, tokenize } from "./voice.js";
+import { alignTokens, Clip, DEFAULT_EN, Token, tokenize } from "./voice.js";
 import { Timeline } from "./schedule.js";
 import { directVoice } from "./director.js";
 import { GapConfig, gapConfig, GapKind, isSentenceMark, kindOf, lineGap, markOf, plannedMs } from "./gapplan.js";
@@ -431,7 +431,7 @@ export async function voiceGapsCommand(runDir: string, o: { editions?: string[];
       }
       const prof = (brief.kids && VOICE_PROFILES[`${lang}-kids`]) || VOICE_PROFILES[lang] || VOICE_PROFILES.en;
       const pct = (n: number) => `${n >= 0 ? "+" : ""}${n}%`;
-      const voice = o.voices?.[lang] || (lang === "hi" ? "hi-IN-MadhurNeural" : process.env.BRIEF_VOICE_EN || "ava");
+      const voice = o.voices?.[lang] || (lang === "hi" ? "hi-IN-MadhurNeural" : DEFAULT_EN);
       const lines = allLines(brief);
       try {
         const r = voiceWithGaps({

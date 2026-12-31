@@ -150,19 +150,27 @@ export interface VoiceOpts {
   gapFix?: Record<string, Record<string, number>>; // line id → {"s<k>": ms added to sentence end k's built pause}
 }
 
+/** Chatterbox Turbo (MIT) with an open speaker: setup-chatterbox.sh puts everything here. It needs no other voice install. */
+const CHATTERBOX_DIR = process.env.BRIEF_CHATTERBOX_DIR || path.join(process.env.HOME || "", ".local", "share", "daily-brief", "chatterbox");
+export function chatterboxReady(voice = "vctk-p339"): boolean {
+  return ["bin/llama-tts", "chatterbox-turbo-BF16.gguf", "mmproj-chatterbox-turbo-F16.gguf", `${voice}.wav`].every((f) => fs.existsSync(path.join(CHATTERBOX_DIR, f)));
+}
+
 /**
  * English voices the owner shortlisted (Dec 2026, by ear). `--voice-en <name>` picks engine + voice in one go.
- * ava (edge, Multilingual) is the channel voice since Dec 18 2026 ("most natural out of all", andrew runner-up). edge is
+ * turbo (Chatterbox, local) is the channel voice since Dec 31 2026: of five samples the only one that wasn't "too damn fast".
+ * ava (edge, Multilingual) was it from Dec 18 2026 and is the fallback when turbo isn't installed or fails. edge is
  * Microsoft's unofficial read-aloud service, so a failed edge run is re-voiced with local jean (Pocket TTS, CC BY 4.0).
  */
 export const EN_VOICES: Record<string, { provider: string; voice: string; note: string }> = {
+  turbo: { provider: "chatterbox", voice: "vctk-p339", note: "Chatterbox Turbo, local: the channel voice, speaks whole paragraphs" },
   jean: { provider: "pocket", voice: "jean", note: "Pocket TTS, local: the fallback when edge fails" },
   marius: { provider: "pocket", voice: "marius", note: "Pocket TTS, local" },
   af_heart: { provider: "kokoro", voice: "af_heart", note: "Kokoro, local, female" },
   heart: { provider: "kokoro", voice: "af_heart", note: "Kokoro, local, female" },
   ryan: { provider: "edge", voice: "en-GB-RyanNeural", note: "edge, British" },
   andrew: { provider: "edge", voice: "en-US-AndrewMultilingualNeural", note: "edge (the old default)" },
-  ava: { provider: "edge", voice: "en-US-AvaMultilingualNeural", note: "edge, female: the channel voice" },
+  ava: { provider: "edge", voice: "en-US-AvaMultilingualNeural", note: "edge, female: the fallback when turbo is not installed" },
   christopher: { provider: "edge", voice: "en-US-ChristopherNeural", note: "edge" },
 };
 const LOCAL_VOICE_DIR = process.env.BRIEF_VOICE_DIR || path.join(process.env.HOME || "", ".local", "share", "daily-brief", "english-voice");
@@ -175,17 +183,23 @@ export function localVoiceReady(): boolean {
   return !!localVoicePython();
 }
 
+export const DEFAULT_EN = process.env.BRIEF_VOICE_EN || "turbo";
+
 /** Engine + voice for a language. TTS_PROVIDER / TTS_PROVIDER_HI force an engine. */
 export function resolveVoice(lang: string, asked?: string): { provider: string; voice: string } {
   if (lang === "hi") return { provider: providerFor("hi"), voice: asked || "hi-IN-MadhurNeural" };
-  // the channel voice: Ava (owner's pick by ear, Dec 18 2026); BRIEF_VOICE_EN changes it for every run
-  const name = (asked || process.env.BRIEF_VOICE_EN || "ava").trim();
+  // the channel voice: turbo (owner's pick by ear, Dec 31 2026); BRIEF_VOICE_EN changes it for every run
+  const name = (asked || DEFAULT_EN).trim();
   const known = EN_VOICES[name.toLowerCase()];
   let r = known ? { provider: known.provider, voice: known.voice } : { provider: /Neural$/.test(name) ? "edge" : "pocket", voice: name };
   if (process.env.TTS_PROVIDER) r = { provider: process.env.TTS_PROVIDER, voice: process.env.TTS_PROVIDER === r.provider ? r.voice : process.env.TTS_PROVIDER === "edge" ? EN_VOICES.andrew.voice : process.env.TTS_PROVIDER === "kokoro" ? "af_heart" : "jean" };
   if ((r.provider === "pocket" || r.provider === "kokoro") && !localVoiceReady()) {
     log("WARN", `local English voice not installed (./setup-english-voice.sh): using edge Andrew instead of ${name}`);
     r = { provider: "edge", voice: EN_VOICES.andrew.voice };
+  }
+  if (r.provider === "chatterbox" && !chatterboxReady(r.voice)) {
+    log("WARN", `the Chatterbox voice is not installed (./setup-chatterbox.sh): using edge Ava instead of ${name}`);
+    r = { provider: "edge", voice: EN_VOICES.ava.voice };
   }
   return r;
 }
@@ -197,6 +211,7 @@ export function voiceCredit(dir: string): string | null {
   try {
     const v = JSON.parse(fs.readFileSync(file, "utf-8"));
     if (v.provider === "pocket") return "Voice: Kyutai Pocket TTS (CC BY 4.0)";
+    if (v.provider === "chatterbox") return "Voice: Chatterbox Turbo by Resemble AI (MIT), speaker p339 of the VCTK Corpus, CSTR, University of Edinburgh (CC BY 4.0)";
     if (v.provider === "kokoro") return "Voice: Kokoro-82M (Apache-2.0)";
   } catch (e) {
     log("WARN", `voice credit: cannot read ${file} (${String((e as Error).message).slice(0, 120)}): no voice credit line`);
@@ -249,7 +264,7 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
   const byId = new Map(lines.map((l) => [l.id, l as any]));
   const nextOf = new Map(lines.map((l, i) => [l.id, lines[i + 1] as any]));
   // what the pause builder (tts.py perform) needs per line: [pause N], `~` pickups, and a redo's corrections
-  const groups = directVoice(brief, lines, o.lang, local ? process.env.BRIEF_TTS_RATE || "-3%" : o.rate).map((g) => ({
+  const groups = directVoice(brief, lines, o.lang, local ? process.env.BRIEF_TTS_RATE || "-3%" : o.rate, provider).map((g) => ({
     ...g,
     ...(o.own ? { mood: "body" as typeof g.mood, rate: "+0%" } : {}), // a real recording is never sped up
     lines: g.lines.map((gl) => {
@@ -282,6 +297,10 @@ export function synthesize(brief: Brief, lines: Line[], outDir: string, o: Voice
       if (provider === "edge" && o.lang !== "hi" && localVoiceReady() && !process.env.TTS_PROVIDER) {
         log("WARN", `edge voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with local jean instead`);
         return synthesize(brief, lines, outDir, { ...o, provider: "pocket", voice: "jean" });
+      }
+      if (provider === "chatterbox") {
+        log("WARN", `Chatterbox voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with edge Ava instead`);
+        return synthesize(brief, lines, outDir, { ...o, provider: "edge", voice: EN_VOICES.ava.voice });
       }
       if (provider !== "pocket" && provider !== "kokoro") throw e; // "own" too: never another voice instead of the owner's
       log("WARN", `${provider} voice failed (${String((e as Error).message).split("\n")[0].slice(0, 160)}): the edition is voiced with edge Andrew instead`);
@@ -334,7 +353,7 @@ function stretchWords<T extends { file: string; words: Array<{ text: string; sta
  */
 export function checkVoice(lines: Line[], clips: Map<string, Clip>, outDir: string): { ok: boolean; flagged: Array<{ id: string; wer: number; missing: string[]; extra: string[]; repeated: string[] }>; wpm: number } | null {
   if (process.env.BRIEF_VOICE_CHECK === "0") return null;
-  const pyBin = localVoicePython();
+  const pyBin = localVoicePython() || [path.join(PYTHON_DIR, ".venv", "bin", "python")].find((p) => fs.existsSync(p)); // the word-timing venv listens as well
   if (!pyBin) {
     log("WARN", "voice check skipped: no local voice venv with faster-whisper (./setup-english-voice.sh)");
     return null;

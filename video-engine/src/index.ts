@@ -5,6 +5,7 @@ import { spawnSync } from "child_process";
 import { run, validateBrief } from "./pipeline.js";
 import { TEMPLATES } from "./brief.js";
 import { CHROME, FFMPEG, FFPROBE, PYTHON } from "./util.js";
+import { DEFAULT_EN } from "./voice.js";
 
 const HOME = process.env.HOME || "";
 process.env.PATH = [HOME + "/bin", HOME + "/.local/bin", process.env.PATH].filter(Boolean).join(":");
@@ -88,7 +89,7 @@ Options:
   --no-images  --refresh-images  --allow-web-images (licence unknown, flagged for review)
   --no-sfx  --no-music (built-in score off)  --music file.mp3  --workers 5  --fps 30  --json (JSON log lines)
   --mode auto|assisted|manual   recorded in run-state.json; manual runs one stage (with --script/--topic: brief + pictures only, like --brief-only)
-  --voice-en ava (default; edge, falls back to local jean) | jean | andrew | ryan | christopher | af_heart   --voice-hi hi-IN-MadhurNeural`;
+  --voice-en turbo (default; local, falls back to ava) | ava | jean | andrew | ryan | christopher | af_heart   --voice-hi hi-IN-MadhurNeural`;
 
 async function doctor() {
   const checks: Record<string, { ok: boolean; detail: string }> = {};
@@ -214,7 +215,7 @@ async function doctor() {
       return true;
     }),
     template: o.template,
-    voices: { en: o["voice-en"] || process.env.BRIEF_VOICE_EN || "ava", hi: o["voice-hi"] || "hi-IN-MadhurNeural" },
+    voices: { en: o["voice-en"] || DEFAULT_EN, hi: o["voice-hi"] || "hi-IN-MadhurNeural" },
     // base rates come from director.ts VOICE_PROFILES unless given here
     rates: Object.fromEntries(Object.entries({ en: o["rate-en"], hi: o["rate-hi"], "en-short": o["rate-en-short"], "hi-short": o["rate-hi-short"] }).filter(([, v]) => v)) as Record<string, string>,
     out: o.out,

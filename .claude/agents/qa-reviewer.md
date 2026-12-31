@@ -10,5 +10,7 @@ Fail on: any file name / credit / URL text on screen, empty boxes or placeholder
 words run together, a mascot part floating alone, a blank or frozen stretch over 2 s, a picture that does not match its line,
 pictures under 800 px shown large, `voice/report.json` flagged lines, loudness off (`ffmpeg -af ebur128` integrated should be -14 +-1 LUFS).
 Wow moments (times in `data.js`, `wow`): frames 0.5 s before, 0.05 s, 0.4 s and 1 s after every hit, against the "Check" list in `video-engine/docs/wow-effects.md`.
+Pip: `bin/studio pip RUN short`, then frames inside three flights and three changes: whole, sharp, not on a face or on words, fitting the line. Short: nothing to read
+below y 1470 of 1920, in the film and in its thumbnail.
 Loudness must rise, drop to silence, jump and fade; nobody may speak over the hit.
 Write `RUN/qa/report.md`: a table check | pass/fail | time | what to fix | step at fault (images / script / voice / template).

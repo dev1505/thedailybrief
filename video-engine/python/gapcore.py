@@ -141,17 +141,24 @@ def quiet_runs_near(lv, thr, a, b, reach=0.15):
     return out
 
 
+STOP = 0.06  # a quiet stretch shorter than this is the closed mouth of a t, k or p inside a word, not a pause
+
+
 def assign_quiet(lv, thr, hints, reach=0.15):
     """The quiet stretch of each pause, for several pauses at once: hints = [(a, b)] (end of the word before, start of
     the word after). Each stretch belongs to one pause only, so a short word between two pauses ("Jumanji? Hmm… it")
     can never make both pauses read the same silence. Best first: long and close to its own hint. None = the words
-    run into each other."""
+    run into each other. Word timings can be 0.2 s off, so a real pause a little further away beats the closed "t" inside a
+    word ("count…ry, called", 31 Dec 2026)."""
     pairs = []
     for j, (a, b) in enumerate(hints):
         lo, hi = min(a, b), max(a, b)
-        for q in quiet_runs_near(lv, thr, a, b, reach):
+        near = quiet_runs_near(lv, thr, a, b, reach)
+        if not any(q[1] - q[0] >= STOP for q in near):
+            near = quiet_runs_near(lv, thr, a, b, reach * 2)
+        for q in near:
             dist = max(0.0, lo - q[1], q[0] - hi)
-            pairs.append(((q[1] - q[0]) - 2.0 * dist, j, q))
+            pairs.append(((q[1] - q[0]) - 2.0 * dist - (0.0 if q[1] - q[0] >= STOP else 1.0), j, q))
     pairs.sort(key=lambda x: -x[0])
     out, used = [None] * len(hints), set()
     for _, j, q in pairs:

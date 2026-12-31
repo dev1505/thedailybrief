@@ -80,7 +80,14 @@ window.IRON = (() => {
   /** which of the samples of one frame is this: its place inside the pixel and a number for noise */
   const nth = (G, t) => { const u = (t - G.lightU().T) / (0.62 / 30) + 0.5, k = Math.round(u * 64); return { jit: [((k * 0.7548777) % 1) - 0.5, ((k * 0.5698403) % 1) - 0.5], sd1: ((k * 5.391 + Math.floor(t * 30) * 3.17) % 61) + 0.37 }; };
   const text = (G, q, x, y, p, col, al = 1, sc = 1) => { if (p <= 0 || al <= 0) return; G.use("ic_text", { tx: q.tx, pos: [x, y], size: [q.w * sc, q.h * sc], p, al, col }); G.full(); };
-  return { W, H, LIB, NAVE, lin, EM, HI, GOLD, SILVER, sm, s5, pr, lerp, clamp, mkTex, target, inside, distance, smooth, canvas, face, label, film, text, kit, nth };
+  /** what Pip does inside the four big moments (core/pip.js): where he stands, what he turns into, when */
+  const cameo = {
+    unmask: [{ at: "from", dt: 0.95, x: 170, y: 310, s: 0.9 }, { at: "hit", dt: 0.27, x: 540, y: 1270, s: 1, thing: "bellhop", act: "ring" }],
+    twoletters: [{ at: "from", dt: 0.9, x: 170, y: 272, s: 0.9 }, { at: "hit", dt: -0.85, x: 640, y: 290, s: 0.95, thing: "hammer" }, { at: "hit", dt: 0.3, x: 560, y: 1250, s: 1 }, { at: "hit", dt: 1.2, x: 540, y: 1250, s: 1, thing: "house" }],
+    overdub: [{ at: "from", dt: 0.9, x: 540, y: 262, s: 1, thing: "headphones" }, { at: "hit", dt: 0.35, x: 540, y: 262, s: 1, thing: "rec" }],
+    noname: [{ at: "from", dt: 0.7, x: 290, y: 420, s: 1, thing: "search" }, { at: "from", dt: 1.7, x: 780, y: 720, s: 1, thing: "search" }, { at: "hit", dt: 0.35, x: 540, y: 1260, s: 1, thing: "question" }],
+  };
+  return { cameo, W, H, LIB, NAVE, lin, EM, HI, GOLD, SILVER, sm, s5, pr, lerp, clamp, mkTex, target, inside, distance, smooth, canvas, face, label, film, text, kit, nth };
 })();
 
 /* ================= twoletters: eight iron letters, two of them go under, a real country is left ================= */

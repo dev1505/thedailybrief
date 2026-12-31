@@ -80,6 +80,8 @@ the owner accepts, and send anything needing a new fact back to the researcher. 
 
 **Write for footage (every video).** Mark, line by line, what is seen and heard: `[N]` for a clip or picture, `[sound bN 1.1 @word +0.4 ~3]`
 with `[pause 2.5]` for a moment where Pip stops and the clip's own sound is heard, `[sound name @word 0.6]` for a scene sound.
+**Write for Pip** (`video-engine/docs/live-pip.md`): he turns into what is named. Use things one can see (a key, a bell, a gift that opens) and mark the best with
+`[pip gift @present]`; two or three lines give him a small witty act. `[pip off]` on sad lines.
 Plan at least 6 different clips, 3 pictures and 2 own-sound moments in the long video, 3 clips, 1 picture and 1 moment in the Short.
 A clip on screen for 5 s needs a 6 s passage: write lines that let a good clip play. The Short runs 45-60 s. End `script.md` with
 the `# IMAGES` list saying what each number must show, so the fetchers can work from it. Say in the notes which lines need footage most.

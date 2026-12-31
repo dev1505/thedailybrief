@@ -12,8 +12,11 @@ folder (`~/Desktop/Projects/latestvids`). How the voice works inside: `.claude/s
 This installs the local voice (Pocket TTS "jean", plus the Kokoro voices) into `~/.local/share/daily-brief/english-voice`.
 It needs about 2 GB of disk and no sudo, and it speaks a test line into `/tmp/english-voice-test.wav`.
 
-The channel voice is **Ava** (Microsoft edge, online, nothing to install). edge is an unofficial service that can stop
-working; when it fails, the video is re-voiced with this local jean voice. Without the install, a failed edge run stops.
+The channel voice is **Chatterbox Turbo** (Resemble AI, MIT) with a speaker of the VCTK corpus (CC BY 4.0), on this PC: `bash video-engine/setup-chatterbox.sh`.
+The owner chose it by ear on 31 December 2026 ("this one was something we can consider with"; the quicker ones were "too damn fast"), so it speaks
+calmly, about 165 words a minute, and is never sped up. If it can't run, the video is voiced with Ava (Microsoft edge, online), then with jean.
+A long `[pause]` lets a new run of sentences begin; a line that must be understood at once stands alone before one. To hear another take of a line, delete
+its entry in `voice/cache.json` and preview again.
 
 ## 1. Write the script so it sounds right
 

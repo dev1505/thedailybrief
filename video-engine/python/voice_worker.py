@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local English voice worker. Runs in the English voice venv (../../setup-english-voice.sh), never in the engine venv.
 
-argv : <engine> <voice>          pocket jean | pocket marius | kokoro af_heart …
+argv : <engine> <voice>          pocket jean | pocket marius | kokoro af_heart | chatterbox vctk-p339 …
 stdin: one JSON request per line  {"text": "Still fresh.", "out": "/path/phrase.wav"}
 stdout: {"ready": true} once loaded, then one line per request
         {"ok": true, "dur": 1.23, "words": [{"text": "Still", "start": 0.03, "end": 0.31}, …], "wer": 0.0}
@@ -16,12 +16,21 @@ Engines
           marius, javert, jean, fantine, cosette, eponine, azelma … (jean is the channel voice, Dec 2026).
   kokoro  Kokoro-82M ONNX (Apache-2.0). Voices af_heart, am_michael, bm_george … Needs models/kokoro-v1.0.onnx and
           models/voices-v1.0.bin in the voice dir.
+  chatterbox  Chatterbox Turbo (MIT) through llama.cpp's llama-tts: the channel voice since 31 Dec 2026 (the owner's pick by
+          ear). Speaks whole paragraphs, so one sentence leads into the next; needs no torch and runs in the engine's own venv.
+          The voice is a speaker of the open VCTK library (CC BY 4.0: credit it). BRIEF_CHATTERBOX_DIR has the files,
+          setup-chatterbox.sh fetches them.
 """
+import atexit
 import difflib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
+import wave
 
 ENGINE = sys.argv[1] if len(sys.argv) > 1 else "pocket"
 VOICE = sys.argv[2] if len(sys.argv) > 2 else "jean"
@@ -31,7 +40,6 @@ SR = 24000
 
 os.environ.setdefault("OMP_NUM_THREADS", str(THREADS))
 import numpy as np  # noqa: E402
-import soundfile as sf  # noqa: E402
 
 # ------------------------------------------------------------------ numbers → words (what the voice must read)
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
@@ -137,6 +145,24 @@ def load_engine():
         def say(text):
             a, sr = k.create(text, voice=VOICE, speed=1.0, lang="en-gb" if VOICE.startswith("b") else "en-us")
             return np.asarray(a, dtype=np.float32).reshape(-1), sr
+
+        return say
+    if ENGINE == "chatterbox":
+        d = os.environ.get("BRIEF_CHATTERBOX_DIR", os.path.expanduser("~/.local/share/daily-brief/chatterbox"))
+        tmp = tempfile.mkdtemp(prefix="cbt-")
+        atexit.register(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        out = os.path.join(tmp, "a.wav")
+
+        def say(text, attempt=0):
+            if os.path.exists(out):
+                os.remove(out)
+            # the first try always has the same seed: the same words give the same take
+            subprocess.run(["nice", "-n", "10", os.path.join(d, "bin", "llama-tts"), "-m", os.path.join(d, "chatterbox-turbo-BF16.gguf"), "-mm", os.path.join(d, "mmproj-chatterbox-turbo-F16.gguf"),
+                            "--tts-speaker-file", os.path.join(d, VOICE + ".wav"), "-n", "1500", "-t", str(THREADS), "--seed", str(7 + attempt * 12), "-p", text, "-o", out],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+            with wave.open(out) as w:
+                a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+                return a.reshape(-1, w.getnchannels()).mean(axis=1), w.getframerate()
 
         return say
     raise SystemExit(f"unknown engine {ENGINE}")
@@ -273,12 +299,30 @@ def wer(tokens, heard):
     return round(1 - same / max(len(a), 1), 3)
 
 
+def respelled():
+    """[(spoken, display)] of config/pronunciation/en.json: a name given to the voice as "Latt-veria" must be HEARD as "Latveria"."""
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "pronunciation", "en.json")
+    try:
+        with open(f, encoding="utf-8") as h:
+            es = json.load(h)["entries"]
+        return [(e["spoken"], e["display"]) for e in es if e.get("status") == "ok" and e["spoken"] != e["display"]]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def shown(text, names):
+    for spoken, display in names:
+        text = re.sub(r"(?<!\w)" + re.escape(spoken) + r"(?!\w)", lambda _: display, text)
+    return text
+
+
 def main():
     try:
         os.nice(10)
     except OSError:
         pass
     say = load_engine()
+    names = respelled()
     print(json.dumps({"ready": True}), flush=True)
     for line in sys.stdin:
         if not line.strip():
@@ -288,20 +332,28 @@ def main():
             text = re.sub(r"\s+", " ", req["text"]).strip()
             tokens = text.split()
             speak = " ".join(spell(t) for t in tokens)
+            real = shown(text, names).split()  # with the names as they are really written
             best = None
-            for attempt in range(3):
-                a, sr = say(speak)
+            whole = ENGINE == "chatterbox"  # a paragraph: one wrong word in forty is already a mistake
+            for attempt in range(7 if whole else 3):
+                a, sr = say(speak, attempt) if whole else say(speak)
                 a = trim(resample(a, sr))
                 peak = float(np.abs(a).max()) or 1.0
                 a = a * min(1.0, 0.89 / peak)
                 heard = fix_heard(heard_words(a), a)
-                e = wer(tokens, heard)
+                e = wer(real, heard)
+                if whole:  # a take that rushes, drags or goes on after the last word is a bad take
+                    wps = len(speak.split()) / max(0.5, len(a) / SR)
+                    e += 0.2 if not 1.9 <= wps <= 3.9 else 0
+                    e += 0.1 if heard and len(a) / SR - heard[-1]["end"] > 0.7 else 0
                 if best is None or e < best[0]:
                     best = (e, a, heard)
-                if e <= 0.15:
+                if e <= (0.02 if whole else 0.15):
                     break
             e, a, heard = best
-            sf.write(req["out"], a, SR, subtype="PCM_16")
+            with wave.open(req["out"], "wb") as w:
+                w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
+                w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes())
             dur = len(a) / SR
             print(json.dumps({"ok": True, "dur": round(dur, 3), "wer": e, "words": time_words(tokens, heard, dur)}), flush=True)
         except Exception as ex:  # keep serving; tts.py decides what to do

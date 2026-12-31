@@ -22,6 +22,8 @@ export interface PronEntry {
   context?: string;
   test_phrase?: string;
   status?: string;
+  /** only this provider says the word wrong ("chatterbox"): the other voices get the word as it is written */
+  only?: string;
 }
 
 export const PRONUNCIATION_DIR = process.env.BRIEF_PRONUNCIATION_DIR || path.join(ENGINE_ROOT, "config", "pronunciation");
@@ -73,13 +75,13 @@ function compile(lang: "en" | "hi", dir: string): Compiled {
 }
 
 /** The text the voice should read: dictionary respellings applied to whole words. Display text never goes through this. */
-export function applyPronunciation(text: string, lang: "en" | "hi", dir = PRONUNCIATION_DIR): string {
+export function applyPronunciation(text: string, lang: "en" | "hi", dir = PRONUNCIATION_DIR, provider?: string): string {
   if (!text) return text;
   const { re, byKey } = compile(lang, dir);
   if (!re) return text;
   return nfc(text).replace(re, (m) => {
     const e = byKey.get(keyOf(m));
-    if (!e) return m;
+    if (!e || (e.only && provider && e.only !== provider)) return m;
     const flat = m.replace(/\s+/g, " ");
     if (e.exact) return flat === e.display || flat === e.display.toUpperCase() ? e.spoken : m;
     // a common word: keep the capital of a sentence start

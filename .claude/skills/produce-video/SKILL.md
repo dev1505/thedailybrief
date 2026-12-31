@@ -62,6 +62,17 @@ Read `video-engine/docs/wow-effects.md` first. It touches every layer:
 5. **Sync:** `studio wow sheet` and `clip` for each effect, then stills in the build-up, at the hit and in the payoff.
 6. **Check:** the gate's `wow`, `wownew`, `wowair`; at every hit look at the frames and at the loudness (rise, silence, hit, fade).
 
+## Pip lives, in every video
+
+The owner, 31 December 2026: he moves along the screen with the situation, transforms into fitting things, "something smart and more creative", in all videos,
+"i do not want to repeat these things everytime". Read `video-engine/docs/live-pip.md`. Script: `[pip gift @present]` where the words alone can't tell. Design: `PIP.live(…)` in the
+theme, with a part for him in two or three big moments. Check: `bin/studio pip RUN short`, stills inside his flights and changes; gate check `pip`.
+
+**The bottom 450 px of a Short and of its thumbnail stay empty** (the app's title and buttons cover them): no caption, channel name, button or Pip. Gate check `bottom`;
+`poster-thumb.mjs` refuses such a thumbnail.
+
+**The voice** is Chatterbox Turbo (`setup-chatterbox.sh`), calm. The owner found every quicker voice "too damn fast". Credit it in `image-rights.txt` and the description.
+
 Between the moments the calm rules stay: one clip at a time, slow changes, few colours. No topic from the owner? Offer evergreen ones that suit a big visual idea.
 
 ## Clip films (fan reactions, crowds, events)
@@ -122,6 +133,8 @@ Between the moments the calm rules stay: one clip at a time, slow changes, few c
 | length | up to 300 s | 45-60 s |
 | every clip on screen | 4 s | 4 s |
 | wow moments / kinds | 4 / 3 | 2 / 2 |
+| Pip: size, flights, things | 170 px, 1 per 9 s, 1 per 13 s | 200 px, the same, plus Like/Subscribe |
+| nothing to read in the covered bottom | - | below y 1470 |
 
 Plus: no effect that any earlier film had, quiet around every hit, every number has a file, licences written down, facts file, a theme no other video used, no clip that runs out, runs backwards or comes back
 later, own sounds cut from the clip on screen, voice gaps, music matches the length, stills made after the last change to script, clips or theme.

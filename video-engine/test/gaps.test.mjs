@@ -181,6 +181,11 @@ a = array.array("h", r)
 y = array.array("h", tone(0.8) + room(1.2) + tone(0.2) + room(0.22) + tone(0.5))
 ly = g.levels(y.tobytes())
 p0, p1 = g.assign_quiet(ly, g.threshold(ly), [(0.8, 2.0), (1.95, 2.42)])
+# "country, called": the timing of the comma is 0.18 s early, beside the closed "t" of "country"; the pause belongs after the word
+z = array.array("h", tone(0.5) + room(0.03) + tone(0.2) + room(0.3) + tone(0.5))
+lz = g.levels(z.tobytes())
+c = g.assign_quiet(lz, g.threshold(lz), [(0.55, 0.55)])[0]
+assert abs(c[0] - 0.73) < 0.02 and abs(c[1] - 1.03) < 0.02, c
 print(round(q[0],2), round(q[1],2), len(a), sum(1 for v in a[240:-240] if v == 0) / (len(a) - 480), max(abs(v) for v in a), round(p0[1]-p0[0],2), round(p1[1]-p1[0],2))
 `;
   const r = spawnSync("python3", ["-I", "-c", code], { encoding: "utf-8" });

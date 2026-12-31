@@ -27,7 +27,10 @@
 - No dates shown or spoken unless the owner asks. Never "Sounds Fake. It's Real."; a fresh series line each time. Chapter numbers are not spoken.
 - Genuine photos and footage only, nothing AI-made; the real person first. Every licence is written down. Footage filmed in a cinema only when the owner allows it for
   that film, only moments the official trailer already showed, and only when the audience is seen or heard: the reaction is the story, never the plot.
-- Pip is always the original, in the corner on the words' side. Voice: Ava. Hindi is paused.
+- **Pip lives** (the owner, 31 Dec 2026, for all videos from now on): the original owl, big, flying along with the story, turning into the thing that is
+  named, with a part of his own in the big moments, pressing Like and Subscribe at the end. `docs/live-pip.md`; gate check `pip`.
+- **The bottom 450 px of a Short and of its thumbnail stay free** of words, channel name, buttons and Pip: the app covers them. Gate check `bottom`.
+- Voice: Chatterbox Turbo (local), calm and never fast; the owner picked it on 31 Dec 2026. Hindi is paused.
 - Every video gets its own look; the Punch video is the quality to match. No boxes round pictures, no blinks, no dead air.
 - Say nothing twice: no phrase, title or question that comes back in the next scene.
 - Short: 45-60 s, its own script (when the owner asks for longer: `skip_time:` in its script). A news Short ends "Watch full video"; a feel-good Short ends on an open question and never begs.

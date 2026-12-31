@@ -290,6 +290,7 @@ Every claim in the script points to its evidence in `facts.json`. Put the fact i
 | `[sound rain @roof 0.6]` | Plays `sounds/rain.wav` at 0.6 loudness when the word "roof" is said. |
 | `[sound b3 1.1 @one +0.4 ~3]` | `bN` = the clip's own sound, cut by `studio sync RUN long --cut`: starts 0.4 s after the word "one", lasts 3 s. |
 | `[wow count ~3 hold=2 \| $2,000] [pause 2.6]` | A wow moment: 3 s of build-up under the voice, silence after the last word, the hit, and the result stays 2 s. At the end of a line, always with a `[pause]`. All effects and rules: `docs/wow-effects.md`. |
+| `[pip gift @present]` | Pip turns into the gift on that word. `[pip gift+hockey @hockey]`: the gift opens, a hockey stick comes out. `[pip off]`: stay the owl on a serious line. Without a mark he picks things by himself from the words. All of it: `docs/live-pip.md`. |
 | `[pause 2.5]` | Pip is silent for 2.5 s; put it on the same line as a `bN` sound so the clip is heard alone. |
 
 - A `bN` line needs its clip on screen then. Loudness 0.9 or more makes the music step aside.

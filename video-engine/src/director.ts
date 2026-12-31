@@ -134,7 +134,7 @@ function shapeForSpeech(text: string, lang: string): string {
 }
 
 /** Build the speech groups for an edition. */
-export function directVoice(b: Brief, lines: Line[], lang: string, baseRate: string): VoiceGroup[] {
+export function directVoice(b: Brief, lines: Line[], lang: string, baseRate: string, provider?: string): VoiceGroup[] {
   const where = blockOf(b);
   const base = parsePct(baseRate);
   const groups: VoiceGroup[] = [];
@@ -147,7 +147,7 @@ export function directVoice(b: Brief, lines: Line[], lang: string, baseRate: str
     const block = w?.block || "?";
     // config/pronunciation/<lang>.json respellings: the spoken text only (captions keep the display words)
     const shaped = shapeForSpeech((l as any).say || l.text, lang);
-    const spoken = lang === "en" || lang === "hi" ? applyPronunciation(shaped, lang) : shaped;
+    const spoken = lang === "en" || lang === "hi" ? applyPronunciation(shaped, lang, undefined, provider) : shaped;
     // a new request when the scene or the delivery changes, or the paragraph gets long (keeps retries cheap)
     if (!cur || block !== curBlock || mood !== cur.mood || cur.lines.length >= 6 || chars + spoken.length > 650) {
       const p: Prosody = MOODS[mood];

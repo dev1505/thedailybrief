@@ -266,7 +266,8 @@ def local_python():
 def _local_start(engine, voice):
     if _local["proc"] is None:
         here = os.path.dirname(os.path.abspath(__file__))
-        p = subprocess.Popen([local_python(), "-I", os.path.join(here, "voice_worker.py"), engine, voice], stdin=subprocess.PIPE,
+        align = os.environ.get("BRIEF_ALIGN_PYTHON") or os.path.join(here, ".venv", "bin", "python")  # has faster-whisper and numpy: all Chatterbox needs
+        p = subprocess.Popen([align if engine == "chatterbox" else local_python(), "-I", os.path.join(here, "voice_worker.py"), engine, voice], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env={**os.environ, "BRIEF_VOICE_DIR": VOICE_DIR})
         line = p.stdout.readline()
         if '"ready"' not in line:
@@ -332,6 +333,46 @@ async def local_group(group, cfg, tmp_path):
     rate = float(re.sub(r"[^\d.+-]", "", group.get("rate", "+0%")) or 0)
     f = max(0.9, min(1.08, 1 + rate / 100))
     if abs(f - 1) >= 0.005:
+        pcm_all = tempo_pcm(pcm_all, f)
+        per = [[{**w, "start": round(w["start"] / f, 3), "end": round(w["end"] / f, 3)} for w in ws] for ws in per]
+    return pcm_all, per
+
+
+def paragraphs(lines, most=70):
+    """The lines of a group in runs of at most `most` words: what the voice says in one breath of thought. After a long pause a
+    new run begins: the melody has nothing to lead into there, and the last words before it come out clearer."""
+    runs, n = [[]], 0
+    for l in lines:
+        k = len(l["text"].split())
+        if runs[-1] and (n + k > most or float(runs[-1][-1].get("pause") or 0) >= 1.5):
+            runs.append([])
+            n = 0
+        runs[-1].append(l)
+        n += k
+    return runs
+
+
+async def chatterbox_group(group, cfg, tmp_path):
+    """Chatterbox Turbo speaks a whole paragraph at once: the melody runs on from sentence to sentence, as a person's does.
+    perform() then sets the pauses. The mood may only slow it down: the owner found every quicker voice "too damn fast"."""
+    await asyncio.to_thread(_local_start, "chatterbox", cfg.get("voice") or "vctk-p339")
+    pcm_all, per, t = b"", [], 0.0
+    for i, run in enumerate(paragraphs(group["lines"])):
+        toks = [l["text"].replace("*", "").split() for l in run]
+        f = f"{tmp_path}.{i}.wav"
+        async with _local["lock"]:
+            r = await asyncio.to_thread(_local_say, " ".join(" ".join(x) for x in toks), f)
+        pcm = decode_pcm(f)
+        os.remove(f)
+        ws, k = r["words"], 0
+        for x in toks:
+            per.append([{"text": w["text"], "start": round(t + w["start"], 3), "end": round(t + w["end"], 3)} for w in ws[k:k + len(x)]])
+            k += len(x)
+        pcm_all += pcm + b"\x00\x00" * int(SR * 0.08)
+        t += len(pcm) / 2 / SR + int(SR * 0.08) / SR
+    rate = float(re.sub(r"[^\d.+-]", "", group.get("rate", "+0%")) or 0)
+    f = max(0.93, min(1.0, 1 + rate / 100))
+    if f < 0.995:
         pcm_all = tempo_pcm(pcm_all, f)
         per = [[{**w, "start": round(w["start"] / f, 3), "end": round(w["end"] / f, 3)} for w in ws] for ws in per]
     return pcm_all, per
@@ -418,7 +459,7 @@ def perform(pcm, per, lines, mood, table=None):
     room = gapcore.room_sample(pcm, lv, thr)
 
     def settle(want, a, b, force, q):
-        if q is None:
+        if q is None or (not force and q[1] - q[0] < gapcore.STOP):
             if not force:  # a comma said straight through: no pause is forced into the middle of the sound
                 return
             at = quiet_point(pcm, a - 0.02, max(a + 0.04, b + 0.02))
@@ -438,7 +479,7 @@ def perform(pcm, per, lines, mood, table=None):
             if x0 >= lo - 1e-6:
                 drops.append((round(x0, 4), round(x0 + ex, 4)))
 
-    jobs = []  # (want, a, b, force): every pause of the group, so each gets its own quiet stretch
+    jobs, sides = [], []  # (want, a, b, force): every pause of the group, so each gets its own quiet stretch; the words beside it
     for i, ws in enumerate(per):
         if not ws:
             continue
@@ -449,10 +490,14 @@ def perform(pcm, per, lines, mood, table=None):
                 fast.append((max(0.0, ws[heavy[-1][0] + 1]["start"] - 0.02), min(dur, ws[-1]["end"] + 0.05)))
         for k, want, m in inner:
             jobs.append((want, ws[k]["end"], ws[k + 1]["start"], m != ","))
+            sides.append((ws[k], ws[k + 1]))
         if i < len(per) - 1 and per[i + 1]:
             jobs.append((end_plan(lines[i], mk[-1], table), ws[-1]["end"], per[i + 1][0]["start"], True))
-    for (want, a, b, force), q in zip(jobs, gapcore.assign_quiet(lv, thr, [(a, b) for _, a, b, _ in jobs])):
+            sides.append((ws[-1], per[i + 1][0]))
+    for (want, a, b, force), (w0, w1), q in zip(jobs, sides, gapcore.assign_quiet(lv, thr, [(a, b) for _, a, b, _ in jobs])):
         settle(want, a, b, force, q)
+        if q and q[1] - q[0] >= gapcore.STOP and w0["start"] < q[0] and q[1] < w1["end"] and (q[0] > max(a, b) or q[1] < min(a, b)):
+            w0["end"], w1["start"] = round(q[0], 3), round(q[1], 3)  # the timing was off: the pause itself says where the words are
     # the quick part must not overlap a cut or a drop (it is played at another speed)
     fast = [r for r in fast if not any(r[0] < x < r[1] for x in cuts) and not any(r[0] < d[1] and d[0] < r[1] for d in drops)]
     if not any(cuts.values()) and not fast and not drops:
@@ -510,7 +555,7 @@ async def own_group(group, cfg, tmp_path):
     return pcm_all, per
 
 
-PROVIDERS = {"own": own_group, "edge": edge_group, "veena": veena_group, "pocket": local_group, "kokoro": local_group}
+PROVIDERS = {"own": own_group, "edge": edge_group, "veena": veena_group, "pocket": local_group, "kokoro": local_group, "chatterbox": chatterbox_group}
 
 
 def split(pcm, per, max_pause):
@@ -544,7 +589,7 @@ async def run_group(group, cfg, sem):
     out_dir = cfg["outDir"]
     tmp = os.path.join(out_dir, f"_{group['id']}.mp3")
     provider = PROVIDERS[cfg.get("provider", "edge")]
-    if cfg.get("provider") in ("pocket", "kokoro"):
+    if cfg.get("provider") in ("pocket", "kokoro", "chatterbox"):
         tmp = tmp[:-4]
     last_err = None
     for attempt in range(5):

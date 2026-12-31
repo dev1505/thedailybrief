@@ -12,10 +12,10 @@ import json
 import os
 import re
 import sys
+import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
-import soundfile as sf  # noqa: E402
 
 import voice_worker as vw  # noqa: E402
 
@@ -58,9 +58,9 @@ def main():
     req = json.load(sys.stdin)
     rows, flagged, spoken, secs = [], [], 0, 0.0
     for ln in req["lines"]:
-        a, sr = sf.read(ln["file"], dtype="float32", always_2d=False)
-        if a.ndim > 1:
-            a = a.mean(axis=1)
+        with wave.open(ln["file"]) as w:
+            sr = w.getframerate()
+            a = (np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768).reshape(-1, w.getnchannels()).mean(axis=1)
         a = vw.resample(a, sr)
         heard = vw.heard_words(a)
         script = words(vw.spell(t) for t in ln["text"].split())

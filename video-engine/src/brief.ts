@@ -17,6 +17,7 @@ export interface Line {
   say?: string; // spoken form when it differs from the displayed text (same words, e.g. "NVDA" -> "N-V-D-A")
   mood?: "hook" | "body" | "punch" | "twist" | "tease" | "cta"; // delivery override (see director.ts)
   sounds?: Array<{ name: string; gain: number; at: number; word?: string; len?: number }>; // scene sounds, see scenesound.ts
+  pips?: Array<{ thing: string; inside?: string; act?: string; word?: string; at: number; off?: boolean }>; // what Pip turns into, see pip.ts
   wows?: Array<{ name: string; args: string[]; build?: number; hold?: number; at: number }>; // big designed effects, see wow.ts
   slot?: string | string[]; // picture(s) to show while this line is spoken, e.g. the person it names
 }
