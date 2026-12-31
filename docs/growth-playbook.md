@@ -75,3 +75,14 @@ Show the owner: median, best, how old the wave is, our own median for that topic
 - The Short is the test, the long follows if it works. Long videos of channels under 10,000 subscribers on this topic: median 23 views. Ours: 78.
 - The gap between long and Short made no visible difference on our channel (3 minutes to 2 hours: 979 to 1,897 views).
 - Our nine KING Shorts: median 1,205. AI, science and space Shorts of the same days: 59 to 171.
+
+### Measure it fairly (31 December 2026)
+
+- **Never quote odds from a list sorted by views.** Search with `order=date` in narrow time windows, keep channels under 10,000 subscribers and videos up to 75 s, then give
+  the median and the share over 1,000 and 10,000. Sorted by views, the 12 grapes looked like 2,400 views; the fair sample of last New Year's Eve said about 1,070.
+- `order=date` returns the last 50 of a window: a 3-hour window really shows its last hour.
+- **Hour (KING Shorts, 26-27 Dec, a weekend):** 8-9 PM IST median 2,812, 23 % over 10,000 (53 Shorts); 5-6 PM 1,297, 11 % (57). On 29-30 Dec (weekdays) no clear difference.
+  8:30 PM IST stays our time; the topic matters more than the hour.
+- **Angles die within days:** Aryan Khan in KING had 71 % over 10,000 on 27 Dec, 5 % on 30 Dec. Test the angle on yesterday's uploads, not on the week.
+- **Topic, share over 10,000:** KING cut scenes 12 % (30 Dec: 4 of 17), KING in general 4-7 %, animal rescue 3 %, Salman 2 %, 12 grapes 2 %, New Year from space 0 %.
+- Our own Shorts: 94 % of views from the Shorts feed, 59 % from India, most of them on the first day.
