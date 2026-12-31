@@ -1,0 +1,17 @@
+/* Iron choir: a cathedral at night, black wet stone, one emerald light, old gold for the human things. Mona Sans subset (OFL): NaveWide. Cinzel (OFL): Cinzel. */
+:root { --bg: #020504; --ink: #e6ece8; --hook-bg: #020504; --hi: #3fdc97; }
+html, body, #stage { background: #020504; }
+body { color: var(--ink); }
+.ic-v, .ic-v #stage { width: 1080px; height: 1920px; }
+.ic-cv { position: absolute; left: 0; top: 0; z-index: 0; }
+.ic-top { position: absolute; left: 0; top: 0; z-index: 940; pointer-events: none; }
+.ic-pipw { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+.ic-host .m-halo { background: radial-gradient(circle at 50% 36%, #20443a, #07120e 82%) !important; box-shadow: 0 0 34px rgba(63, 220, 151, .18), inset 0 0 0 2px rgba(125, 255, 190, .22) !important; }
+.ic-host .m-ring { border-color: rgba(125, 255, 190, .55); } .ic-host .m-emote { background: #0b1b15 !important; color: #7dffbe !important; }
+.ic-name { position: absolute; left: 176px; top: 1713px; font: 800 36px/1.3 Cinzel; letter-spacing: .14em; text-transform: uppercase; color: #8b9a93; text-shadow: 0 -2px 1px rgba(0, 0, 0, .9), 0 1px 0 rgba(230, 236, 232, .22); }
+.ic-full { position: absolute; left: 60px; top: 1296px; width: 960px; z-index: 22; }
+.ic-slab { box-sizing: border-box; width: 960px; height: 224px; display: flex; align-items: center; gap: 36px; padding: 0 40px 0 34px; border-radius: 10px; color: #f1f7f3; background: linear-gradient(178deg, rgba(60, 74, 68, .97), rgba(22, 31, 27, .98) 16%, rgba(9, 15, 12, .98) 88%, rgba(3, 6, 5, 1)); box-shadow: inset 0 3px 0 rgba(200, 235, 218, .42), inset 0 -5px 10px rgba(0, 0, 0, .85), inset 3px 0 0 rgba(160, 210, 186, .14), 0 0 90px rgba(63, 220, 151, .34), 0 26px 60px rgba(0, 0, 0, .8); }
+.ic-slab i { flex: none; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; color: #04110b; background: radial-gradient(circle at 42% 34%, #a9ffd6, #35d08d 58%, #0f7a4c); box-shadow: 0 0 46px rgba(63, 220, 151, .55), inset 0 -6px 14px rgba(0, 40, 24, .5); } .ic-slab svg { width: 84px; height: 84px; margin-left: 10px; }
+.ic-slab b { display: block; font: 900 57px/1.15 NaveWide; font-stretch: 100%; letter-spacing: -.005em; white-space: nowrap; text-transform: uppercase; text-shadow: 0 -2px 2px rgba(0, 0, 0, .8), 0 0 26px rgba(125, 255, 190, .25); }
+.ic-slab em { display: block; margin-top: 8px; font: 700 42px/1.25 NaveWide; font-style: normal; color: #7be0b0; }
+.ic-ls { display: flex; justify-content: center; gap: 84px; margin-top: 40px; font: 800 48px/1.2 NaveWide; color: #dfe8e3; text-shadow: 0 0 22px rgba(0, 0, 0, .95), 0 2px 3px rgba(0, 0, 0, .9); } .ic-ls span { display: flex; align-items: center; gap: 18px; } .ic-ls svg { width: 52px; height: 52px; color: #3fdc97; }

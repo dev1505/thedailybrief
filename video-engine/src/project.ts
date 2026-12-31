@@ -28,6 +28,9 @@ const FONTS: Array<[string, string, string]> = [
   // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
+  // NaveWide: a Latin subset of Mona Sans, a wide, heavy grotesque for film titles (OFL, template/fonts/OFL-monasans.txt); Cinzel: capitals as cut in stone (OFL, OFL-cinzel.txt)
+  ["NaveWide", "navewide.woff2", "200 900;font-stretch:75% 125%"],
+  ["Cinzel", "cinzel.woff2", "400 900"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:
