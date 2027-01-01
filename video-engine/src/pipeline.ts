@@ -600,10 +600,10 @@ async function renderEdition(brief: Brief, root: string, images: Record<string, 
 /** Fingerprint of a built page: everything the browser loads (markup, data, scripts, styles) + the frame size. */
 function projectKey(dir: string, size: { w: number; h: number }): string {
   const h = crypto.createHash("sha1");
-  for (const f of ["index.html", "data.js", "engine.js", "kit.js", "theme.js", "base.css", "theme.css", "fonts.css"]) {
-    const p = path.join(dir, f);
-    if (fs.existsSync(p)) h.update(f).update(fs.readFileSync(p));
-  }
+  // every script and style beside the page and in assets/ (pip.js, wow.js, three.js …): a change in one of them that is not seen here
+  // would bring back old frames (1 Jan 2027: Pip was fixed, the finished Short still showed the old one)
+  const list = (d: string) => (fs.existsSync(path.join(dir, d)) ? fs.readdirSync(path.join(dir, d)).filter((f) => /\.(js|css|html)$/.test(f)).sort().map((f) => path.join(d, f)) : []);
+  for (const f of [...list("."), ...list("assets")]) h.update(f).update(fs.readFileSync(path.join(dir, f)));
   return h.update(`${size.w}x${size.h}`).digest("hex");
 }
 function hashOf(parts: string[]): string {

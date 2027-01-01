@@ -47,6 +47,7 @@ const pip = PIP.live(stage, {
   keep: (t) => [[x, y, w, h]],                 // every text on the screen at t, the channel name too
   pic: (t) => ({ slot, rect: [x, y, w, h], uv: [u0, v0, u1, v1], time }),  // the picture on the screen and which part of it is seen; time = seconds into the clip
   seat: (t) => ({ x, y, s }),                  // his fixed place beside the words, when the clip fills the frame (instead of looking for a quiet spot)
+  lift: 600,                                   // px: on the way from one side to the other he flies over the words, not across them (600 in a Short, 470 in a long)
   focus: (t) => [x, y],                        // what is worth looking at
   cameo: window.MYFILM.cameo,                  // his part in the big moments
   pod: { a: "#24493e", b: "#06100c", rim: "rgba(125,255,190,.62)", dark: true },   // the glass in the film's colours
@@ -70,3 +71,5 @@ lit(likeButton, t >= pip.hits.like); pip.print("like", likeButton, t, 84);
 The app puts its title, the channel, the sound and the buttons over the bottom 450 px (of 1920) and over the right 120 px of the lower half.
 Pictures may run on down there; words, the channel name, buttons and Pip may not. The same for the thumbnail: `tools/poster-thumb.mjs` refuses it, and
 takes `pip: { x, y, r: 108, name: 42 }` for a big Pip with the channel name under him.
+
+**True stories about people who died:** look at what the words turn him into (`bin/studio pip RUN long`). "Disappeared" makes a ghost by itself: give the word another thing (`[pip compass @disappeared]`).
