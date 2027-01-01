@@ -33,6 +33,9 @@ const FONTS: Array<[string, string, string]> = [
   ["Rozha", "rozha.woff2", "400"],
   ["Hind", "hindbold.woff2", "700"],
   ["Hind", "hindmedium.woff2", "500"],
+  // Barlow Condensed: letters like those painted on ships, planes and road signs (OFL, OFL-barlow.txt)
+  ["Barlow", "barlowbold.woff2", "700"],
+  ["Barlow", "barlowmedium.woff2", "500"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

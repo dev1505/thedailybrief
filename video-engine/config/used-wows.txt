@@ -31,3 +31,8 @@ popup king-first-week-long-2027-01-02
 foldaway king-first-week-long-2027-01-02
 accordion king-first-week-long-2027-01-02
 petals king-first-week-long-2027-01-02
+hoist clint-pilot-2027-01-04
+emptysea clint-pilot-2027-01-04
+lastdrop clint-pilot-2027-01-04
+shadowsea clint-pilot-2027-01-04
+missingman clint-pilot-2027-01-04
