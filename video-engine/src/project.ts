@@ -32,9 +32,6 @@ const FONTS: Array<[string, string, string]> = [
   // Anek: a heavy Indian sans with a real rupee sign (OFL, OFL-anek.txt); Shrikhand: fat hand-painted sign letters (OFL, OFL-shrikhand.txt). Only the letters of a film title and captions.
   ["Anek", "anek.woff2", "100 800;font-stretch:75% 125%"],
   ["Shrikhand", "shrikhand.woff2", "400"],
-  // Gabarito: friendly, heavy capitals for wishes (OFL, OFL-gabarito.txt); Fredoka: round letters, the shape of a foil balloon (OFL, OFL-fredoka.txt).
-  ["Gabarito", "gabarito.woff2", "900"],
-  ["Fredoka", "fredoka.woff2", "700"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

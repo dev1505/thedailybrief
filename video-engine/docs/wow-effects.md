@@ -75,7 +75,7 @@ Sheet with frames in the build-up, 0.05 s, 0.4 s and 1 s after the hit, both sha
 the edge, dark boxes round words, light stripes through a face, two texts on top of each other, captions crossed by flying things.
 Sound: the loudness must rise, drop to nothing, jump, fade. Say in the report that nobody heard it by ear.
 
-## A film without a voice, cut to a song (theme `twelve`, the New Year greeting)
+## A film without a voice, cut to a song (the New Year greeting)
 - `own_voice: /full/path/takes.json` with silent takes (a soft hiss, one wav per line, its length = the beats it covers) and `music_first: 1`: the song plays in stereo at full level, the takes are not heard.
 - Only a song whose licence allows it on YouTube (NoCopyrightSounds: free with its credit text). `pages/song.json` says which bars play and where it is silent; `tools/song-bed.mjs` cuts it on the beat.
 - Count in bars: at 128 beats a minute two bars are 3.75 s, one place each. Silence 0.35 s, then the hit exactly on the first beat of the drop.
