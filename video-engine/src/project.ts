@@ -29,9 +29,6 @@ const FONTS: Array<[string, string, string]> = [
   // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
-  // Anek: a heavy Indian sans with a real rupee sign (OFL, OFL-anek.txt); Shrikhand: fat hand-painted sign letters (OFL, OFL-shrikhand.txt). Only the letters of a film title and captions.
-  ["Anek", "anek.woff2", "100 800;font-stretch:75% 125%"],
-  ["Shrikhand", "shrikhand.woff2", "400"],
   // Rozha One: thick-and-thin title letters of old Indian print; Hind: calm captions (both OFL, OFL-rozha.txt, OFL-hind.txt)
   ["Rozha", "rozha.woff2", "400"],
   ["Hind", "hindbold.woff2", "700"],

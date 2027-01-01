@@ -27,3 +27,7 @@ gather new-year-greeting-2027-01-01
 onedge king-first-week-2027-01-02
 fromtheside king-first-week-2027-01-02
 hisshadow king-first-week-2027-01-02
+popup king-first-week-long-2027-01-02
+foldaway king-first-week-long-2027-01-02
+accordion king-first-week-long-2027-01-02
+petals king-first-week-long-2027-01-02
