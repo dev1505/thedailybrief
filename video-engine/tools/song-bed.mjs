@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+/* Bed from a finished song (only one whose licence allows it: see the run's pages/media.md). RUN/pages/song.json says which bars play:
+   { "file": "sounds/song.mp3", "parts": [[from, seconds], …], "hush": [[at, seconds], …], "gain": 0.9, "fade": 1.2 }. Parts are cut on the beat and joined with an 8 ms blend. */
+import { readFileSync } from "fs"; import path from "path"; import { spawnSync } from "child_process";
+const [tlf, out] = process.argv.slice(2), run = path.resolve(path.dirname(out), ".."), s = JSON.parse(readFileSync(`${run}/pages/song.json`, "utf8")), dur = JSON.parse(readFileSync(tlf, "utf8")).duration, SR = 48000;
+const r = spawnSync("ffmpeg", ["-v", "error", "-i", path.join(run, s.file), "-f", "f32le", "-ac", "2", "-ar", String(SR), "-"], { maxBuffer: 1 << 30 }); if (r.status) { console.error(String(r.stderr)); process.exit(1); }
+const x = new Float32Array(r.stdout.buffer.slice(r.stdout.byteOffset, r.stdout.byteOffset + (r.stdout.byteLength & ~3))), N = Math.round(dur * SR), y = new Float32Array(N * 2), F = Math.round(0.008 * SR); let at = 0;
+for (const [from, len] of s.parts) { const a = Math.round(from * SR), n = Math.round(len * SR); for (let i = -F; i < n; i++) { const d = at + i; if (d < 0 || d >= N) continue; const g = Math.min(1, (i + F) / F) * Math.min(1, (n - i) / F); for (let c = 0; c < 2; c++) y[d * 2 + c] += (x[(a + i) * 2 + c] || 0) * (at ? g : 1); } at += n; }
+for (let i = 0; i < N; i++) { const t = i / SR; let g = (s.gain || 0.9) * Math.min(1, (dur - t) / (s.fade || 1)); for (const [a, l] of s.hush || []) { const d = t < a ? a - t : t > a + l ? t - a - l : 0; g *= t < a ? Math.min(1, d / 0.05) : Math.min(1, d / 0.002); } y[i * 2] *= g; y[i * 2 + 1] *= g; }
+const w = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", String(SR), "-i", "-", "-c:a", "pcm_s16le", out], { input: Buffer.from(y.buffer) }); console.log(`${out} ${dur.toFixed(2)} s, song parts cover ${(at / SR).toFixed(2)} s`); process.exit(w.status || 0);

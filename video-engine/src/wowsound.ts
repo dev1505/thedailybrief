@@ -50,6 +50,10 @@ function crowd(n: number, seed: number, bright: number): Buf {
 }
 
 export const WOW_SOUNDS: Record<string, (len: number) => Buf> = {
+  /** breath into a foil balloon: air that rises, the foil crackles as it opens */
+  inflate: (n) => { const air = svf(hiss(n, 401), (t) => 700 * 3.4 ** (t / n), 1.2, "band"), low = svf(hiss(n, 402), () => 240, 0.9, "low"), foil = grains(n, 0.10, 0.022, [3200, 8200], 403); return done(make(n, (t, i) => { const p = t / n, br = 0.55 + 0.45 * Math.sin(t * 6.7); return (air[i] * 0.8 + low[i] * 0.9) * p ** 1.3 * br + (foil[i] || 0) * 0.5 * (0.3 + 0.7 * p); }), 0.42); },
+  /** the skin snaps tight: a round thump, a short tight ring of the foil, a few last crackles */
+  foilpop: (n) => { let a = 0; const snap = svf(hiss(n, 411), (t) => 5200 * 0.35 ** (t * 5), 1.1, "band"), cr = grains(n, 0.02, 0.16, [3600, 9000], 412); return done(room(make(n, (t, i) => { a += (TAU * (62 + 150 * Math.exp(-28 * t))) / SR; return Math.sin(a) * Math.exp(-9 * t) + snap[i] * 1.5 * Math.exp(-30 * t) + 0.22 * Math.sin(TAU * 1180 * t + 2 * Math.sin(TAU * 7 * t)) * Math.exp(-16 * t) + (cr[i] || 0) * 0.35 * Math.exp(-3 * t); }), n, 0.18, 413), 0.85, 0.08); },
   /** noise that opens up plus a climbing tone and a gate that speeds up; ends dead */
   riser: (n) => { const air = svf(hiss(n, 11), (t) => 260 * 26 ** (t / n), 1.4, "band"); let a = 0, b = 0, g = 0; return done(make(n, (t, i) => { const p = t / n, e = p ** 2.2; a += (TAU * 110 * 4 ** p) / SR; b += (TAU * 165.4 * 4 ** p) / SR; g += (TAU * (5 + 17 * p * p)) / SR; return (air[i] * 1.5 + (Math.sin(a) + 0.7 * Math.sin(b) + 0.3 * Math.sin(2 * a)) * 0.2) * e * (0.72 + 0.28 * Math.sin(g)); }), 0.34, 0.012); },
   swarm: (n) => done(grains(n, 0.17, 0.016, [1500, 5200], 21), 0.24),

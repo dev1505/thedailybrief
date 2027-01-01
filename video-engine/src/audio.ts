@@ -56,8 +56,8 @@ const SFX: Record<string, string> = {
 };
 const SFX_GAIN: Record<string, number> = { sparkle: 0.3, drumroll: 0.22, boing: 0.3, cheer: 0.3, clap: 0.35, ticktock: 0.25, trace: 0.22, bass: 0.55, scratch: 0.32, ding: 0.26, cash: 0.28, shutter: 0.3, glitch: 0.22, swoosh: 0.3, thump: 0.5,  boom: 0.75, morph: 0.3, riser: 0.3, key: 0.32, click: 0.5, enter: 0.45, whoosh: 0.32, pop: 0.28, tick: 0.3, blip: 0.22, chime: 0.35, rise: 0.25 };
 
-function decode(file: string): Float32Array {
-  const r = spawnSync(FFMPEG, ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1024 * 1024 * 1024 });
+function decode(file: string, ch = 1): Float32Array {
+  const r = spawnSync(FFMPEG, ["-v", "error", "-i", file, "-f", "f32le", "-ac", String(ch), "-ar", String(RATE), "-"], { maxBuffer: 1024 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`decode failed: ${file}`);
   const buf = r.stdout as Buffer;
   return new Float32Array(buf.buffer, buf.byteOffset, Math.floor(buf.byteLength / 4));
@@ -192,13 +192,25 @@ export function roomBed(voice: Float32Array, tl: Timeline, amp = 8 / 32768) {
   }
 }
 
-export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number; len?: number; low?: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean }) {
+/** A film carried by a song: the song in stereo at full level (its own file has the silences before the hits), the sounds in the middle on top. */
+function songMix(tl: Timeline, fx: Float32Array, song: string, workDir: string, outFile: string) {
+  const n = Math.ceil(tl.duration * RATE), m = decode(song, 2), raw = path.join(workDir, "mix.f32"), x = new Float32Array(n * 2); let peak = 0;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) { const v = (m[i * 2 + c] || 0) * 0.8 + fx[i] * 0.8; x[i * 2 + c] = v; peak = Math.max(peak, Math.abs(v)); }
+  if (peak > 0.97) for (let i = 0; i < x.length; i++) x[i] *= 0.97 / peak;
+  fs.writeFileSync(raw, Buffer.from(x.buffer)); const io = ["-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw];
+  const js = (spawnSync(FFMPEG, ["-hide_banner", ...io, "-af", "loudnorm=print_format=json", "-f", "null", "-"], { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 }).stderr || "").match(/\{[^{}]*"input_i"[^{}]*\}/), I = js ? parseFloat(JSON.parse(js[0]).input_i) : NaN, gain = Number.isFinite(I) ? Math.max(-20, Math.min(12, LOUDNESS.I - I + 0.2)) : 0;
+  sh(FFMPEG, ["-y", "-v", "error", ...io, "-af", `volume=${gain.toFixed(2)}dB,alimiter=limit=${Math.pow(10, (LOUDNESS.TP - 0.5) / 20).toFixed(3)}:attack=4:release=80:level=false,aresample=48000`, "-ac", "2", "-c:a", "aac", "-b:a", "256k", outFile]);
+  fs.unlinkSync(raw);
+}
+
+export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; gain: number; len?: number; low?: number }>, workDir: string, outFile: string, opts: { sfx: boolean; music?: string; bed?: boolean; twistAt?: number; bright?: boolean; song?: boolean }) {
   const n = Math.ceil(tl.duration * RATE) + RATE;
   const voice = new Float32Array(n);
   for (const b of Object.values(tl.blocks)) for (const l of b.lines) addAt(voice, decode(l.file), l.clipStart, 1);
   roomBed(voice, tl);
   const voiced = processF32(voice, VOICE_CHAIN, workDir, "voice");
   voice.set(voiced);
+  if (opts.song) voice.fill(0); // script.md "music_first: 1": a film without a voice; its silent takes only carry the timing
 
   const fx = new Float32Array(n);
   // clip_sound: a clip's own sound sits low while a line is spoken and comes up when nobody speaks for 0.7 s or more
@@ -266,6 +278,7 @@ export function mixAudio(tl: Timeline, cues: Array<{ t: number; type: string; ga
   };
   if (music) quiet(music, 1.4);
   quiet(fx, 0, false);
+  if (opts.song && opts.music) return songMix(tl, fx, opts.music, workDir, outFile);
   const mix = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const duck = 1 - Math.min(0.55, env[i] * 4);

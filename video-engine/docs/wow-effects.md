@@ -39,11 +39,11 @@ repeatedly". So:
   bulletproof one stands behind it; letters climb over the real railing and fall asleep; the lamps in the photo go on one by one and he stands there; the
   crowd plays inside the words; the camera rises through the ceiling to his parents. Real footage and real photos, full screen, sharp.
 - More than an editor can do (the owner on the balcony film, 31 December 2026: "so simple that it could have even been made with the simple video editor"): real depth, a camera that
-  moves through the scene, a subject that leaves its frame, a picture that is physically cut (the KING cards film), a mask that opens in pieces, letters of stone pulled out of a word (`ironchoir`). A pane, a fade or a slide alone is not a wow moment.
+  moves through the scene, a subject that leaves its frame, a picture that is physically cut (the KING cards film), a mask that opens in pieces, letters of stone pulled out of a word. A pane, a fade or a slide alone is not a wow moment.
 - Never a cut-out person on a drawn background, never fake glass on a photo: "looking like if we photoshopped it in a cheap manner".
 
 `bin/studio wow list` shows the effects and in how many films each was used. See and hear one without a film:
-`bin/studio wow sheet /tmp/a.jpg --short --theme ironchoir --run RUN "twoletters | LATVERIA | ER | DOOM'S COUNTRY | HIS COUNTRY"`, `… wow clip /tmp/a.mp4 "…"`.
+`bin/studio wow sheet /tmp/a.jpg --short --theme THEME --run RUN "name | WORDS"`, `… wow clip /tmp/a.mp4 "…"`.
 
 ## Building them
 
@@ -74,3 +74,9 @@ Silence 0.15-0.5 s before a hit; the riser ends within 20 ms of it. Hit about 8 
 Sheet with frames in the build-up, 0.05 s, 0.4 s and 1 s after the hit, both shapes. Look for: grey wash instead of a flash, ghost rows, a word cut at
 the edge, dark boxes round words, light stripes through a face, two texts on top of each other, captions crossed by flying things.
 Sound: the loudness must rise, drop to nothing, jump, fade. Say in the report that nobody heard it by ear.
+
+## A film without a voice, cut to a song (theme `twelve`, the New Year greeting)
+- `own_voice: /full/path/takes.json` with silent takes (a soft hiss, one wav per line, its length = the beats it covers) and `music_first: 1`: the song plays in stereo at full level, the takes are not heard.
+- Only a song whose licence allows it on YouTube (NoCopyrightSounds: free with its credit text). `pages/song.json` says which bars play and where it is silent; `tools/song-bed.mjs` cuts it on the beat.
+- Count in bars: at 128 beats a minute two bars are 3.75 s, one place each. Silence 0.35 s, then the hit exactly on the first beat of the drop.
+- A `[sound bN …]` starts at least 0.3 s after its clip appears, or the studio cuts it from the clip before.

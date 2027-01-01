@@ -45,7 +45,7 @@ const pip = PIP.live(stage, {
   focus: (t) => [x, y],                        // what is worth looking at
   cameo: window.MYFILM.cameo,                  // his part in the big moments
   pod: { a: "#24493e", b: "#06100c", rim: "rgba(125,255,190,.62)", dark: true },   // the glass in the film's colours
-  end: { t, like: [x, y], bell: [x, y], full: [x, y], s: 0.5, fs: 0.62 },         // middle of the three buttons' picture places on the last card
+  end: { t, like: [x, y], bell: [x, y], full: [x, y], s: 0.5, fs: 0.62 },   // last: "heart" = what he becomes at the end when there is no full video         // middle of the three buttons' picture places on the last card
 });
 // light a button when he touches it, and leave the picture on it
 lit(likeButton, t >= pip.hits.like); pip.print("like", likeButton, t, 84);

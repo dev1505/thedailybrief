@@ -1,0 +1,5 @@
+/* fonts: Gabarito, Fredoka */
+.tw-v #stage{background:#05070f}
+.tw-cv,.tw-top{position:absolute;inset:0;width:1080px;height:1920px}
+.tw-cv{z-index:10}.tw-top{z-index:920}
+.tw-f{font-family:Gabarito}.tw-g{font-family:Fredoka}

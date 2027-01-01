@@ -29,9 +29,12 @@ const FONTS: Array<[string, string, string]> = [
   // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
-  // NaveWide: a Latin subset of Mona Sans, a wide, heavy grotesque for film titles (OFL, template/fonts/OFL-monasans.txt); Cinzel: capitals as cut in stone (OFL, OFL-cinzel.txt)
-  ["NaveWide", "navewide.woff2", "200 900;font-stretch:75% 125%"],
-  ["Cinzel", "cinzel.woff2", "400 900"],
+  // Anek: a heavy Indian sans with a real rupee sign (OFL, OFL-anek.txt); Shrikhand: fat hand-painted sign letters (OFL, OFL-shrikhand.txt). Only the letters of a film title and captions.
+  ["Anek", "anek.woff2", "100 800;font-stretch:75% 125%"],
+  ["Shrikhand", "shrikhand.woff2", "400"],
+  // Gabarito: friendly, heavy capitals for wishes (OFL, OFL-gabarito.txt); Fredoka: round letters, the shape of a foil balloon (OFL, OFL-fredoka.txt).
+  ["Gabarito", "gabarito.woff2", "900"],
+  ["Fredoka", "fredoka.woff2", "700"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

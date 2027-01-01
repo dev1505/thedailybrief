@@ -22,3 +22,5 @@ unmask doom-voice-2027-01-01
 twoletters doom-voice-2027-01-01
 overdub doom-voice-2027-01-01
 noname doom-voice-2027-01-01
+foil new-year-greeting-2027-01-01
+gather new-year-greeting-2027-01-01
