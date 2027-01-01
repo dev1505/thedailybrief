@@ -24,3 +24,6 @@ overdub doom-voice-2027-01-01
 noname doom-voice-2027-01-01
 foil new-year-greeting-2027-01-01
 gather new-year-greeting-2027-01-01
+onedge king-first-week-2027-01-02
+fromtheside king-first-week-2027-01-02
+hisshadow king-first-week-2027-01-02

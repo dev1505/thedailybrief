@@ -18,6 +18,10 @@ So: every film, long and Short. The gate checks `pip` and `bottom` refuse a film
 - **Acts in the big moments.** The film's own idea: in the Doom Short he hammered two letters out of a name, dived through the gap and searched the credits
   with a magnifier until he hit the empty line. This is where a new film shows its wit. Think of two or three such things per film.
 - **Presses the buttons.** On the last card he is the thumb that presses Like, the bell on Subscribe and the play button of "Watch the full video".
+- **Never blocks the scene.** The owner, 1 January 2027, on the first greeting Short: "the mascot really blocks the scene and the alphabets are also too damn
+  big … it is all cluttered and nothing is seen properly". So in a film of full-screen clips he sits INSIDE the line of words, beside the caption, changing
+  sides with it (`seat`), and flies only across the change of clip. One block of words in the lower third, the top two thirds belong to the clip,
+  and the clip fills the whole frame: no band of water, colour or pattern that makes it smaller.
 - **Never in the way.** Not on a face, not on words, not in the part of a Short the app covers. `bin/studio preview` looks for the quiet places by itself.
 - The same owl, dot for dot (`K.mascot`). His dots only re-arrange themselves: no sparks, no bursts.
 
@@ -42,6 +46,7 @@ const pip = PIP.live(stage, {
   cuts: [12.3, 17.8],                          // seconds when the picture changes
   keep: (t) => [[x, y, w, h]],                 // every text on the screen at t, the channel name too
   pic: (t) => ({ slot, rect: [x, y, w, h], uv: [u0, v0, u1, v1], time }),  // the picture on the screen and which part of it is seen; time = seconds into the clip
+  seat: (t) => ({ x, y, s }),                  // his fixed place beside the words, when the clip fills the frame (instead of looking for a quiet spot)
   focus: (t) => [x, y],                        // what is worth looking at
   cameo: window.MYFILM.cameo,                  // his part in the big moments
   pod: { a: "#24493e", b: "#06100c", rim: "rgba(125,255,190,.62)", dark: true },   // the glass in the film's colours
