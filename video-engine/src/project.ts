@@ -29,10 +29,6 @@ const FONTS: Array<[string, string, string]> = [
   // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
-  // Rozha One: thick-and-thin title letters of old Indian print; Hind: calm captions (both OFL, OFL-rozha.txt, OFL-hind.txt)
-  ["Rozha", "rozha.woff2", "400"],
-  ["Hind", "hindbold.woff2", "700"],
-  ["Hind", "hindmedium.woff2", "500"],
   // Barlow Condensed: letters like those painted on ships, planes and road signs (OFL, OFL-barlow.txt)
   ["Barlow", "barlowbold.woff2", "700"],
   ["Barlow", "barlowmedium.woff2", "500"],
