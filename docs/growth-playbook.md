@@ -96,3 +96,15 @@ Newest-first samples, Shorts up to 90 s, 1 to 4 days old, channels under 10,000 
 - Dog rescue 469, 0 %. Chess 257, 8 %. Pope's puppy 111, 0 % (the big church channels take it). "Survived against all odds" 39, 0 %. "Mystery solved" 20, 0 %. A 99-year-old graduate 7.
 - A known name plus a person nobody noticed beat the explainers in single cases: "The Hotel Worker Behind Doctor Doom's Accent" 24,498 views in two days on 2,830 subscribers. The same story elsewhere: 1,522.
 - The search quota of our key resets at 1:30 PM IST. Popular charts and video numbers still work without it.
+
+### First day of the new year (measured 1 January 2027, 10:30 AM IST)
+
+Same method: newest first, 18 to 48 hours old, channels under 10,000 subscribers, 20 to 90 seconds. Median views, share over 10,000.
+
+- KING, all titles together (77 videos): 1,232, 12 %. About the collection only: 865, 9 % with a plain number (22), 763, 11 % with a question or comparison (17): no clear difference.
+  46-60 s: 20 % over 10,000; 61-90 s: 7 %. Small groups, but no reason to go over 60 s.
+- Clint Eastwood 1,228, 17 % (only 12 videos), as strong as the day before. Spider-Man 1,168, 4 %.
+- Falling or weak: new Snape 236, 8 % (was 1,329, 17 %). Love and War 295, 0 %. Golmaal 5 280, 6 %. Doomsday box office 120, 4 %. "Doomsday beats Titanic" 33, 0 %.
+- Same hours as our own (11 to 18 hours old): KING cut scenes 724, ours 167 after 14 hours (72 s long; other KING Shorts of 61-90 s: 140, of 20-45 s: 1,077).
+  12 grapes 24, ours 5. The sample from last year's New Year's Eve (about 1,070) promised far too much: a holiday topic that everybody posts in the same hour is not for us.
+- Our long videos outside Bollywood and animals: 2 to 10 views each in the last five days. Short first; a long only after its Short passes 1,500 views in two days.
