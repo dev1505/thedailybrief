@@ -127,4 +127,5 @@ Same method: newest first, 18 to 48 hours old, channels under 10,000 subscribers
 - The winners with this story (3.67 million at 86 s, 2.46 million at 37 s, 1.69 million for a 365 s long): the push itself in the very first picture, drawn in 3D, a title a child understands.
   Their viewers write about the window, the trouble over the lost jet, the medal after 22 years. Videos with a wrong hook or AI pictures get mocked: correct details are our chance.
 - **Length of long videos** (small channels, same field): 3-6 minutes 0 of 12 over 10,000; 6-10 minutes 7 %; over 20 minutes 17 %. So a long is over 6 minutes or it isn't made. Shorts stay 55-60 s.
+- **Hour, fighter jet Shorts** (238 videos, 3 to 8 days old, channels under 10,000): five windows from 4:30 PM to 7:30 AM IST, medians 1,003 to 1,256: no clear difference. 8:30 PM IST stays.
 - Series "True plane stories": one Short a day at 8:30 PM IST, one long a week. Under about 1,500 views in two days for the first six Shorts: change to maps.
