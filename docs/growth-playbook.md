@@ -108,3 +108,14 @@ Same method: newest first, 18 to 48 hours old, channels under 10,000 subscribers
 - Same hours as our own (11 to 18 hours old): KING cut scenes 724, ours 167 after 14 hours (72 s long; other KING Shorts of 61-90 s: 140, of 20-45 s: 1,077).
   12 grapes 24, ours 5. The sample from last year's New Year's Eve (about 1,070) promised far too much: a holiday topic that everybody posts in the same hour is not for us.
 - Our long videos outside Bollywood and animals: 2 to 10 views each in the last five days. Short first; a long only after its Short passes 1,500 views in two days.
+
+### Second day of the new year (measured 2 January 2027, 11 AM IST)
+
+Same method: newest first, 18 to 48 hours old, channels under 10,000 subscribers, 20 to 90 seconds. Median views, share over 10,000.
+
+- Doctor Doom 4,977, 24 % (29 videos); his accent or voice 2,486, 17 % (6). Clint Eastwood 1,188, 20 % (20), steady for three days. KING hit or flop 636, 6 % (16). Voyager 1 631, 0 % (44).
+  AI films 321 (the big ones are comedy). Date line and Samoa 153, 0 % (41). Mom and dad 75, 0 % (17). Elephant calf rescue 6, 5 % (21): one hit, the rest nothing.
+- **Hour, worldwide topic (Doomsday Shorts, 26-31 December, 337 videos):** 8-9 PM IST median about 1,060, 10-11 PM about 1,220: no clear difference (p = 0.36).
+  Space facts: 101 to 153 at five different hours, no difference either. So: the strongest topic goes first, the hour is second.
+- Where our views come from: KING and Salman 84 to 100 % India, Doom 70 % India and 19 % US, monkey and dogs 52 % US.
+- A Premiere the owner sets up in Studio can't be moved by our tool, and its Short has to come after it, not in the same minute.
