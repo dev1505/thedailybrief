@@ -119,3 +119,12 @@ Same method: newest first, 18 to 48 hours old, channels under 10,000 subscribers
   Space facts: 101 to 153 at five different hours, no difference either. So: the strongest topic goes first, the hour is second.
 - Where our views come from: KING and Salman 84 to 100 % India, Doom 70 % India and 19 % US, monkey and dogs 52 % US.
 - A Premiere the owner sets up in Studio can't be moved by our tool, and its Short has to come after it, not in the same minute.
+
+### Breakout topics and video length (measured 2 January 2027, evening)
+
+- **One true plane story is the strongest single topic we have measured.** "Pardo's Push" on small channels: median 7,572 views, 21 of 47 videos over 10,000.
+  Plane stories in general: median 410, 5 %. Maps and borders: 1,271, 6 % (the second choice). So the single story decides, not the field: measure each one before making it.
+- The winners with this story (3.67 million at 86 s, 2.46 million at 37 s, 1.69 million for a 365 s long): the push itself in the very first picture, drawn in 3D, a title a child understands.
+  Their viewers write about the window, the trouble over the lost jet, the medal after 22 years. Videos with a wrong hook or AI pictures get mocked: correct details are our chance.
+- **Length of long videos** (small channels, same field): 3-6 minutes 0 of 12 over 10,000; 6-10 minutes 7 %; over 20 minutes 17 %. So a long is over 6 minutes or it isn't made. Shorts stay 55-60 s.
+- Series "True plane stories": one Short a day at 8:30 PM IST, one long a week. Under about 1,500 views in two days for the first six Shorts: change to maps.

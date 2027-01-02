@@ -29,6 +29,9 @@ const FONTS: Array<[string, string, string]> = [
   // Archivo: the narrowest cut and the whole variable face, for tools and new themes (OFL, template/fonts/OFL-archivo.txt)
   ["ArchivoNarrow", "archivonarrow.woff2", "500 900"],
   ["ArchivoVar", "archivovar.woff2", "100 900;font-stretch:62% 125%"],
+  // Jost: the geometric letters of 1960s training films (OFL, OFL-jost.txt)
+  ["Jost", "jostbold.woff2", "700"],
+  ["Jost", "jostmedium.woff2", "500"],
   // Barlow Condensed: letters like those painted on ships, planes and road signs (OFL, OFL-barlow.txt)
   ["Barlow", "barlowbold.woff2", "700"],
   ["Barlow", "barlowmedium.woff2", "500"],
