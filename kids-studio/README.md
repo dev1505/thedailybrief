@@ -14,5 +14,5 @@ Own tool for the kids channel, apart from the Daily Brief engine. Everything on 
 - `episodes/*.json`: order, colours, animals, sounds, places. `audio/song.py`: melody and band. `audio/vox.py`: the singer.
 - `scene/clay.js` shapes, `animals.js` characters, `props.js` eggs and bus, `world.js` the planet, `film.js` camera and acting.
 - A new animal needs a shape in `animals.js`, a seat in `props.js` and a sound in `song.py`. Each song also needs its own idea, not only other animals.
-- Rules: nothing scary, no brands or known characters, flash check under 25 %, big camera sweeps at least 1.3 s, one word on screen at a time.
+- Rules: nothing scary, no brands or known characters, flash check: never more than 3 together in a second, big camera sweeps at least 1.3 s, one word on screen at a time.
 - Setting up again on another PC: `npm ci`, a Python venv with kokoro, pyworld, librosa, soundfile, scipy, tinysoundfont; the FluidR3 soundfont; the sounds named in the film's `image-rights.txt`.
