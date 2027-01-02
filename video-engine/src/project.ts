@@ -32,9 +32,6 @@ const FONTS: Array<[string, string, string]> = [
   // Jost: the geometric letters of 1960s training films (OFL, OFL-jost.txt)
   ["Jost", "jostbold.woff2", "700"],
   ["Jost", "jostmedium.woff2", "500"],
-  // Barlow Condensed: letters like those painted on ships, planes and road signs (OFL, OFL-barlow.txt)
-  ["Barlow", "barlowbold.woff2", "700"],
-  ["Barlow", "barlowmedium.woff2", "500"],
 ];
 
 /** The original templates (commit 7720593, restored on the owner's request 2026-12-20): their own core (kit.js:

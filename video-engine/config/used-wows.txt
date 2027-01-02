@@ -36,3 +36,11 @@ emptysea clint-pilot-2027-01-04
 lastdrop clint-pilot-2027-01-04
 shadowsea clint-pilot-2027-01-04
 missingman clint-pilot-2027-01-04
+crackline pardos-push-2027-01-05
+fallshort pardos-push-2027-01-05
+hookdown pardos-push-2027-01-05
+touch pardos-push-2027-01-05
+lastengine pardos-push-2027-01-05
+crossline pardos-push-2027-01-05
+onewindow pardos-push-2027-01-05
+secondpush pardos-push-2027-01-05
