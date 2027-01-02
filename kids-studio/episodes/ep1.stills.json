@@ -1,0 +1,4 @@
+[{"t":145.2,"w":1280,"h":720,"cam":[8.9,2.9,9.9,3.75,1.72,1.3,32.5],"words":[["WHO'S INSIDE?",0.5,0.12,0.175,"#ffc21f"]],"out":"/home/devashah/Videos/kids-peekaboo-bus/thumbnails/long.jpg"},
+{"run":"ep1s","t":13.2,"w":1080,"h":1920,"cam":[9.4,2.9,9.3,4.3,1.75,1.5,50],"words":[["WHO'S",0.5,0.14,0.105,"#ffc21f"],["INSIDE?",0.5,0.24,0.105,"#ff5f6d"]],"out":"/home/devashah/Videos/kids-peekaboo-bus/thumbnails/short-1.jpg"},
+{"t":216.2,"w":800,"h":800,"cam":[9.3,2.5,4.0,1.9,2.25,-0.05,29],"out":"/home/devashah/Videos/kids-peekaboo-bus/channel/icon.jpg"},
+{"t":213.3,"w":2560,"h":1440,"cam":[2.6,3.6,15.5,-5.6,0.75,0,57],"words":[["HATCHY",0.332,0.44,0.097,"#ffc21f"],["PLANET",0.332,0.555,0.097,"#ff5f6d"]],"out":"/home/devashah/Videos/kids-peekaboo-bus/channel/banner.jpg"}]

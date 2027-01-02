@@ -1,0 +1,12 @@
+{
+ "id": "ep1", "bpm": 108, "voice": "af_heart",
+ "eggs": [
+  {"colour": "yellow", "animal": "duck",     "say": ["quack"],           "place": "pond"},
+  {"colour": "pink",   "animal": "pig",      "say": ["oink"],            "place": "farm"},
+  {"colour": "green",  "animal": "frog",     "say": ["ribbit/0", "ribbit/1"], "place": "reeds", "chorus_after": true},
+  {"colour": "orange", "animal": "cat",      "say": ["meow"],            "place": "town"},
+  {"colour": "blue",   "animal": "elephant", "say": ["toot"],            "place": "palms", "key_up": 2}
+ ],
+ "golden": {"colour": "golden", "animal": "dino", "say": ["rawr"]},
+ "short": {"eggs": ["pink"], "animal_tease": true}
+}

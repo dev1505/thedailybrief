@@ -1,0 +1,1 @@
+{ "name": "kids-studio", "private": true, "type": "module", "description": "3D songs for the kids channel", "dependencies": { "three": "0.188.0", "puppeteer-core": "^24.0.0" } }
